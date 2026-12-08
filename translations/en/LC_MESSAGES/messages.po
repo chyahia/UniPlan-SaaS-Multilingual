@@ -8273,3 +8273,72 @@ msgstr "The page will reload to show the new data..."
 
 msgid "اختر «إبقاء المواد الحالية» أو «البدء دون مواد» ثم أكّد من جديد."
 msgstr "Choose «Keep the current courses» or «Start without courses», then confirm again."
+
+msgid "نوع تصدير غير معروف."
+msgstr "Unknown export type."
+
+msgid "لا يوجد جدول في هذا السداسي المؤرشف."
+msgstr "There is no schedule in this archived semester."
+
+msgid "عرض سداسٍ مؤرشف"
+msgstr "Archived semester"
+
+msgid "نسخة مؤرشفة بتاريخ"
+msgstr "Archived copy dated"
+
+msgid "العودة إلى البرنامج"
+msgstr "Back to the program"
+
+msgid "عرض للاطلاع فقط: لا شيء هنا يغيّر فضاء العمل الحالي."
+msgstr "Read-only view: nothing here changes the current workspace."
+
+msgid "لا يوجد جدول حراسة منشور في هذا السداسي المؤرشف. يُحفظ في الأرشيف الجدول المنشور للأساتذة فقط."
+msgstr "There is no published invigilation schedule in this archived semester. The archive keeps only the schedule published to teachers."
+
+msgid "تصدير:"
+msgstr "Export:"
+
+msgid "جداول المستويات (Word)"
+msgstr "Level timetables (Word)"
+
+msgid "جداول الأساتذة (Word)"
+msgstr "Teacher timetables (Word)"
+
+msgid "القاعات الشاغرة (Excel)"
+msgstr "Free rooms (Excel)"
+
+msgid "جداول القاعات (Excel)"
+msgstr "Room timetables (Excel)"
+
+msgid "جدول الامتحانات (Word)"
+msgstr "Exam schedule (Word)"
+
+msgid "جداول حراسة الأساتذة (Word)"
+msgstr "Teachers' invigilation schedules (Word)"
+
+msgid "جداول الحراسة دون أسماء المواد (Word)"
+msgstr "Invigilation schedules without subject names (Word)"
+
+msgid "الجدول الشامل (Excel)"
+msgstr "Full schedule (Excel)"
+
+msgid "جداول المستويات"
+msgstr "Level timetables"
+
+msgid "جداول الأساتذة"
+msgstr "Teacher timetables"
+
+msgid "جدول الامتحانات والحراسة"
+msgstr "Exams and invigilation schedule"
+
+msgid "التوقيت"
+msgstr "Time"
+
+msgid "الحراس"
+msgstr "Invigilators"
+
+msgid "القاعات والحراس"
+msgstr "Rooms and invigilators"
+
+msgid "عرض"
+msgstr "View"

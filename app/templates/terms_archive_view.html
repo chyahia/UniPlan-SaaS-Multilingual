@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="{{ session.get('lang', 'ar') }}" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ _('عرض سداسٍ مؤرشف') }} - {{ archive.label }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tajawal.css') }}">
+    <style>
+        body { font-family: 'Tajawal', 'Segoe UI', Tahoma, sans-serif; background: #f4f6f7; margin: 0; padding: 20px; color: #212f3d; }
+        .wrap { max-width: 1300px; margin: 0 auto; }
+        .head { background: #1b4f72; color: #fff; padding: 18px 22px; border-radius: 10px; display: flex; flex-wrap: wrap;
+                justify-content: space-between; align-items: center; gap: 10px; }
+        .head h1 { margin: 0; font-size: 22px; }
+        .head .meta { font-size: 14px; opacity: .9; }
+        .ro { background: #fef9e7; border: 1px solid #f7dc6f; color: #7d6608; padding: 10px 14px; border-radius: 8px; margin: 15px 0; font-size: 14px; }
+        .bar { background: #fff; border: 1px solid #d5d8dc; border-radius: 10px; padding: 14px 18px; margin-bottom: 20px;
+               display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+        .btn { display: inline-block; padding: 9px 16px; border-radius: 6px; color: #fff; text-decoration: none; font-weight: bold; font-size: 14px; }
+        .b1 { background: #2980b9; } .b2 { background: #2c3e50; } .b3 { background: #27ae60; } .b4 { background: #e67e22; } .b5 { background: #8e44ad; }
+        .back { background: #7f8c8d; }
+        select { padding: 7px 10px; border-radius: 6px; border: 1px solid #aab7b8; font-family: inherit; }
+        details { background: #fff; border: 1px solid #d5d8dc; border-radius: 8px; margin-bottom: 10px; }
+        summary { padding: 11px 15px; cursor: pointer; font-weight: bold; color: #1b4f72; font-size: 16px; }
+        .grid { overflow-x: auto; padding: 0 12px 12px 12px; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; }
+        th, td { border: 1px solid #d5d8dc; padding: 6px; vertical-align: top; text-align: center; }
+        th { background: #ebf5fb; color: #1b4f72; }
+        .lec { background: #f8f9f9; border-radius: 5px; padding: 4px; margin: 2px 0; line-height: 1.45; }
+        .lec b { color: #154360; } .muted { color: #626567; font-size: 12px; }
+        .empty { background: #fff; border: 1px dashed #aab7b8; border-radius: 10px; padding: 30px; text-align: center; color: #7f8c8d; font-size: 16px; }
+        h2 { color: #1b4f72; font-size: 19px; margin: 25px 0 10px 0; }
+    </style>
+</head>
+<body>
+<div class="wrap">
+    {% set back = {'teaching': '/teaching', 'exams': '/exams', 'resit': url_for('resit_exams.phase7')}[program] %}
+    {% set export = '/api/terms/' ~ program ~ '/archives/' ~ archive.id ~ '/export/' %}
+
+    <div class="head">
+        <div>
+            <h1>🗂️ {{ archive.label }}</h1>
+            <div class="meta">{{ _('نسخة مؤرشفة بتاريخ') }} <span dir="ltr">{{ archive.created_at }}</span></div>
+        </div>
+        <a class="btn back" href="{{ back }}">↩ {{ _('العودة إلى البرنامج') }}</a>
+    </div>
+
+    <div class="ro">🔒 {{ _('عرض للاطلاع فقط: لا شيء هنا يغيّر فضاء العمل الحالي.') }}</div>
+
+    {% if not sched %}
+        <div class="empty">
+            {% if program == 'exams' %}
+                {{ _('لا يوجد جدول حراسة منشور في هذا السداسي المؤرشف. يُحفظ في الأرشيف الجدول المنشور للأساتذة فقط.') }}
+            {% else %}
+                {{ _('لا يوجد جدول في هذا السداسي المؤرشف.') }}
+            {% endif %}
+        </div>
+    {% else %}
+
+    <div class="bar">
+        <b>{{ _('تصدير:') }}</b>
+        <select id="lang">
+            <option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option>
+        </select>
+        {% if program == 'teaching' %}
+            <a class="btn b1 exp" data-kind="levels" href="#">📄 {{ _('جداول المستويات (Word)') }}</a>
+            <a class="btn b2 exp" data-kind="professors" href="#">👨‍🏫 {{ _('جداول الأساتذة (Word)') }}</a>
+            <a class="btn b3 exp" data-kind="free_rooms" href="#">🚪 {{ _('القاعات الشاغرة (Excel)') }}</a>
+            <a class="btn b4 exp" data-kind="rooms" href="#">🏫 {{ _('جداول القاعات (Excel)') }}</a>
+        {% elif program == 'exams' %}
+            <a class="btn b1 exp" data-kind="exams" href="#">📄 {{ _('جدول الامتحانات (Word)') }}</a>
+            <a class="btn b2 exp" data-kind="profs" href="#">👨‍🏫 {{ _('جداول حراسة الأساتذة (Word)') }}</a>
+            <a class="btn b5 exp" data-kind="profs_anonymous" href="#">🕶️ {{ _('جداول الحراسة دون أسماء المواد (Word)') }}</a>
+            <a class="btn b3 exp" data-kind="excel" href="#">📊 {{ _('الجدول الشامل (Excel)') }}</a>
+        {% else %}
+            <a class="btn b1 exp" data-kind="levels" href="#">📄 {{ _('جداول المستويات (Word)') }}</a>
+            <a class="btn b2 exp" data-kind="teachers" href="#">👨‍🏫 {{ _('جداول الأساتذة (Word)') }}</a>
+            <a class="btn b3 exp" data-kind="excel" href="#">📊 {{ _('الجدول الشامل (Excel)') }}</a>
+        {% endif %}
+    </div>
+
+    {% if program == 'teaching' %}
+        {% macro grid_table(grid, show) %}
+            <table>
+                <tr><th></th>{% for s in sched.slots %}<th dir="ltr">{{ s }}</th>{% endfor %}</tr>
+                {% for day in sched.days %}{% set d = loop.index0 %}
+                <tr><th>{{ day }}</th>
+                    {% for s in sched.slots %}{% set i = loop.index0 %}
+                    <td>{% for lec in (grid[d][i] if d < grid|length and i < grid[d]|length else []) %}
+                        <div class="lec"><b>{{ lec.name }}</b>
+                            {% if show == 'teacher' and lec.teacher_name %}<br>{{ lec.teacher_name }}{% endif %}
+                            {% if show == 'level' and lec.level %}<br><span class="muted">{{ lec.level }}</span>{% endif %}
+                            {% if lec.room %}<br><span class="muted">{{ lec.room }}</span>{% endif %}</div>
+                    {% endfor %}</td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </table>
+        {% endmacro %}
+
+        <h2>🎓 {{ _('جداول المستويات') }} ({{ sched.schedule|length }})</h2>
+        {% for level, grid in sched.schedule|dictsort %}
+            <details><summary>{{ level }}</summary><div class="grid">{{ grid_table(grid, 'teacher') }}</div></details>
+        {% endfor %}
+
+        <h2>👨‍🏫 {{ _('جداول الأساتذة') }} ({{ sched.prof_schedules|length }})</h2>
+        {% for prof, grid in sched.prof_schedules.items() %}
+            <details><summary>{{ prof }}</summary><div class="grid">{{ grid_table(grid, 'level') }}</div></details>
+        {% endfor %}
+
+    {% elif program == 'exams' %}
+        <h2>📅 {{ _('جدول الامتحانات والحراسة') }}</h2>
+        {% for date, times in sched|dictsort %}
+            <details open><summary dir="ltr" style="text-align:right">{{ date }}</summary><div class="grid">
+                <table>
+                    <tr><th>{{ _('التوقيت') }}</th><th>{{ _('المادة') }}</th><th>{{ _('المستوى') }}</th><th>{{ _('القاعات') }}</th><th>{{ _('الحراس') }}</th></tr>
+                    {% for time, exams in times|dictsort %}
+                        {% for e in exams %}
+                        <tr>
+                            {% if loop.first %}<th rowspan="{{ exams|length }}" dir="ltr">{{ time }}</th>{% endif %}
+                            <td><b>{{ e.subject }}</b>{% if e.professor %}<br><span class="muted">{{ e.professor }}</span>{% endif %}</td>
+                            <td>{{ (e.levels_list or [e.level])|join(' + ') }}</td>
+                            <td>{% for h in e.halls or [] %}{{ h.name if h is mapping else h }}{% if not loop.last %}، {% endif %}{% endfor %}</td>
+                            <td>{{ (e.guards or [])|join('، ') }}</td>
+                        </tr>
+                        {% endfor %}
+                    {% endfor %}
+                </table>
+            </div></details>
+        {% endfor %}
+
+    {% else %}
+        <h2>📅 {{ _('جدول الامتحانات الاستدراكية') }}</h2>
+        {% for day, times in sched.items() %}
+            <details open><summary>{{ day }}</summary><div class="grid">
+                <table>
+                    <tr><th>{{ _('التوقيت') }}</th><th>{{ _('المستوى') }}</th><th>{{ _('المادة') }}</th><th>{{ _('القاعات والحراس') }}</th></tr>
+                    {% for time, levels in times.items() %}
+                        {% for lvl, info in levels.items() %}
+                        <tr>
+                            {% if loop.first %}<th rowspan="{{ levels|length }}" dir="ltr">{{ time }}</th>{% endif %}
+                            <td>{{ lvl }}</td>
+                            <td><b>{{ info.subject }}</b>{% if info.subject_teachers %}<br><span class="muted">{{ info.subject_teachers|join('، ') }}</span>{% endif %}</td>
+                            <td>{% for room, guards in (info.rooms or {}).items() %}<div><b>{{ room }}</b>: {{ guards|join('، ') }}</div>{% endfor %}</td>
+                        </tr>
+                        {% endfor %}
+                    {% endfor %}
+                </table>
+            </div></details>
+        {% endfor %}
+    {% endif %}
+
+    {% endif %}
+</div>
+<script>
+    document.querySelectorAll('a.exp').forEach(a => {
+        a.addEventListener('click', e => {
+            e.preventDefault();
+            window.location.href = {{ export|tojson }} + a.dataset.kind + '?lang=' + document.getElementById('lang').value;
+        });
+    });
+</script>
+</body>
+</html>

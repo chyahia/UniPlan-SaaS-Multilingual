@@ -100,7 +100,7 @@
         empty: {{ _('لا توجد نسخ مؤرشفة بعد.')|tojson }},
         thLabel: {{ _('السداسي')|tojson }}, thKind: {{ _('سبب الحفظ')|tojson }}, thDate: {{ _('التاريخ')|tojson }},
         thSize: {{ _('الحجم')|tojson }}, thActions: {{ _('إجراءات')|tojson }},
-        download: {{ _('تنزيل')|tojson }}, restore: {{ _('استعادة')|tojson }}, del: {{ _('حذف')|tojson }},
+        view: {{ _('عرض')|tojson }}, download: {{ _('تنزيل')|tojson }}, restore: {{ _('استعادة')|tojson }}, del: {{ _('حذف')|tojson }},
         kind_term_end: {{ _('نهاية السداسي')|tojson }}, kind_manual: {{ _('حفظ يدوي')|tojson }}, kind_before_restore: {{ _('قبل استعادة نسخة')|tojson }},
         confirmRestore: {{ _('ستحل هذه النسخة محل فضاء العمل الحالي، بعد حفظه في الأرشيف. هل تتابع؟')|tojson }},
         confirmDelete: {{ _('سيُحذف هذا الأرشيف نهائياً ولا يمكن استرجاعه. هل أنت متأكد؟')|tojson }},
@@ -158,6 +158,7 @@
         list.forEach(a => {
             html += '<tr><td><b>' + esc(a.label) + '</b></td><td>' + esc(T['kind_' + a.kind] || a.kind) + '</td><td dir="ltr">' +
                     esc(a.created_at) + '</td><td dir="ltr">' + a.size_kb + ' KB</td><td>' +
+                    '<a class="up-btn up-blue" href="/terms/' + program + '/archives/' + a.id + '/view">' + T.view + '</a>' +
                     '<a class="up-btn up-gray" href="' + api + '/archives/' + a.id + '/download">' + T.download + '</a>' +
                     '<button type="button" class="up-btn up-green" data-restore="' + a.id + '">' + T.restore + '</button>' +
                     '<button type="button" class="up-btn up-red" data-delete="' + a.id + '">' + T.del + '</button></td></tr>';

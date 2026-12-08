@@ -2,6 +2,7 @@
 # This software is licensed under the CC BY-NC 4.0 License. Commercial use is strictly prohibited.
 """مسارات السنة الجامعية والسداسي والأرشيف (لرئيس القسم فقط)."""
 import io
+import json
 import re
 
 from flask import Blueprint, jsonify, request, send_file, session
@@ -145,3 +146,73 @@ def current_term_label(program):
         return None
     current = terms.get_current(tid, program)
     return terms.label(program, current['year'], current['term']) if current else None
+
+
+# ==========================================
+# عرض سداسٍ مؤرشف وتصديره دون استعادته
+# ==========================================
+def _export_view(program, kind):
+    """دالة التصدير الأصلية في كل برنامج (تُستدعى كما هي، بعد توجيهها إلى بيانات الأرشيف)."""
+    if program == 'teaching':
+        from app.routes import export as ex
+        return {'levels': ex.export_all_levels_word, 'professors': ex.export_all_professors_word,
+                'free_rooms': ex.export_free_rooms, 'rooms': ex.export_rooms_schedule_excel}.get(kind)
+    if program == 'exams':
+        from app.routes.exams_routes import exams_export as ex
+        return {'exams': ex.export_exams_word, 'profs': ex.export_profs_word,
+                'profs_anonymous': ex.export_profs_anonymous_word, 'excel': ex.export_final_excel}.get(kind)
+    from app.routes import resit_exams_routes as rx
+    return {'levels': lambda: rx.download_doc('levels'), 'teachers': lambda: rx.download_doc('teachers'),
+            'excel': rx.export_excel}.get(kind)
+
+
+@terms_bp.route('/terms/<program>/archives/<int:archive_id>/view', methods=['GET'])
+def view_archive(program, archive_id):
+    from flask import render_template
+    denied = _guard(program)
+    if denied:
+        return denied
+    try:
+        a = terms.get_archive(session['tenant_id'], program, archive_id)
+    except TermError as e:
+        return _fail(e)
+    data = json.loads(a.data)
+    return render_template('terms_archive_view.html', program=program, archive=terms.archive_meta(a),
+                           sched=terms.archive_schedule(program, data))
+
+
+@terms_bp.route('/api/terms/<program>/archives/<int:archive_id>/export/<kind>', methods=['GET'])
+def export_archive(program, archive_id, kind):
+    from flask import g
+    denied = _guard(program)
+    if denied:
+        return denied
+    view = _export_view(program, kind)
+    if view is None:
+        return jsonify({"success": False, "error": _("نوع تصدير غير معروف.")}), 404
+    try:
+        a = terms.get_archive(session['tenant_id'], program, archive_id)
+    except TermError as e:
+        return _fail(e)
+    data = json.loads(a.data)
+    sched = terms.archive_schedule(program, data)
+    if not sched:
+        return jsonify({"success": False, "error": _("لا يوجد جدول في هذا السداسي المؤرشف.")}), 404
+
+    if program == 'teaching':
+        grid = {'professors': sched['prof_schedules'], 'free_rooms': sched['free_rooms']}.get(kind, sched['schedule'])
+        key = {'professors': 'prof_schedules', 'free_rooms': 'free_rooms'}.get(kind, 'schedule')
+        g.teaching_export_payload = {'schedule': grid, key: grid, 'days': sched['days'], 'slots': sched['slots'],
+                                     'lang': request.args.get('lang', 'ar')}
+    elif program == 'exams':
+        g.exam_export_source = data
+        g.exam_export_schedule = sched
+    else:
+        g.resit_export_db = data
+
+    response = view()
+    if getattr(response, 'status_code', 200) == 200 and getattr(response, 'mimetype', '') != 'application/json':
+        ext = 'xlsx' if 'spreadsheet' in (response.mimetype or '') else 'docx'
+        name = re.sub(r'[^0-9A-Za-z_-]+', '_', f"UniPlan_{program}_{kind}_{a.year}_{a.term}")
+        response.headers['Content-Disposition'] = f'attachment; filename="{name}.{ext}"'
+    return response

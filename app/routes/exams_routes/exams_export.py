@@ -110,30 +110,78 @@ def create_word_document_with_table(doc, title, headers, data_grid, lang='ar'):
 # ==============================================================
 # 1. تصدير جداول الامتحانات لكل المستويات
 # ==============================================================
+# ==========================================
+# مصدر البيانات: قاعدة البيانات (الحالة العادية) أو سداسي مؤرشف (عند التصدير من الأرشيف)
+# ==========================================
+def _archive_source():
+    from flask import g
+    return g.get('exam_export_source')
+
+
+def _export_schedule():
+    """الجدول المطلوب تصديره: جدول السداسي المؤرشف، أو الجدول المرسل من الصفحة."""
+    from flask import g
+    sched = g.get('exam_export_schedule')
+    return sched if sched is not None else request.get_json(silent=True)
+
+
+def _teachers_with_subjects(tenant_id):
+    """[(اسم الأستاذ، [(اسم المادة، [المستويات])])]"""
+    src = _archive_source()
+    if src is not None:
+        subjects = {s.get('old_id'): (s['name'], s.get('level_names') or ([s['level_name']] if s.get('level_name') else []))
+                    for s in src.get('subjects', [])}
+        by_name = {}
+        for sid, val in subjects.items():
+            by_name.setdefault(val[0], val)
+        out = []
+        for t_data in src.get('teachers', []):
+            if t_data.get('subject_ids') is not None:
+                subs = [subjects[i] for i in t_data['subject_ids'] if i in subjects]
+            else:
+                subs = [by_name[n] for n in t_data.get('subjects', []) if n in by_name]
+            out.append((t_data['name'], subs))
+        return out
+    return [(t.name, [(s.name, [l.name for l in s.levels]) for s in t.subjects])
+            for t in ExamTeacher.query.filter_by(tenant_id=tenant_id).all()]
+
+
+def _main_settings(tenant_id):
+    src = _archive_source()
+    if src is not None:
+        raw = next((s['value'] for s in src.get('settings', []) if s['key'] == 'main_settings'), None)
+    else:
+        row = ExamSetting.query.filter_by(key='main_settings', tenant_id=tenant_id).first()
+        raw = row.value if row else None
+    try:
+        return json.loads(raw) if raw else {}
+    except ValueError:
+        return {}
+
+
 @exams_export_bp.route('/exams/api/export/word/all-exams', methods=['POST'])
 def export_exams_word():
     tenant_id = session.get('tenant_id')
     if not tenant_id: return jsonify({"error": _("غير مصرح")}), 403
 
-    schedule_data = request.get_json()
+    schedule_data = _export_schedule()
     if not schedule_data: return jsonify({"error": "No schedule data provided"}), 400
     
     lang = request.args.get('lang', 'ar')
     t = EXAM_TRANSLATIONS.get(lang, EXAM_TRANSLATIONS['ar'])
     
     assignments_rows = []
-    for t_obj in ExamTeacher.query.filter_by(tenant_id=tenant_id).all():
-        for s in t_obj.subjects:
-            levels_list = sorted([l.name for l in s.levels]) if hasattr(s, 'levels') and s.levels else []
+    for prof_name, subs in _teachers_with_subjects(tenant_id):
+        for subj_name, level_names in subs:
+            levels_list = sorted(level_names or [])
             combined_level = " + ".join(levels_list) if levels_list else t['no_level']
             assignments_rows.append({
-                'subj_name': s.name, 
+                'subj_name': subj_name, 
                 'level_name': combined_level, 
-                'prof_name': t_obj.name
+                'prof_name': prof_name
             })
             
-    settings_row = ExamSetting.query.filter_by(key='main_settings', tenant_id=tenant_id).first()
-    settings_data = json.loads(settings_row.value) if settings_row and settings_row.value else {}
+    settings_data = _main_settings(tenant_id)
     
     guards_large = int(settings_data.get('guardsLargeHall', 4))
     guards_medium = int(settings_data.get('guardsMediumHall', 2))
@@ -214,20 +262,21 @@ def export_profs_word():
     tenant_id = session.get('tenant_id')
     if not tenant_id: return jsonify({"error": _("غير مصرح")}), 403
 
-    schedule_data = request.get_json()
+    schedule_data = _export_schedule()
     if not schedule_data: return jsonify({"error": "No schedule data provided"}), 400
 
     lang = request.args.get('lang', 'ar')
     t = EXAM_TRANSLATIONS.get(lang, EXAM_TRANSLATIONS['ar'])
 
-    all_professors = sorted([p.name for p in ExamTeacher.query.filter_by(tenant_id=tenant_id).all()])
+    teachers_subjects = _teachers_with_subjects(tenant_id)
+    all_professors = sorted([name for name, _subs in teachers_subjects])
     
     prof_owned_subjects = defaultdict(set)
-    for t_obj in ExamTeacher.query.filter_by(tenant_id=tenant_id).all():
-        for s in t_obj.subjects:
-            levels_list = sorted([l.name for l in s.levels]) if hasattr(s, 'levels') and s.levels else []
+    for prof_name, subs in teachers_subjects:
+        for subj_name, level_names in subs:
+            levels_list = sorted(level_names or [])
             combined_level = " + ".join(levels_list) if levels_list else t['no_level']
-            prof_owned_subjects[t_obj.name].add((s.name, combined_level))
+            prof_owned_subjects[prof_name].add((subj_name, combined_level))
 
     doc = Document()
     section = doc.sections[0]
@@ -345,20 +394,21 @@ def export_profs_anonymous_word():
     tenant_id = session.get('tenant_id')
     if not tenant_id: return jsonify({"error": _("غير مصرح")}), 403
 
-    schedule_data = request.get_json()
+    schedule_data = _export_schedule()
     if not schedule_data: return jsonify({"error": "No schedule data provided"}), 400
 
     lang = request.args.get('lang', 'ar')
     t = EXAM_TRANSLATIONS.get(lang, EXAM_TRANSLATIONS['ar'])
 
-    all_professors = sorted([p.name for p in ExamTeacher.query.filter_by(tenant_id=tenant_id).all()])
+    teachers_subjects = _teachers_with_subjects(tenant_id)
+    all_professors = sorted([name for name, _subs in teachers_subjects])
     
     prof_owned_subjects = defaultdict(set)
-    for t_obj in ExamTeacher.query.filter_by(tenant_id=tenant_id).all():
-        for s in t_obj.subjects:
-            levels_list = sorted([l.name for l in s.levels]) if hasattr(s, 'levels') and s.levels else []
+    for prof_name, subs in teachers_subjects:
+        for subj_name, level_names in subs:
+            levels_list = sorted(level_names or [])
             combined_level = " + ".join(levels_list) if levels_list else t['no_level']
-            prof_owned_subjects[t_obj.name].add((s.name, combined_level))
+            prof_owned_subjects[prof_name].add((subj_name, combined_level))
 
     doc = Document()
     section = doc.sections[0]
@@ -715,7 +765,7 @@ def export_final_excel():
     tenant_id = session.get('tenant_id')
     if not tenant_id: return jsonify({"error": _("غير مصرح")}), 403
 
-    schedule_data = request.json
+    schedule_data = _export_schedule()
     if not schedule_data: return jsonify({"error": _("لا توجد بيانات للجدول. قم بالتوليد أولاً.")}), 400
 
     try:

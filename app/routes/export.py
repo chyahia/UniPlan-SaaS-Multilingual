@@ -138,9 +138,16 @@ def process_and_format_sheet(writer, df, sheet_name, lang='ar'):
 # =====================================================================
 # 1. تصدير جداول المستويات (Word)
 # =====================================================================
+def _export_payload():
+    """البيانات المطلوب تصديرها: سداسي مؤرشف (عند التصدير من الأرشيف)، أو ما ترسله الصفحة."""
+    from flask import g
+    payload = g.get('teaching_export_payload')
+    return payload if payload is not None else request.get_json(silent=True)
+
+
 @export_bp.route('/api/export/word/all-levels', methods=['POST'])
 def export_all_levels_word():
-    data = request.get_json()
+    data = _export_payload()
     schedules_by_level, days, slots = data.get('schedule'), data.get('days', []), data.get('slots', [])
     lang = data.get('lang', 'ar')
     
@@ -186,7 +193,7 @@ def export_all_levels_word():
 # =====================================================================
 @export_bp.route('/api/export/word/all-professors', methods=['POST'])
 def export_all_professors_word():
-    data = request.get_json()
+    data = _export_payload()
     schedules_by_prof = data.get('prof_schedules') or data.get('schedule')
     days = data.get('days', [])
     slots = data.get('slots', [])
@@ -234,7 +241,7 @@ def export_all_professors_word():
 # =====================================================================
 @export_bp.route('/api/export/free-rooms', methods=['POST'])
 def export_free_rooms():
-    data = request.get_json()
+    data = _export_payload()
     free_rooms_grid = data.get('free_rooms') or data.get('schedule')
     days = data.get('days', [])
     slots = data.get('slots', [])
@@ -474,7 +481,7 @@ def export_rooms_schedule_excel():
 
     # 🛡️ 2. تغليف الأخطاء: لمنع انهيار السيرفر (Try-Except)
     try:
-        data = request.get_json() or {}
+        data = _export_payload() or {}
         schedule = data.get('schedule', {})
         days = data.get('days', [])
         slots = data.get('slots', [])

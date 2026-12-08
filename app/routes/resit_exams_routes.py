@@ -822,9 +822,16 @@ def get_solver_progress():
 # ==========================================
 # 🌟 مسارات تحميل ملفات Word
 # ==========================================
+def _export_db():
+    """بيانات الاستدراكي المطلوب تصديرها: سداسي مؤرشف (عند التصدير من الأرشيف)، أو فضاء العمل."""
+    from flask import g
+    archived = g.get('resit_export_db')
+    return archived if archived is not None else load_full_db()
+
+
 @resit_exams_bp.route('/download/<doc_type>')
 def download_doc(doc_type):
-    db_dict = load_full_db()
+    db_dict = _export_db()
     final_schedule = db_dict.get('final_schedule')
         
     if not final_schedule:
@@ -883,7 +890,7 @@ def phase7():
 # ==========================================
 @resit_exams_bp.route('/export_excel')
 def export_excel():
-    db_dict = load_full_db()
+    db_dict = _export_db()
     final_schedule = db_dict.get('final_schedule', {})
     if not final_schedule:
         flash(_("لا يوجد جدول لتصديره."), "danger")

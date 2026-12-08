@@ -547,3 +547,76 @@ def import_resit_from_exams(tenant_id):
     db.session.flush()
     return _("✅ تم سحب البيانات بنجاح! استُورِد: ({t_count}) أستاذ، ({r_count}) قاعة، و({s_count}) مادة.").format(
         t_count=len(d['teachers']), r_count=len(d['rooms']), s_count=len(d['subjects']))
+
+
+# ==========================================
+# عرض سداسٍ مؤرشف وتصديره دون استعادته
+# ==========================================
+def _setting_value(data, key):
+    raw = next((s['value'] for s in data.get('settings', []) if s['key'] == key), None)
+    if not raw:
+        return None
+    try:
+        return json.loads(raw)
+    except (TypeError, ValueError):
+        return None
+
+
+def teaching_archive_schedule(data):
+    """
+    جداول سداسٍ مؤرشف للجداول الدراسية بالصيغة التي تستعملها التصديرات:
+    schedule (المستويات)، prof_schedules (الأساتذة)، free_rooms (القاعات الشاغرة)، days، slots.
+    يعيد None إن لم يُولَّد جدول في ذلك السداسي.
+    """
+    schedule = _setting_value(data, 'schedule_result')
+    if not schedule:
+        return None
+    structure = _setting_value(data, 'schedule_structure') or []
+    days = [d['name'] for d in structure]
+    slots = [f"{s['start']}-{s['end']}" for s in structure[0].get('slots', [])] if structure else []
+    if not days or not slots:  # احتياط: استنتاج الأبعاد من الجدول نفسه
+        grid = next(iter(schedule.values()), [])
+        days = days or [str(i + 1) for i in range(len(grid))]
+        slots = slots or [str(i + 1) for i in range(len(grid[0]) if grid else 0)]
+
+    prof = {}
+    for level, grid in schedule.items():
+        for d, day in enumerate(grid):
+            for s, slot in enumerate(day):
+                for lec in slot:
+                    name = lec.get('teacher_name')
+                    if not name:
+                        continue
+                    p = prof.setdefault(name, [[[] for _x in slots] for _y in days])
+                    copy = dict(lec)
+                    copy['level'] = level
+                    if d < len(days) and s < len(slots):
+                        p[d][s].append(copy)
+
+    free = [[[] for _x in slots] for _y in days]
+    rooms = [r['name'] for r in data.get('rooms', [])]
+    for d in range(len(days)):
+        for s in range(len(slots)):
+            busy = {lec.get('room') for grid in schedule.values()
+                    if d < len(grid) and s < len(grid[d]) for lec in grid[d][s] if lec.get('room')}
+            free[d][s] = [r for r in rooms if r not in busy]
+
+    return {'schedule': schedule, 'prof_schedules': dict(sorted(prof.items())),
+            'free_rooms': free, 'days': days, 'slots': slots}
+
+
+def exams_archive_schedule(data):
+    """جدول الحراسة المنشور في ذلك السداسي (هو وحده ما يُحفظ في قاعدة البيانات)."""
+    return _setting_value(data, 'published_exam_schedule') or None
+
+
+def resit_archive_schedule(data):
+    return data.get('final_schedule') or None
+
+
+def archive_schedule(program, data):
+    if program == 'teaching':
+        return teaching_archive_schedule(data)
+    if program == 'exams':
+        return exams_archive_schedule(data)
+    return resit_archive_schedule(data)
