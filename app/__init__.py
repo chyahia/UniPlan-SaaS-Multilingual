@@ -7,6 +7,7 @@ from dotenv import load_dotenv
 from app.database import db
 from flask_migrate import Migrate
 from flask_babel import Babel  # ✨ استيراد مكتبة الترجمة
+from app.security import init_security, resolve_secret_key  # 🔒 وحدة الأمان المركزية
 
 # استيراد المسارات
 from app.routes.basic_data import basic_data_bp
@@ -29,7 +30,6 @@ def create_app():
     # 1. الإعدادات الأساسية
     app.config['ENABLE_DOMINO_FEATURE'] = True
     app.config['ENABLE_SURGICAL_FEATURE'] = True
-    app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'default-secret-key-change-in-production')
     
     if getattr(sys, 'frozen', False):
         app.config['APP_MODE'] = 'desktop'
@@ -85,8 +85,22 @@ def create_app():
             
     db_path = get_db_path()
 
-    app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL', f'sqlite:///{db_path}')
+    # 🔒 المفتاح السري: من متغير البيئة إن كان قوياً، وإلا مفتاح عشوائي دائم يُحفظ بجانب قاعدة البيانات
+    app.config['SECRET_KEY'] = resolve_secret_key(os.path.dirname(db_path))
+
+    # قاعدة البيانات: SQLite محلياً، أو PostgreSQL في السحابة عبر DATABASE_URL
+    database_url = os.environ.get('DATABASE_URL', f'sqlite:///{db_path}')
+    if database_url.startswith('postgres://'):
+        # بعض المنصات السحابية تعطي الصيغة القديمة التي لم يعد SQLAlchemy يقبلها
+        database_url = database_url.replace('postgres://', 'postgresql://', 1)
+    app.config['SQLALCHEMY_DATABASE_URI'] = database_url
     app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+    if not database_url.startswith('sqlite'):
+        # إعادة فتح الاتصالات المنقطعة تلقائياً في قواعد البيانات السحابية
+        app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {'pool_pre_ping': True, 'pool_recycle': 280}
+
+    # 🔒 تفعيل الحماية: الجلسات، CSRF، حارس الصلاحيات، ترويسات الأمان
+    init_security(app)
 
     db.init_app(app)
     migrate = Migrate(app, db, render_as_batch=True)
@@ -192,6 +206,10 @@ def create_app():
         import subprocess
         import threading
         
+        # 🔒 لا يُسمح بإيقاف الخادم إلا لرئيس قسم أو للمدير العام
+        if session.get('role') not in ['tenant_admin', 'super_admin']:
+            return jsonify({"success": False, "error": "غير مصرح"}), 403
+
         if app.config.get('APP_MODE') == 'desktop':
             def terminate_all_processes():
                 subprocess.run(['taskkill', '/F', '/IM', 'celery.exe'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW)

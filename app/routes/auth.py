@@ -4,6 +4,8 @@ from flask import Blueprint, request, jsonify, session, render_template, redirec
 from werkzeug.security import generate_password_hash, check_password_hash
 from app.database import db, User, Teacher
 from flask_babel import _ # ✨ استيراد دالة الترجمة
+from app.security import (login_wait_seconds, register_login_failure, reset_login_failures,
+                          password_error, MIN_ADMIN_PASSWORD, MIN_TEACHER_PASSWORD)
 
 auth_bp = Blueprint('auth', __name__)
 
@@ -28,6 +30,10 @@ def setup():
     
     if not username or not password:
         return jsonify({"success": False, "error": _("يرجى ملء جميع الحقول.")})
+
+    pw_err = password_error(password, MIN_ADMIN_PASSWORD)
+    if pw_err:
+        return jsonify({"success": False, "error": pw_err})
         
     hashed_pw = generate_password_hash(password)
     # إضافة المدير العام (لا يتبع لأي قسم tenant_id = None)
@@ -52,10 +58,22 @@ def login():
     username = data.get('username')
     password = data.get('password')
     
+    # 🔒 منع التخمين: قفل مؤقت بعد عدة محاولات خاطئة
+    wait = login_wait_seconds(username)
+    if wait:
+        minutes = max(1, (wait + 59) // 60)
+        return jsonify({"success": False, "error": _("تم إيقاف الدخول مؤقتاً بسبب محاولات خاطئة متكررة. أعد المحاولة بعد {n} دقيقة.").format(n=minutes)}), 429
+
     # البحث عن المستخدم باستخدام SQLAlchemy
     user = User.query.filter_by(username=username).first()
     
-    if user and check_password_hash(user.password_hash, password):
+    if user and password and check_password_hash(user.password_hash, password):
+        reset_login_failures(username)
+        # 🔒 جلسة جديدة تماماً عند كل دخول (مع الاحتفاظ باللغة المختارة)
+        lang = session.get('lang')
+        session.clear()
+        if lang:
+            session['lang'] = lang
         session['user_id'] = user.id
         session['username'] = user.username
         session['role'] = user.role
@@ -63,6 +81,7 @@ def login():
         session['teacher_id'] = user.teacher_id
         return jsonify({"success": True, "role": user.role})
     
+    register_login_failure(username)
     return jsonify({"success": False, "error": _("اسم المستخدم أو كلمة المرور غير صحيحة")}), 401
 
 @auth_bp.route('/logout', methods=['GET', 'POST'])
@@ -98,6 +117,10 @@ def save_teacher_account():
     
     if not username or not password:
         return jsonify({"error": _("اسم المستخدم وكلمة المرور مطلوبان")}), 400
+
+    pw_err = password_error(password, MIN_TEACHER_PASSWORD)
+    if pw_err:
+        return jsonify({"error": pw_err}), 400
         
     # التأكد من أن اسم المستخدم غير محجوز لشخص آخر في النظام
     existing = User.query.filter(User.username == username, User.teacher_id != teacher_id).first()
@@ -129,6 +152,10 @@ def update_admin_credentials():
     
     if not new_username or not new_password:
         return jsonify({"error": _("يرجى ملء جميع الحقول")}), 400
+
+    pw_err = password_error(new_password, MIN_ADMIN_PASSWORD)
+    if pw_err:
+        return jsonify({"error": pw_err}), 400
         
     existing = User.query.filter(User.username == new_username, User.id != session.get('user_id')).first()
     if existing:

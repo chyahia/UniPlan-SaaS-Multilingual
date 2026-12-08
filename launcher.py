@@ -22,7 +22,8 @@ def open_browser():
 def start_flask():
     # تأخير فتح المتصفح لثانية ونصف حتى يقلع الخادم
     threading.Timer(1.5, open_browser).start()
-    run.app.run(host='0.0.0.0', port=5000, debug=False)
+    # 🔒 127.0.0.1: البرنامج متاح لهذا الحاسوب فقط، وليس لبقية أجهزة الشبكة
+    run.app.run(host='127.0.0.1', port=5000, debug=False)
 
 if __name__ == '__main__':
     # 🚀 بفضل المحول الذكي، لم نعد بحاجة لتشغيل عملية Celery فرعية هنا!

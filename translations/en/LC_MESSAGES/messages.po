@@ -8061,3 +8061,20 @@ msgstr "⏳ Processing..."
 #~ msgid "LNS للبحث العميق (موصى به)"
 #~ msgstr "LNS for Deep Search (Recommended)"
 
+msgid "انتهت الجلسة أو لم تسجل الدخول. يرجى تسجيل الدخول من جديد."
+msgstr "Your session has expired or you are not logged in. Please log in again."
+
+msgid "هذا القسم غير موجود أو معطل. يرجى التواصل مع الإدارة المركزية."
+msgstr "This department does not exist or is disabled. Please contact the central administration."
+
+msgid "هذا النظام غير مفعل لقسمك حالياً. يرجى التواصل مع الإدارة المركزية لتفعيله."
+msgstr "This system is not currently enabled for your department. Please contact the central administration to enable it."
+
+msgid "كلمة المرور قصيرة جداً: يجب ألا تقل عن {n} أحرف."
+msgstr "Password too short: it must be at least {n} characters."
+
+msgid "انتهت صلاحية الصفحة لأسباب أمنية. يرجى تحديث الصفحة (F5) ثم إعادة المحاولة."
+msgstr "This page has expired for security reasons. Please refresh the page (F5) and try again."
+
+msgid "تم إيقاف الدخول مؤقتاً بسبب محاولات خاطئة متكررة. أعد المحاولة بعد {n} دقيقة."
+msgstr "Login is temporarily locked after repeated failed attempts. Please try again in {n} minute(s)."

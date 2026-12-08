@@ -2,6 +2,7 @@
 # This software is licensed under the CC BY-NC 4.0 License. Commercial use is strictly prohibited.
 from flask import Blueprint, jsonify, request, session
 from werkzeug.security import generate_password_hash
+from app.security import password_error, MIN_ADMIN_PASSWORD
 from app.database import db, Tenant, User, Teacher, Course
 from flask_babel import _ # ✨ استيراد دالة الترجمة
 
@@ -56,6 +57,10 @@ def create_tenant():
 
     if not tenant_name or not admin_username or not admin_password:
         return jsonify({"error": _("جميع الحقول مطلوبة")}), 400
+
+    pw_err = password_error(admin_password, MIN_ADMIN_PASSWORD)
+    if pw_err:
+        return jsonify({"error": pw_err}), 400
 
     # التحقق من عدم تكرار اسم القسم أو اسم المستخدم
     if Tenant.query.filter_by(name=tenant_name).first():
@@ -124,6 +129,10 @@ def reset_tenant_password(tenant_id):
     
     if not new_password:
         return jsonify({"error": _("كلمة المرور مطلوبة")}), 400
+
+    pw_err = password_error(new_password, MIN_ADMIN_PASSWORD)
+    if pw_err:
+        return jsonify({"error": pw_err}), 400
         
     try:
         admin_user = User.query.filter_by(tenant_id=tenant_id, role='tenant_admin').first()
@@ -183,6 +192,10 @@ def change_super_admin_credentials():
 
     if not new_username or not new_password:
         return jsonify({"error": _("يرجى توفير اسم المستخدم وكلمة المرور الجديدة")}), 400
+
+    pw_err = password_error(new_password, MIN_ADMIN_PASSWORD)
+    if pw_err:
+        return jsonify({"error": pw_err}), 400
 
     try:
         # البحث عن حساب المدير العام (الذي قام بتسجيل الدخول حالياً)
