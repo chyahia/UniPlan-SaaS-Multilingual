@@ -14,4 +14,12 @@ if __name__ == '__main__':
     # أما على الحاسوب فنكتفي بـ 127.0.0.1 حتى لا يصل إلى البرنامج أي جهاز آخر في الشبكة
     host = '127.0.0.1' if app.config.get('APP_MODE') == 'desktop' else '0.0.0.0'
     host = os.environ.get('HOST', host)
+
+    # 🌐 على الحاسوب: فتح البرنامج تلقائياً في نافذة خاصة به بعد إقلاع الخادم
+    # (لتعطيل ذلك ضع NO_BROWSER=1 في ملف .env)
+    if app.config.get('APP_MODE') == 'desktop' and os.environ.get('NO_BROWSER') != '1':
+        from app.browser_launcher import open_app_window_later
+        open_app_window_later(f'http://127.0.0.1:{port}',
+                              os.path.join(app.config['DATA_DIR'], 'browser_profile'))
+
     app.run(host=host, port=port, debug=False)

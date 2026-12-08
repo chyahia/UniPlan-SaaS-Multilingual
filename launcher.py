@@ -3,8 +3,6 @@
 
 import sys
 import os
-import webbrowser
-import threading
 
 # ✨ الإصلاح السحري لمشكلة noconsole: إنشاء منافذ وهمية للطباعة
 if sys.stdout is None:
@@ -15,13 +13,12 @@ if sys.stderr is None:
 # استيراد ملف التشغيل الرئيسي
 import run
 
-def open_browser():
-    # فتح المتصفح الافتراضي
-    webbrowser.open_new('http://127.0.0.1:5000')
-
 def start_flask():
-    # تأخير فتح المتصفح لثانية ونصف حتى يقلع الخادم
-    threading.Timer(1.5, open_browser).start()
+    # 🌐 فتح البرنامج في نافذة خاصة به بعد ثانية ونصف (حتى يقلع الخادم)،
+    # وهي النافذة التي تُغلق تلقائياً عند الضغط على «إيقاف النظام»
+    from app.browser_launcher import open_app_window_later
+    open_app_window_later('http://127.0.0.1:5000',
+                          os.path.join(run.app.config['DATA_DIR'], 'browser_profile'))
     # 🔒 127.0.0.1: البرنامج متاح لهذا الحاسوب فقط، وليس لبقية أجهزة الشبكة
     run.app.run(host='127.0.0.1', port=5000, debug=False)
 

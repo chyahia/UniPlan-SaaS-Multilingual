@@ -84,6 +84,7 @@ def create_app():
             return os.path.join(instance_dir, 'saas_database.db')
             
     db_path = get_db_path()
+    app.config['DATA_DIR'] = os.path.dirname(db_path)  # مجلد البيانات (قاعدة البيانات، المفتاح السري، ملف تعريف نافذة المتصفح)
 
     # 🔒 المفتاح السري: من متغير البيئة إن كان قوياً، وإلا مفتاح عشوائي دائم يُحفظ بجانب قاعدة البيانات
     app.config['SECRET_KEY'] = resolve_secret_key(os.path.dirname(db_path))
@@ -212,6 +213,9 @@ def create_app():
 
         if app.config.get('APP_MODE') == 'desktop':
             def terminate_all_processes():
+                # إغلاق نافذة المتصفح التي فتحها البرنامج (إن وُجدت) ثم إيقاف الخادم
+                from app.browser_launcher import close_app_window
+                close_app_window()
                 subprocess.run(['taskkill', '/F', '/IM', 'celery.exe'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW)
                 subprocess.run(['taskkill', '/F', '/T', '/PID', str(os.getpid())], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW)
 
