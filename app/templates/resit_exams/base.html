@@ -5,8 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>{% block title %}{{ _('نظام الامتحانات الاستدراكية') }}{% endblock %}</title>
     
-    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.rtl.min.css">
+    {# ملفات محلية (بدل الإنترنت) حتى يعمل البرنامج دون اتصال #}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tajawal.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-5.3.2/bootstrap.rtl.min.css') }}">
     
     <style>
         /* ✨ تصفير الهوامش ليلتصق الشريط العلوي تماماً ✨ */
@@ -212,7 +213,7 @@
         {% endblock %}
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='vendor/bootstrap-5.3.2/bootstrap.bundle.min.js') }}"></script>
 
     <script>
         // دالة زر الحفظ في الشريط العلوي
