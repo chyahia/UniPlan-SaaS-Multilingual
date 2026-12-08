@@ -8078,3 +8078,18 @@ msgstr "This page has expired for security reasons. Please refresh the page (F5)
 
 msgid "تم إيقاف الدخول مؤقتاً بسبب محاولات خاطئة متكررة. أعد المحاولة بعد {n} دقيقة."
 msgstr "Login is temporarily locked after repeated failed attempts. Please try again in {n} minute(s)."
+
+msgid "يوجد مستوى بهذا الاسم مسبقاً."
+msgstr "A level with this name already exists."
+
+msgid "تم تعديل المستوى إلى [{new_name}]."
+msgstr "Level renamed to [{new_name}]."
+
+msgid "توجد مادة بهذا الاسم في هذا المستوى مسبقاً."
+msgstr "A subject with this name already exists in this level."
+
+msgid "تم تعديل المادة إلى [{new_name}]."
+msgstr "Subject renamed to [{new_name}]."
+
+msgid "📌 مواد غير مسندة لأستاذ (لا يمكن جدولتها قبل إسنادها): {count}"
+msgstr "📌 Courses not assigned to a teacher (cannot be scheduled until assigned): {count}"

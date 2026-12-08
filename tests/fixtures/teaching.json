@@ -1,0 +1,3262 @@
+{
+ "settings": [
+  {
+   "key": "schedule_conditions",
+   "value": "{\"identifiers\": {\"سنة1 ليسانس\": [\"[أم] ف1\", \"[أم] ف2\", \"[أم] ف3\", \"[أم] ف4\"], \"سنة2 ليسانس\": [\"ف1\", \"ف2\", \"(د.أدبية)\", \"(د.نقدية)\"], \"سنة3 ليسانس (أدب عربي)\": [\"[أم]\"], \"سنة3 ليسانس (لسانيات عامة)\": [\"ف1\", \"ف2\"], \"سنة3 ليسانس (نقد ومناهج)\": [\"[أم]\"], \"ماستر1 (أدب عربي حديث ومعاصر)\": [\"[أم]\"], \"ماستر1 (لسانيات عامة)\": [\"[أم]\"], \"ماستر1 (نقد عربي قديم)\": [\"[أم]\"], \"ماستر2 (أدب عربي حديث ومعاصر)\": [\"[أم]\"], \"ماستر2 (لسانيات عامة)\": [\"ف1\", \"ف2\"], \"ماستر2 (نقد عربي قديم)\": [\"[أم]\"]}, \"teacher_rules\": {\"1\": {\"days\": [], \"limits\": [\"always_s2_e4\"], \"rule\": \"group2\"}, \"2\": {\"days\": [], \"limits\": [], \"rule\": \"sep2\"}, \"3\": {\"days\": [], \"limits\": [\"always_s2_e4\"], \"rule\": \"group2\"}, \"4\": {\"days\": [], \"limits\": [], \"rule\": \"sep2\"}, \"5\": {\"days\": [], \"limits\": [], \"rule\": \"sep2\"}, \"6\": {\"days\": [], \"limits\": [\"always_s2_e4\"], \"rule\": \"sep2\"}, \"7\": {\"days\": [], \"limits\": [\"always_s2_e4\"], \"rule\": \"group2\"}, \"9\": {\"days\": [], \"limits\": [], \"rule\": \"group2\"}, \"10\": {\"days\": [], \"limits\": [], \"rule\": \"sep2\"}, \"11\": {\"days\": [\"الثلاثاء\", \"الأربعاء\"], \"limits\": [\"s3\"], \"rule\": \"sep2\"}, \"12\": {\"days\": [], \"limits\": [], \"rule\": \"sep2\"}, \"13\": {\"days\": [], \"limits\": [], \"rule\": \"group2\"}, \"14\": {\"days\": [], \"limits\": [\"always_s2_e4\"], \"rule\": \"sep2\"}, \"15\": {\"days\": [], \"limits\": [], \"rule\": \"group2\"}, \"16\": {\"days\": [\"الإثنين\", \"الثلاثاء\"], \"limits\": [\"always_s2_e4\"], \"rule\": \"sep2\"}, \"17\": {\"days\": [], \"limits\": [], \"rule\": \"sep2\"}, \"18\": {\"days\": [], \"limits\": [], \"rule\": \"sep2\"}, \"19\": {\"days\": [\"الإثنين\", \"الثلاثاء\"], \"limits\": [], \"rule\": \"sep2\"}, \"20\": {\"days\": [\"الإثنين\", \"الأربعاء\"], \"limits\": [\"always_s2_e4\"], \"rule\": \"sep2\"}, \"21\": {\"days\": [\"الأحد\", \"الإثنين\"], \"limits\": [], \"rule\": \"sep2\"}, \"22\": {\"days\": [], \"limits\": [\"s3\", \"e3\"], \"rule\": \"group2\"}, \"23\": {\"days\": [], \"limits\": [], \"rule\": \"sep2\"}, \"24\": {\"days\": [], \"limits\": [], \"rule\": \"group3\"}, \"25\": {\"days\": [\"الأحد\", \"الإثنين\"], \"limits\": [], \"rule\": \"sep2\"}, \"26\": {\"days\": [], \"limits\": [], \"rule\": \"group3\"}, \"27\": {\"days\": [], \"limits\": [], \"rule\": \"sep2\"}, \"28\": {\"days\": [], \"limits\": [], \"rule\": \"sep2\"}, \"29\": {\"days\": [\"الأحد\", \"الإثنين\"], \"limits\": [\"s3\", \"e3\"], \"rule\": \"sep2\"}, \"30\": {\"days\": [\"الثلاثاء\", \"الأربعاء\"], \"limits\": [\"s3\", \"e3\"], \"rule\": \"sep2\"}, \"31\": {\"days\": [\"السبت\", \"الأحد\"], \"limits\": [\"s3\", \"e3\"], \"rule\": \"sep2\"}, \"32\": {\"days\": [\"الأحد\", \"الإثنين\"], \"limits\": [\"s3\", \"e3\"], \"rule\": \"sep2\"}, \"33\": {\"days\": [\"الأحد\", \"الإثنين\"], \"limits\": [], \"rule\": \"sep2\"}, \"34\": {\"days\": [\"الإثنين\", \"الثلاثاء\"], \"limits\": [], \"rule\": \"sep2\"}, \"35\": {\"days\": [\"الأحد\", \"الإثنين\"], \"limits\": [\"always_s2_e4\"], \"rule\": \"sep2\"}, \"36\": {\"days\": [], \"limits\": [], \"rule\": \"sep2\"}, \"37\": {\"days\": [\"الثلاثاء\"], \"limits\": [], \"rule\": \"sep2\"}, \"38\": {\"days\": [], \"limits\": [], \"rule\": \"sep2\"}, \"39\": {\"days\": [], \"limits\": [], \"rule\": \"sep2\"}, \"40\": {\"days\": [], \"limits\": [], \"rule\": \"sep2\"}, \"41\": {\"days\": [\"الإثنين\", \"الأربعاء\"], \"limits\": [\"always_s2_e4\"], \"rule\": \"sep2\"}, \"42\": {\"days\": [], \"limits\": [], \"rule\": \"sep2\"}, \"43\": {\"days\": [], \"limits\": [], \"rule\": \"group2\"}, \"44\": {\"days\": [\"الأحد\", \"الثلاثاء\"], \"limits\": [\"always_s2_e4\"], \"rule\": \"sep2\"}, \"45\": {\"days\": [], \"limits\": [], \"rule\": \"unspecified\"}, \"46\": {\"days\": [], \"limits\": [], \"rule\": \"unspecified\"}, \"47\": {\"days\": [], \"limits\": [], \"rule\": \"unspecified\"}, \"48\": {\"days\": [], \"limits\": [], \"rule\": \"unspecified\"}}, \"weights\": {\"distribution\": \"strict\", \"no_share\": \"0\", \"saturday\": \"0\", \"restricted_day\": \"السبت\", \"last_slot\": \"1\", \"max_daily\": \"1\", \"share_pairs\": \"0\", \"consecutive_halls\": \"1\", \"morning_pref\": 0, \"start_end_time\": \"1\", \"consecutive_lectures\": \"1\", \"max_consecutive_lectures_limit\": 2}, \"global\": {\"days_interpretation\": \"flexible\", \"max_slots\": \"4\", \"consecutive_hall_ban\": \"مدرج مغربي\", \"rest_tue_pm\": false, \"rest_last_day_pm\": true, \"rest_last_day_slots\": 1, \"global_exclusive_rooms\": false}, \"level_amphis\": {\"سنة1 ليسانس\": \"1\", \"سنة2 ليسانس\": \"1\"}, \"level_small_rooms\": {}, \"level_exclusive_rooms\": {}, \"special_teachers\": {\"1\": {\"allow_saturday\": false, \"prevent_last\": \"none\"}, \"2\": {\"allow_saturday\": false, \"prevent_last\": \"none\"}, \"3\": {\"allow_saturday\": false, \"prevent_last\": \"none\"}, \"4\": {\"allow_saturday\": false, \"prevent_last\": \"none\"}, \"5\": {\"allow_saturday\": false, \"prevent_last\": \"none\"}, \"6\": {\"allow_saturday\": false, \"prevent_last\": \"none\"}, \"7\": {\"allow_saturday\": false, \"prevent_last\": \"none\"}, \"9\": {\"allow_saturday\": false, \"prevent_last\": \"none\"}, \"10\": {\"allow_saturday\": false, \"prevent_last\": \"none\"}, \"11\": {\"allow_saturday\": false, \"prevent_last\": \"none\"}, \"12\": {\"allow_saturday\": false, \"prevent_last\": \"none\"}, \"13\": {\"allow_saturday\": false, \"prevent_last\": \"none\"}, \"14\": {\"allow_saturday\": false, \"prevent_last\": \"none\"}, \"15\": {\"allow_saturday\": false, \"prevent_last\": \"none\"}, \"16\": {\"allow_saturday\": false, \"prevent_last\": \"none\"}, \"17\": {\"allow_saturday\": false, \"prevent_last\": \"none\"}, \"18\": {\"allow_saturday\": false, \"prevent_last\": \"none\"}, \"19\": {\"allow_saturday\": false, \"prevent_last\": \"none\"}, \"20\": {\"allow_saturday\": false, \"prevent_last\": \"none\"}, \"21\": {\"allow_saturday\": false, \"prevent_last\": \"2\"}, \"22\": {\"allow_saturday\": false, \"prevent_last\": \"none\"}, \"23\": {\"allow_saturday\": false, \"prevent_last\": \"none\"}, \"24\": {\"allow_saturday\": false, \"prevent_last\": \"2\"}, \"25\": {\"allow_saturday\": false, \"prevent_last\": \"2\"}, \"26\": {\"allow_saturday\": false, \"prevent_last\": \"2\"}, \"27\": {\"allow_saturday\": false, \"prevent_last\": \"none\"}, \"28\": {\"allow_saturday\": false, \"prevent_last\": \"none\"}, \"29\": {\"allow_saturday\": false, \"prevent_last\": \"2\"}, \"30\": {\"allow_saturday\": false, \"prevent_last\": \"none\"}, \"31\": {\"allow_saturday\": false, \"prevent_last\": \"none\"}, \"32\": {\"allow_saturday\": false, \"prevent_last\": \"none\"}, \"33\": {\"allow_saturday\": false, \"prevent_last\": \"2\"}, \"34\": {\"allow_saturday\": false, \"prevent_last\": \"2\"}, \"35\": {\"allow_saturday\": false, \"prevent_last\": \"none\"}, \"36\": {\"allow_saturday\": false, \"prevent_last\": \"none\"}, \"37\": {\"allow_saturday\": false, \"prevent_last\": \"none\"}, \"38\": {\"allow_saturday\": false, \"prevent_last\": \"none\"}, \"39\": {\"allow_saturday\": false, \"prevent_last\": \"none\"}, \"40\": {\"allow_saturday\": false, \"prevent_last\": \"none\"}, \"41\": {\"allow_saturday\": false, \"prevent_last\": \"none\"}, \"42\": {\"allow_saturday\": false, \"prevent_last\": \"none\"}, \"43\": {\"allow_saturday\": false, \"prevent_last\": \"none\"}, \"44\": {\"allow_saturday\": false, \"prevent_last\": \"none\"}, \"45\": {\"allow_saturday\": false, \"prevent_last\": \"none\"}, \"46\": {\"allow_saturday\": false, \"prevent_last\": \"none\"}, \"47\": {\"allow_saturday\": false, \"prevent_last\": \"none\"}, \"48\": {\"allow_saturday\": false, \"prevent_last\": \"none\"}}, \"pairs\": {\"share\": [], \"noshare\": []}, \"optimization\": {\"level\": \"balanced\", \"teachers\": [\"1\", \"2\", \"3\", \"4\", \"5\", \"6\", \"7\", \"9\", \"10\", \"11\", \"12\", \"13\", \"14\", \"15\", \"16\", \"17\", \"18\", \"19\", \"20\", \"21\", \"22\", \"23\", \"24\", \"25\", \"26\", \"27\", \"28\", \"29\", \"30\", \"31\", \"32\", \"33\", \"34\", \"35\", \"36\", \"37\", \"38\", \"39\", \"40\", \"41\", \"42\", \"43\", \"44\", \"45\", \"46\", \"47\", \"48\"]}, \"domino_teachers\": [\"1\", \"2\", \"3\", \"4\", \"5\", \"6\", \"7\", \"9\", \"10\", \"11\", \"12\", \"13\", \"14\", \"15\", \"16\", \"17\", \"18\", \"19\", \"20\", \"21\", \"22\", \"23\", \"24\", \"25\", \"26\", \"27\", \"28\", \"29\", \"30\", \"31\", \"32\", \"33\", \"34\", \"35\", \"36\", \"37\", \"38\", \"39\", \"40\", \"41\", \"42\", \"43\", \"44\", \"45\", \"46\", \"47\", \"48\"]}"
+  },
+  {
+   "key": "algorithm_settings",
+   "value": "{\"selected_algorithms\": [\"lns\"], \"lns_iterations\": \"10000\", \"lns_ruin_factor\": \"35\", \"lns_stagnation_threshold\": \"25\", \"vns_iterations\": \"200\", \"vns_k_max\": \"35\", \"vns_stagnation_threshold\": \"30\", \"strict_hierarchy\": true}"
+  },
+  {
+   "key": "schedule_structure",
+   "value": "[{\"id\": \"id_8ifnsush4\", \"name\": \"السبت\", \"slots\": [{\"constraints\": [{\"id\": \"id_m63u52fcq\", \"levels\": [\"سنة3 ليسانس (أدب عربي)\", \"سنة3 ليسانس (لسانيات عامة)\", \"سنة3 ليسانس (نقد ومناهج)\", \"ماستر1 (أدب عربي حديث ومعاصر)\", \"ماستر1 (لسانيات عامة)\", \"ماستر1 (نقد عربي قديم)\", \"ماستر2 (أدب عربي حديث ومعاصر)\", \"ماستر2 (لسانيات عامة)\", \"ماستر2 (نقد عربي قديم)\"], \"room_rule\": \"all\", \"specific_halls\": []}, {\"id\": \"id_t3g35p1ab\", \"levels\": [\"سنة2 ليسانس\"], \"room_rule\": \"specific\", \"specific_halls\": [\"مدرج مغربي\"]}, {\"id\": \"id_2es58xr2e\", \"levels\": [\"سنة1 ليسانس\"], \"room_rule\": \"regular\", \"specific_halls\": []}], \"end\": \"09:30\", \"id\": \"id_857xoayay\", \"start\": \"08:00\"}, {\"constraints\": [{\"id\": \"id_twb40d4md\", \"levels\": [\"سنة3 ليسانس (أدب عربي)\", \"ماستر2 (أدب عربي حديث ومعاصر)\", \"ماستر2 (لسانيات عامة)\", \"ماستر2 (نقد عربي قديم)\", \"سنة3 ليسانس (لسانيات عامة)\", \"سنة3 ليسانس (نقد ومناهج)\", \"ماستر1 (أدب عربي حديث ومعاصر)\", \"ماستر1 (لسانيات عامة)\", \"ماستر1 (نقد عربي قديم)\"], \"room_rule\": \"all\", \"specific_halls\": []}, {\"id\": \"id_1efpakuwe\", \"levels\": [\"سنة1 ليسانس\"], \"room_rule\": \"specific\", \"specific_halls\": [\"مدرج مغربي\"]}, {\"id\": \"id_eiyzrdxnz\", \"levels\": [\"سنة2 ليسانس\"], \"room_rule\": \"regular\", \"specific_halls\": []}], \"end\": \"11:00\", \"id\": \"id_vr0gzqmq1\", \"start\": \"09:30\"}, {\"constraints\": [{\"id\": \"id_c1yvd2wnt\", \"levels\": [\"سنة1 ليسانس\", \"ماستر2 (أدب عربي حديث ومعاصر)\", \"ماستر2 (لسانيات عامة)\", \"سنة2 ليسانس\", \"سنة3 ليسانس (أدب عربي)\", \"ماستر2 (نقد عربي قديم)\", \"سنة3 ليسانس (لسانيات عامة)\", \"سنة3 ليسانس (نقد ومناهج)\", \"ماستر1 (أدب عربي حديث ومعاصر)\", \"ماستر1 (لسانيات عامة)\", \"ماستر1 (نقد عربي قديم)\"], \"room_rule\": \"all\", \"specific_halls\": []}], \"end\": \"12:30\", \"id\": \"id_gne6juklt\", \"start\": \"11:00\"}, {\"constraints\": [{\"id\": \"id_p2kr7ngsh\", \"levels\": [\"سنة1 ليسانس\", \"ماستر2 (أدب عربي حديث ومعاصر)\", \"سنة2 ليسانس\", \"ماستر2 (لسانيات عامة)\", \"سنة3 ليسانس (أدب عربي)\", \"ماستر2 (نقد عربي قديم)\", \"سنة3 ليسانس (لسانيات عامة)\", \"سنة3 ليسانس (نقد ومناهج)\", \"ماستر1 (أدب عربي حديث ومعاصر)\", \"ماستر1 (لسانيات عامة)\", \"ماستر1 (نقد عربي قديم)\"], \"room_rule\": \"all\", \"specific_halls\": []}], \"end\": \"15:30\", \"id\": \"id_vg043mxmp\", \"start\": \"14:00\"}, {\"constraints\": [{\"id\": \"id_nmw25dhb7\", \"levels\": [\"ماستر2 (أدب عربي حديث ومعاصر)\", \"ماستر2 (لسانيات عامة)\", \"ماستر2 (نقد عربي قديم)\", \"سنة3 ليسانس (أدب عربي)\", \"سنة3 ليسانس (لسانيات عامة)\", \"سنة3 ليسانس (نقد ومناهج)\", \"ماستر1 (أدب عربي حديث ومعاصر)\", \"ماستر1 (لسانيات عامة)\", \"ماستر1 (نقد عربي قديم)\"], \"room_rule\": \"all\", \"specific_halls\": []}, {\"id\": \"id_2mabza3rb\", \"levels\": [\"سنة1 ليسانس\", \"سنة2 ليسانس\"], \"room_rule\": \"regular\", \"specific_halls\": []}], \"end\": \"17:00\", \"id\": \"id_xhv383vzp\", \"start\": \"15:30\"}]}, {\"id\": \"id_g6e7chh0v\", \"name\": \"الأحد\", \"slots\": [{\"constraints\": [{\"id\": \"id_ktyvlpplw\", \"levels\": [\"سنة3 ليسانس (أدب عربي)\", \"سنة3 ليسانس (لسانيات عامة)\", \"سنة3 ليسانس (نقد ومناهج)\", \"ماستر1 (أدب عربي حديث ومعاصر)\", \"ماستر1 (لسانيات عامة)\", \"ماستر1 (نقد عربي قديم)\", \"ماستر2 (أدب عربي حديث ومعاصر)\", \"ماستر2 (لسانيات عامة)\", \"ماستر2 (نقد عربي قديم)\"], \"room_rule\": \"all\", \"specific_halls\": []}, {\"id\": \"id_i5vezik7g\", \"levels\": [\"سنة2 ليسانس\"], \"room_rule\": \"specific\", \"specific_halls\": [\"مدرج مغربي\"]}, {\"id\": \"id_6rpj364e1\", \"levels\": [\"سنة1 ليسانس\"], \"room_rule\": \"regular\", \"specific_halls\": []}], \"end\": \"09:30\", \"id\": \"id_qt99dmtta\", \"start\": \"08:00\"}, {\"constraints\": [{\"id\": \"id_q64sso6ex\", \"levels\": [\"سنة3 ليسانس (أدب عربي)\", \"ماستر2 (أدب عربي حديث ومعاصر)\", \"ماستر2 (لسانيات عامة)\", \"ماستر2 (نقد عربي قديم)\", \"سنة3 ليسانس (لسانيات عامة)\", \"سنة3 ليسانس (نقد ومناهج)\", \"ماستر1 (أدب عربي حديث ومعاصر)\", \"ماستر1 (لسانيات عامة)\", \"ماستر1 (نقد عربي قديم)\"], \"room_rule\": \"all\", \"specific_halls\": []}, {\"id\": \"id_6ff75ydal\", \"levels\": [\"سنة1 ليسانس\"], \"room_rule\": \"specific\", \"specific_halls\": [\"مدرج مغربي\"]}, {\"id\": \"id_orzppa5ov\", \"levels\": [\"سنة2 ليسانس\"], \"room_rule\": \"regular\", \"specific_halls\": []}], \"end\": \"11:00\", \"id\": \"id_o8qyzwf04\", \"start\": \"09:30\"}, {\"constraints\": [{\"id\": \"id_znpogxh6j\", \"levels\": [\"سنة1 ليسانس\", \"ماستر2 (أدب عربي حديث ومعاصر)\", \"ماستر2 (لسانيات عامة)\", \"سنة2 ليسانس\", \"سنة3 ليسانس (أدب عربي)\", \"ماستر2 (نقد عربي قديم)\", \"سنة3 ليسانس (لسانيات عامة)\", \"سنة3 ليسانس (نقد ومناهج)\", \"ماستر1 (أدب عربي حديث ومعاصر)\", \"ماستر1 (لسانيات عامة)\", \"ماستر1 (نقد عربي قديم)\"], \"room_rule\": \"all\", \"specific_halls\": []}], \"end\": \"12:30\", \"id\": \"id_xtrbvdc4l\", \"start\": \"11:00\"}, {\"constraints\": [{\"id\": \"id_7kcke4pwe\", \"levels\": [\"سنة1 ليسانس\", \"ماستر2 (أدب عربي حديث ومعاصر)\", \"سنة2 ليسانس\", \"ماستر2 (لسانيات عامة)\", \"سنة3 ليسانس (أدب عربي)\", \"ماستر2 (نقد عربي قديم)\", \"سنة3 ليسانس (لسانيات عامة)\", \"سنة3 ليسانس (نقد ومناهج)\", \"ماستر1 (أدب عربي حديث ومعاصر)\", \"ماستر1 (لسانيات عامة)\", \"ماستر1 (نقد عربي قديم)\"], \"room_rule\": \"all\", \"specific_halls\": []}], \"end\": \"15:30\", \"id\": \"id_v7es6qol9\", \"start\": \"14:00\"}, {\"constraints\": [{\"id\": \"id_hxuob0zok\", \"levels\": [\"ماستر2 (أدب عربي حديث ومعاصر)\", \"ماستر2 (لسانيات عامة)\", \"ماستر2 (نقد عربي قديم)\", \"سنة3 ليسانس (أدب عربي)\", \"سنة3 ليسانس (لسانيات عامة)\", \"سنة3 ليسانس (نقد ومناهج)\", \"ماستر1 (أدب عربي حديث ومعاصر)\", \"ماستر1 (لسانيات عامة)\", \"ماستر1 (نقد عربي قديم)\"], \"room_rule\": \"all\", \"specific_halls\": []}, {\"id\": \"id_drbs8fpdf\", \"levels\": [\"سنة1 ليسانس\", \"سنة2 ليسانس\"], \"room_rule\": \"regular\", \"specific_halls\": []}], \"end\": \"17:00\", \"id\": \"id_788vsiqk8\", \"start\": \"15:30\"}]}, {\"id\": \"id_m3lw4ivn6\", \"name\": \"الإثنين\", \"slots\": [{\"constraints\": [{\"id\": \"id_9818cnxgj\", \"levels\": [\"سنة3 ليسانس (أدب عربي)\", \"سنة3 ليسانس (لسانيات عامة)\", \"سنة3 ليسانس (نقد ومناهج)\", \"ماستر1 (أدب عربي حديث ومعاصر)\", \"ماستر1 (لسانيات عامة)\", \"ماستر1 (نقد عربي قديم)\", \"ماستر2 (أدب عربي حديث ومعاصر)\", \"ماستر2 (لسانيات عامة)\", \"ماستر2 (نقد عربي قديم)\"], \"room_rule\": \"all\", \"specific_halls\": []}, {\"id\": \"id_0wkkro6r4\", \"levels\": [\"سنة2 ليسانس\"], \"room_rule\": \"specific\", \"specific_halls\": [\"مدرج مغربي\"]}, {\"id\": \"id_rzpop229v\", \"levels\": [\"سنة1 ليسانس\"], \"room_rule\": \"regular\", \"specific_halls\": []}], \"end\": \"09:30\", \"id\": \"id_7gack49db\", \"start\": \"08:00\"}, {\"constraints\": [{\"id\": \"id_71m6us9dl\", \"levels\": [\"سنة3 ليسانس (أدب عربي)\", \"ماستر2 (أدب عربي حديث ومعاصر)\", \"ماستر2 (لسانيات عامة)\", \"ماستر2 (نقد عربي قديم)\", \"سنة3 ليسانس (لسانيات عامة)\", \"سنة3 ليسانس (نقد ومناهج)\", \"ماستر1 (أدب عربي حديث ومعاصر)\", \"ماستر1 (لسانيات عامة)\", \"ماستر1 (نقد عربي قديم)\"], \"room_rule\": \"all\", \"specific_halls\": []}, {\"id\": \"id_hptsixlpf\", \"levels\": [\"سنة1 ليسانس\"], \"room_rule\": \"specific\", \"specific_halls\": [\"مدرج مغربي\"]}, {\"id\": \"id_m174zelxf\", \"levels\": [\"سنة2 ليسانس\"], \"room_rule\": \"regular\", \"specific_halls\": []}], \"end\": \"11:00\", \"id\": \"id_idldelupo\", \"start\": \"09:30\"}, {\"constraints\": [{\"id\": \"id_wx612inzb\", \"levels\": [\"سنة1 ليسانس\", \"ماستر2 (أدب عربي حديث ومعاصر)\", \"ماستر2 (لسانيات عامة)\", \"سنة2 ليسانس\", \"سنة3 ليسانس (أدب عربي)\", \"ماستر2 (نقد عربي قديم)\", \"سنة3 ليسانس (لسانيات عامة)\", \"سنة3 ليسانس (نقد ومناهج)\", \"ماستر1 (أدب عربي حديث ومعاصر)\", \"ماستر1 (لسانيات عامة)\", \"ماستر1 (نقد عربي قديم)\"], \"room_rule\": \"all\", \"specific_halls\": []}], \"end\": \"12:30\", \"id\": \"id_2wfph7lxu\", \"start\": \"11:00\"}, {\"constraints\": [{\"id\": \"id_dwr2rft74\", \"levels\": [\"سنة1 ليسانس\", \"ماستر2 (أدب عربي حديث ومعاصر)\", \"سنة2 ليسانس\", \"ماستر2 (لسانيات عامة)\", \"سنة3 ليسانس (أدب عربي)\", \"ماستر2 (نقد عربي قديم)\", \"سنة3 ليسانس (لسانيات عامة)\", \"سنة3 ليسانس (نقد ومناهج)\", \"ماستر1 (أدب عربي حديث ومعاصر)\", \"ماستر1 (لسانيات عامة)\", \"ماستر1 (نقد عربي قديم)\"], \"room_rule\": \"all\", \"specific_halls\": []}], \"end\": \"15:30\", \"id\": \"id_xqm956xax\", \"start\": \"14:00\"}, {\"constraints\": [{\"id\": \"id_jttuafcn9\", \"levels\": [\"ماستر2 (أدب عربي حديث ومعاصر)\", \"ماستر2 (لسانيات عامة)\", \"ماستر2 (نقد عربي قديم)\", \"سنة3 ليسانس (أدب عربي)\", \"سنة3 ليسانس (لسانيات عامة)\", \"سنة3 ليسانس (نقد ومناهج)\", \"ماستر1 (أدب عربي حديث ومعاصر)\", \"ماستر1 (لسانيات عامة)\", \"ماستر1 (نقد عربي قديم)\"], \"room_rule\": \"all\", \"specific_halls\": []}, {\"id\": \"id_6up23qnot\", \"levels\": [\"سنة1 ليسانس\", \"سنة2 ليسانس\"], \"room_rule\": \"regular\", \"specific_halls\": []}], \"end\": \"17:00\", \"id\": \"id_xzbra2afx\", \"start\": \"15:30\"}]}, {\"id\": \"id_oppi3yyhh\", \"name\": \"الثلاثاء\", \"slots\": [{\"constraints\": [{\"id\": \"id_aj0q2nyyc\", \"levels\": [\"سنة3 ليسانس (أدب عربي)\", \"سنة3 ليسانس (لسانيات عامة)\", \"سنة3 ليسانس (نقد ومناهج)\", \"ماستر1 (أدب عربي حديث ومعاصر)\", \"ماستر1 (لسانيات عامة)\", \"ماستر1 (نقد عربي قديم)\", \"ماستر2 (أدب عربي حديث ومعاصر)\", \"ماستر2 (لسانيات عامة)\", \"ماستر2 (نقد عربي قديم)\"], \"room_rule\": \"all\", \"specific_halls\": []}, {\"id\": \"id_8g9tz387y\", \"levels\": [\"سنة2 ليسانس\"], \"room_rule\": \"specific\", \"specific_halls\": [\"مدرج مغربي\"]}, {\"id\": \"id_6zl7f4p3o\", \"levels\": [\"سنة1 ليسانس\"], \"room_rule\": \"regular\", \"specific_halls\": []}], \"end\": \"09:30\", \"id\": \"id_zk5qmmar3\", \"start\": \"08:00\"}, {\"constraints\": [{\"id\": \"id_9ejfynjrd\", \"levels\": [\"سنة3 ليسانس (أدب عربي)\", \"ماستر2 (أدب عربي حديث ومعاصر)\", \"ماستر2 (لسانيات عامة)\", \"ماستر2 (نقد عربي قديم)\", \"سنة3 ليسانس (لسانيات عامة)\", \"سنة3 ليسانس (نقد ومناهج)\", \"ماستر1 (أدب عربي حديث ومعاصر)\", \"ماستر1 (لسانيات عامة)\", \"ماستر1 (نقد عربي قديم)\"], \"room_rule\": \"all\", \"specific_halls\": []}, {\"id\": \"id_npzq9kn7q\", \"levels\": [\"سنة1 ليسانس\"], \"room_rule\": \"specific\", \"specific_halls\": [\"مدرج مغربي\"]}, {\"id\": \"id_731opvtt2\", \"levels\": [\"سنة2 ليسانس\"], \"room_rule\": \"regular\", \"specific_halls\": []}], \"end\": \"11:00\", \"id\": \"id_wqews6v1s\", \"start\": \"09:30\"}, {\"constraints\": [{\"id\": \"id_ww34j2jcr\", \"levels\": [\"سنة1 ليسانس\", \"ماستر2 (أدب عربي حديث ومعاصر)\", \"ماستر2 (لسانيات عامة)\", \"سنة2 ليسانس\", \"سنة3 ليسانس (أدب عربي)\", \"ماستر2 (نقد عربي قديم)\", \"سنة3 ليسانس (لسانيات عامة)\", \"سنة3 ليسانس (نقد ومناهج)\", \"ماستر1 (أدب عربي حديث ومعاصر)\", \"ماستر1 (لسانيات عامة)\", \"ماستر1 (نقد عربي قديم)\"], \"room_rule\": \"all\", \"specific_halls\": []}], \"end\": \"12:30\", \"id\": \"id_lcfsp6npm\", \"start\": \"11:00\"}, {\"constraints\": [{\"id\": \"id_33prvfzx0\", \"levels\": [\"سنة1 ليسانس\", \"ماستر2 (أدب عربي حديث ومعاصر)\", \"سنة2 ليسانس\", \"ماستر2 (لسانيات عامة)\", \"سنة3 ليسانس (أدب عربي)\", \"ماستر2 (نقد عربي قديم)\", \"سنة3 ليسانس (لسانيات عامة)\", \"سنة3 ليسانس (نقد ومناهج)\", \"ماستر1 (أدب عربي حديث ومعاصر)\", \"ماستر1 (لسانيات عامة)\", \"ماستر1 (نقد عربي قديم)\"], \"room_rule\": \"all\", \"specific_halls\": []}], \"end\": \"15:30\", \"id\": \"id_knw44m59k\", \"start\": \"14:00\"}, {\"constraints\": [{\"id\": \"id_cmvzd0pmh\", \"levels\": [\"ماستر2 (أدب عربي حديث ومعاصر)\", \"ماستر2 (لسانيات عامة)\", \"ماستر2 (نقد عربي قديم)\", \"سنة3 ليسانس (أدب عربي)\", \"سنة3 ليسانس (لسانيات عامة)\", \"سنة3 ليسانس (نقد ومناهج)\", \"ماستر1 (أدب عربي حديث ومعاصر)\", \"ماستر1 (لسانيات عامة)\", \"ماستر1 (نقد عربي قديم)\"], \"room_rule\": \"all\", \"specific_halls\": []}, {\"id\": \"id_h62oujfw9\", \"levels\": [\"سنة1 ليسانس\", \"سنة2 ليسانس\"], \"room_rule\": \"regular\", \"specific_halls\": []}], \"end\": \"17:00\", \"id\": \"id_t953vbmnu\", \"start\": \"15:30\"}]}, {\"id\": \"id_vxpy7rpnv\", \"name\": \"الأربعاء\", \"slots\": [{\"constraints\": [{\"id\": \"id_sbm447i8b\", \"levels\": [\"سنة3 ليسانس (أدب عربي)\", \"سنة3 ليسانس (لسانيات عامة)\", \"سنة3 ليسانس (نقد ومناهج)\", \"ماستر1 (أدب عربي حديث ومعاصر)\", \"ماستر1 (لسانيات عامة)\", \"ماستر1 (نقد عربي قديم)\", \"ماستر2 (أدب عربي حديث ومعاصر)\", \"ماستر2 (لسانيات عامة)\", \"ماستر2 (نقد عربي قديم)\"], \"room_rule\": \"all\", \"specific_halls\": []}, {\"id\": \"id_ud6biujrw\", \"levels\": [\"سنة2 ليسانس\"], \"room_rule\": \"specific\", \"specific_halls\": [\"مدرج مغربي\"]}, {\"id\": \"id_wljkljaqg\", \"levels\": [\"سنة1 ليسانس\"], \"room_rule\": \"regular\", \"specific_halls\": []}], \"end\": \"09:30\", \"id\": \"id_db1n1m5j0\", \"start\": \"08:00\"}, {\"constraints\": [{\"id\": \"id_5v5q4jluq\", \"levels\": [\"سنة3 ليسانس (أدب عربي)\", \"ماستر2 (أدب عربي حديث ومعاصر)\", \"ماستر2 (لسانيات عامة)\", \"ماستر2 (نقد عربي قديم)\", \"سنة3 ليسانس (لسانيات عامة)\", \"سنة3 ليسانس (نقد ومناهج)\", \"ماستر1 (أدب عربي حديث ومعاصر)\", \"ماستر1 (لسانيات عامة)\", \"ماستر1 (نقد عربي قديم)\"], \"room_rule\": \"all\", \"specific_halls\": []}, {\"id\": \"id_dwpu60nlv\", \"levels\": [\"سنة1 ليسانس\"], \"room_rule\": \"specific\", \"specific_halls\": [\"مدرج مغربي\"]}, {\"id\": \"id_vl2osoknk\", \"levels\": [\"سنة2 ليسانس\"], \"room_rule\": \"regular\", \"specific_halls\": []}], \"end\": \"11:00\", \"id\": \"id_2lwybxvk6\", \"start\": \"09:30\"}, {\"constraints\": [{\"id\": \"id_v3jov00j4\", \"levels\": [\"سنة1 ليسانس\", \"ماستر2 (أدب عربي حديث ومعاصر)\", \"ماستر2 (لسانيات عامة)\", \"سنة2 ليسانس\", \"سنة3 ليسانس (أدب عربي)\", \"ماستر2 (نقد عربي قديم)\", \"سنة3 ليسانس (لسانيات عامة)\", \"سنة3 ليسانس (نقد ومناهج)\", \"ماستر1 (أدب عربي حديث ومعاصر)\", \"ماستر1 (لسانيات عامة)\", \"ماستر1 (نقد عربي قديم)\"], \"room_rule\": \"all\", \"specific_halls\": []}], \"end\": \"12:30\", \"id\": \"id_89i7yjz65\", \"start\": \"11:00\"}, {\"constraints\": [{\"id\": \"id_8vtg8lno4\", \"levels\": [\"سنة1 ليسانس\", \"ماستر2 (أدب عربي حديث ومعاصر)\", \"سنة2 ليسانس\", \"ماستر2 (لسانيات عامة)\", \"سنة3 ليسانس (أدب عربي)\", \"ماستر2 (نقد عربي قديم)\", \"سنة3 ليسانس (لسانيات عامة)\", \"سنة3 ليسانس (نقد ومناهج)\", \"ماستر1 (أدب عربي حديث ومعاصر)\", \"ماستر1 (لسانيات عامة)\", \"ماستر1 (نقد عربي قديم)\"], \"room_rule\": \"all\", \"specific_halls\": []}], \"end\": \"15:30\", \"id\": \"id_x7tt9vhk9\", \"start\": \"14:00\"}, {\"constraints\": [{\"id\": \"id_5m1lc6bop\", \"levels\": [\"ماستر2 (أدب عربي حديث ومعاصر)\", \"ماستر2 (لسانيات عامة)\", \"ماستر2 (نقد عربي قديم)\", \"سنة3 ليسانس (أدب عربي)\", \"سنة3 ليسانس (لسانيات عامة)\", \"سنة3 ليسانس (نقد ومناهج)\", \"ماستر1 (أدب عربي حديث ومعاصر)\", \"ماستر1 (لسانيات عامة)\", \"ماستر1 (نقد عربي قديم)\"], \"room_rule\": \"all\", \"specific_halls\": []}, {\"id\": \"id_yjh4dx76t\", \"levels\": [\"سنة1 ليسانس\", \"سنة2 ليسانس\"], \"room_rule\": \"regular\", \"specific_halls\": []}], \"end\": \"17:00\", \"id\": \"id_txgho9n5b\", \"start\": \"15:30\"}]}]"
+  },
+  {
+   "key": "requests_locked",
+   "value": "true"
+  }
+ ],
+ "course_natures": [
+  {
+   "name": "محاضرة",
+   "symbol": "[مح]"
+  },
+  {
+   "name": "أعمال موجهة",
+   "symbol": "[أم]"
+  },
+  {
+   "name": "أعمال تطبيقية",
+   "symbol": "[أت]"
+  },
+  {
+   "name": "فوج",
+   "symbol": "ف"
+  }
+ ],
+ "rooms": [
+  {
+   "name": "مدرج مغربي",
+   "type": "مدرج"
+  },
+  {
+   "name": "ق28",
+   "type": "عادية"
+  },
+  {
+   "name": "ق20",
+   "type": "عادية"
+  },
+  {
+   "name": "ق21",
+   "type": "عادية"
+  },
+  {
+   "name": "ق22",
+   "type": "عادية"
+  },
+  {
+   "name": "ق23",
+   "type": "عادية"
+  },
+  {
+   "name": "ق24",
+   "type": "عادية"
+  },
+  {
+   "name": "ق25",
+   "type": "عادية"
+  },
+  {
+   "name": "ق26",
+   "type": "عادية"
+  },
+  {
+   "name": "ق29",
+   "type": "عادية"
+  },
+  {
+   "name": "ق30",
+   "type": "عادية"
+  },
+  {
+   "name": "مدرج مدغري",
+   "type": "مدرج"
+  },
+  {
+   "name": "ق01",
+   "type": "عادية"
+  },
+  {
+   "name": "ق02",
+   "type": "عادية"
+  },
+  {
+   "name": "ق03",
+   "type": "عادية"
+  }
+ ],
+ "levels": [
+  {
+   "name": "سنة1 ليسانس"
+  },
+  {
+   "name": "سنة2 ليسانس"
+  },
+  {
+   "name": "سنة3 ليسانس (لسانيات عامة)"
+  },
+  {
+   "name": "سنة3 ليسانس (أدب عربي)"
+  },
+  {
+   "name": "سنة3 ليسانس (نقد ومناهج)"
+  },
+  {
+   "name": "ماستر1 (لسانيات عامة)"
+  },
+  {
+   "name": "ماستر1 (أدب عربي حديث ومعاصر)"
+  },
+  {
+   "name": "ماستر1 (نقد عربي قديم)"
+  },
+  {
+   "name": "ماستر2 (لسانيات عامة)"
+  },
+  {
+   "name": "ماستر2 (أدب عربي حديث ومعاصر)"
+  },
+  {
+   "name": "ماستر2 (نقد عربي قديم)"
+  }
+ ],
+ "teachers": [
+  {
+   "old_id": 1,
+   "name": "أستاذ 01",
+   "show_assigned": 1
+  },
+  {
+   "old_id": 2,
+   "name": "أستاذ 02",
+   "show_assigned": 0
+  },
+  {
+   "old_id": 3,
+   "name": "أستاذ 03",
+   "show_assigned": 0
+  },
+  {
+   "old_id": 4,
+   "name": "أستاذ 04",
+   "show_assigned": 0
+  },
+  {
+   "old_id": 5,
+   "name": "أستاذ 05",
+   "show_assigned": 0
+  },
+  {
+   "old_id": 6,
+   "name": "أستاذ 06",
+   "show_assigned": 0
+  },
+  {
+   "old_id": 7,
+   "name": "أستاذ 07",
+   "show_assigned": 0
+  },
+  {
+   "old_id": 9,
+   "name": "أستاذ 08",
+   "show_assigned": 0
+  },
+  {
+   "old_id": 10,
+   "name": "أستاذ 09",
+   "show_assigned": 0
+  },
+  {
+   "old_id": 11,
+   "name": "أستاذ 10",
+   "show_assigned": 0
+  },
+  {
+   "old_id": 12,
+   "name": "أستاذ 11",
+   "show_assigned": 0
+  },
+  {
+   "old_id": 13,
+   "name": "أستاذ 12",
+   "show_assigned": 0
+  },
+  {
+   "old_id": 14,
+   "name": "أستاذ 13",
+   "show_assigned": 0
+  },
+  {
+   "old_id": 15,
+   "name": "أستاذ 14",
+   "show_assigned": 0
+  },
+  {
+   "old_id": 16,
+   "name": "أستاذ 15",
+   "show_assigned": 0
+  },
+  {
+   "old_id": 17,
+   "name": "أستاذ 16",
+   "show_assigned": 0
+  },
+  {
+   "old_id": 18,
+   "name": "أستاذ 17",
+   "show_assigned": 0
+  },
+  {
+   "old_id": 19,
+   "name": "أستاذ 18",
+   "show_assigned": 0
+  },
+  {
+   "old_id": 20,
+   "name": "أستاذ 19",
+   "show_assigned": 0
+  },
+  {
+   "old_id": 21,
+   "name": "أستاذ 20",
+   "show_assigned": 0
+  },
+  {
+   "old_id": 22,
+   "name": "أستاذ 21",
+   "show_assigned": 0
+  },
+  {
+   "old_id": 23,
+   "name": "أستاذ 22",
+   "show_assigned": 0
+  },
+  {
+   "old_id": 24,
+   "name": "أستاذ 24",
+   "show_assigned": 0
+  },
+  {
+   "old_id": 25,
+   "name": "أستاذ 25",
+   "show_assigned": 0
+  },
+  {
+   "old_id": 26,
+   "name": "أستاذ 26",
+   "show_assigned": 0
+  },
+  {
+   "old_id": 27,
+   "name": "أستاذ 27",
+   "show_assigned": 0
+  },
+  {
+   "old_id": 28,
+   "name": "أستاذ 28",
+   "show_assigned": 0
+  },
+  {
+   "old_id": 29,
+   "name": "أستاذ 29",
+   "show_assigned": 1
+  },
+  {
+   "old_id": 30,
+   "name": "أستاذ 30",
+   "show_assigned": 0
+  },
+  {
+   "old_id": 31,
+   "name": "أستاذ 31",
+   "show_assigned": 0
+  },
+  {
+   "old_id": 32,
+   "name": "أستاذ 32",
+   "show_assigned": 0
+  },
+  {
+   "old_id": 33,
+   "name": "أستاذ 33",
+   "show_assigned": 1
+  },
+  {
+   "old_id": 34,
+   "name": "أستاذ 34",
+   "show_assigned": 1
+  },
+  {
+   "old_id": 35,
+   "name": "أستاذ 35",
+   "show_assigned": 0
+  },
+  {
+   "old_id": 36,
+   "name": "أستاذ 36",
+   "show_assigned": 0
+  },
+  {
+   "old_id": 37,
+   "name": "أستاذ 37",
+   "show_assigned": 0
+  },
+  {
+   "old_id": 38,
+   "name": "أستاذ 38",
+   "show_assigned": 0
+  },
+  {
+   "old_id": 39,
+   "name": "أستاذ 39",
+   "show_assigned": 0
+  },
+  {
+   "old_id": 40,
+   "name": "أستاذ 40",
+   "show_assigned": 0
+  },
+  {
+   "old_id": 41,
+   "name": "أستاذ 41",
+   "show_assigned": 0
+  },
+  {
+   "old_id": 42,
+   "name": "أستاذ 42",
+   "show_assigned": 0
+  },
+  {
+   "old_id": 43,
+   "name": "أستاذ 43",
+   "show_assigned": 0
+  },
+  {
+   "old_id": 44,
+   "name": "أستاذ 44",
+   "show_assigned": 0
+  },
+  {
+   "old_id": 45,
+   "name": "أستاذ 46",
+   "show_assigned": 0
+  },
+  {
+   "old_id": 46,
+   "name": "أستاذ 47",
+   "show_assigned": 0
+  },
+  {
+   "old_id": 47,
+   "name": "أستاذ 45",
+   "show_assigned": 0
+  },
+  {
+   "old_id": 48,
+   "name": "أستاذ 48",
+   "show_assigned": 0
+  }
+ ],
+ "users": [],
+ "courses": [
+  {
+   "old_id": 1,
+   "name": "(سنة1 ليسانس) نص أدبي قديم-شعر [مح]",
+   "room_type": "مدرج",
+   "division": "جذع مشترك",
+   "specialization": "جذع مشترك",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 9,
+   "level_names": [
+    "سنة1 ليسانس"
+   ]
+  },
+  {
+   "old_id": 2,
+   "name": "(سنة1 ليسانس) نص أدبي قديم-شعر [أم] ف1",
+   "room_type": "عادية",
+   "division": "جذع مشترك",
+   "specialization": "جذع مشترك",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 9,
+   "level_names": [
+    "سنة1 ليسانس"
+   ]
+  },
+  {
+   "old_id": 3,
+   "name": "(سنة1 ليسانس) نص أدبي قديم-شعر [أم] ف2",
+   "room_type": "عادية",
+   "division": "جذع مشترك",
+   "specialization": "جذع مشترك",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 9,
+   "level_names": [
+    "سنة1 ليسانس"
+   ]
+  },
+  {
+   "old_id": 4,
+   "name": "(سنة1 ليسانس) نص أدبي قديم-شعر [أم] ف3",
+   "room_type": "عادية",
+   "division": "جذع مشترك",
+   "specialization": "جذع مشترك",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 27,
+   "level_names": [
+    "سنة1 ليسانس"
+   ]
+  },
+  {
+   "old_id": 5,
+   "name": "(سنة1 ليسانس) نص أدبي قديم-شعر [أم] ف4",
+   "room_type": "عادية",
+   "division": "جذع مشترك",
+   "specialization": "جذع مشترك",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 27,
+   "level_names": [
+    "سنة1 ليسانس"
+   ]
+  },
+  {
+   "old_id": 6,
+   "name": "(سنة1 ليسانس) نقد أدبي قديم1 [مح]",
+   "room_type": "مدرج",
+   "division": "جذع مشترك",
+   "specialization": "جذع مشترك",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 23,
+   "level_names": [
+    "سنة1 ليسانس"
+   ]
+  },
+  {
+   "old_id": 7,
+   "name": "(سنة1 ليسانس) نقد أدبي قديم1 [أم] ف1",
+   "room_type": "عادية",
+   "division": "جذع مشترك",
+   "specialization": "جذع مشترك",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 23,
+   "level_names": [
+    "سنة1 ليسانس"
+   ]
+  },
+  {
+   "old_id": 8,
+   "name": "(سنة1 ليسانس) نقد أدبي قديم1 [أم] ف2",
+   "room_type": "عادية",
+   "division": "جذع مشترك",
+   "specialization": "جذع مشترك",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 23,
+   "level_names": [
+    "سنة1 ليسانس"
+   ]
+  },
+  {
+   "old_id": 9,
+   "name": "(سنة1 ليسانس) نقد أدبي قديم1 [أم] ف3",
+   "room_type": "عادية",
+   "division": "جذع مشترك",
+   "specialization": "جذع مشترك",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 35,
+   "level_names": [
+    "سنة1 ليسانس"
+   ]
+  },
+  {
+   "old_id": 10,
+   "name": "(سنة1 ليسانس) نقد أدبي قديم1 [أم] ف4",
+   "room_type": "عادية",
+   "division": "جذع مشترك",
+   "specialization": "جذع مشترك",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 35,
+   "level_names": [
+    "سنة1 ليسانس"
+   ]
+  },
+  {
+   "old_id": 11,
+   "name": "(سنة1 ليسانس) علم الصرف1 [مح]",
+   "room_type": "مدرج",
+   "division": "جذع مشترك",
+   "specialization": "جذع مشترك",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 25,
+   "level_names": [
+    "سنة1 ليسانس"
+   ]
+  },
+  {
+   "old_id": 12,
+   "name": "(سنة1 ليسانس) علم الصرف1 [أم] ف1",
+   "room_type": "عادية",
+   "division": "جذع مشترك",
+   "specialization": "جذع مشترك",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 25,
+   "level_names": [
+    "سنة1 ليسانس"
+   ]
+  },
+  {
+   "old_id": 13,
+   "name": "(سنة1 ليسانس) علم الصرف1 [أم] ف2",
+   "room_type": "عادية",
+   "division": "جذع مشترك",
+   "specialization": "جذع مشترك",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 25,
+   "level_names": [
+    "سنة1 ليسانس"
+   ]
+  },
+  {
+   "old_id": 14,
+   "name": "(سنة1 ليسانس) علم الصرف1 [أم] ف3",
+   "room_type": "عادية",
+   "division": "جذع مشترك",
+   "specialization": "جذع مشترك",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 25,
+   "level_names": [
+    "سنة1 ليسانس"
+   ]
+  },
+  {
+   "old_id": 15,
+   "name": "(سنة1 ليسانس) علم الصرف1 [أم] ف4",
+   "room_type": "عادية",
+   "division": "جذع مشترك",
+   "specialization": "جذع مشترك",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 25,
+   "level_names": [
+    "سنة1 ليسانس"
+   ]
+  },
+  {
+   "old_id": 16,
+   "name": "(سنة1 ليسانس) بلاغة عربية [مح]",
+   "room_type": "مدرج",
+   "division": "جذع مشترك",
+   "specialization": "جذع مشترك",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 29,
+   "level_names": [
+    "سنة1 ليسانس"
+   ]
+  },
+  {
+   "old_id": 17,
+   "name": "(سنة1 ليسانس) بلاغة عربية [أم] ف1",
+   "room_type": "عادية",
+   "division": "جذع مشترك",
+   "specialization": "جذع مشترك",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 29,
+   "level_names": [
+    "سنة1 ليسانس"
+   ]
+  },
+  {
+   "old_id": 18,
+   "name": "(سنة1 ليسانس) بلاغة عربية [أم] ف2",
+   "room_type": "عادية",
+   "division": "جذع مشترك",
+   "specialization": "جذع مشترك",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 29,
+   "level_names": [
+    "سنة1 ليسانس"
+   ]
+  },
+  {
+   "old_id": 19,
+   "name": "(سنة1 ليسانس) بلاغة عربية [أم] ف3",
+   "room_type": "عادية",
+   "division": "جذع مشترك",
+   "specialization": "جذع مشترك",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 18,
+   "level_names": [
+    "سنة1 ليسانس"
+   ]
+  },
+  {
+   "old_id": 20,
+   "name": "(سنة1 ليسانس) بلاغة عربية [أم] ف4",
+   "room_type": "عادية",
+   "division": "جذع مشترك",
+   "specialization": "جذع مشترك",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 18,
+   "level_names": [
+    "سنة1 ليسانس"
+   ]
+  },
+  {
+   "old_id": 21,
+   "name": "(سنة1 ليسانس) عروض وموسيقى الشعر [مح]",
+   "room_type": "مدرج",
+   "division": "جذع مشترك",
+   "specialization": "جذع مشترك",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 37,
+   "level_names": [
+    "سنة1 ليسانس"
+   ]
+  },
+  {
+   "old_id": 22,
+   "name": "(سنة1 ليسانس) عروض وموسيقى الشعر [أم] ف1",
+   "room_type": "عادية",
+   "division": "جذع مشترك",
+   "specialization": "جذع مشترك",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 36,
+   "level_names": [
+    "سنة1 ليسانس"
+   ]
+  },
+  {
+   "old_id": 23,
+   "name": "(سنة1 ليسانس) عروض وموسيقى الشعر [أم] ف2",
+   "room_type": "عادية",
+   "division": "جذع مشترك",
+   "specialization": "جذع مشترك",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 36,
+   "level_names": [
+    "سنة1 ليسانس"
+   ]
+  },
+  {
+   "old_id": 24,
+   "name": "(سنة1 ليسانس) عروض وموسيقى الشعر [أم] ف3",
+   "room_type": "عادية",
+   "division": "جذع مشترك",
+   "specialization": "جذع مشترك",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 36,
+   "level_names": [
+    "سنة1 ليسانس"
+   ]
+  },
+  {
+   "old_id": 25,
+   "name": "(سنة1 ليسانس) عروض وموسيقى الشعر [أم] ف4",
+   "room_type": "عادية",
+   "division": "جذع مشترك",
+   "specialization": "جذع مشترك",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 36,
+   "level_names": [
+    "سنة1 ليسانس"
+   ]
+  },
+  {
+   "old_id": 26,
+   "name": "(سنة1 ليسانس) علوم القرآن [مح]",
+   "room_type": "مدرج",
+   "division": "جذع مشترك",
+   "specialization": "جذع مشترك",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 18,
+   "level_names": [
+    "سنة1 ليسانس"
+   ]
+  },
+  {
+   "old_id": 27,
+   "name": "(سنة1 ليسانس) لغة أجنبية [مح]",
+   "room_type": "مدرج",
+   "division": "جذع مشترك",
+   "specialization": "جذع مشترك",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 45,
+   "level_names": [
+    "سنة1 ليسانس"
+   ]
+  },
+  {
+   "old_id": 28,
+   "name": "(سنة1 ليسانس) إعلام آلي وبرمجة1 [مح]",
+   "room_type": "مدرج",
+   "division": "جذع مشترك",
+   "specialization": "جذع مشترك",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 47,
+   "level_names": [
+    "سنة1 ليسانس"
+   ]
+  },
+  {
+   "old_id": 29,
+   "name": "(سنة1 ليسانس) تقنيات البحث1 [أم] ف1",
+   "room_type": "عادية",
+   "division": "جذع مشترك",
+   "specialization": "جذع مشترك",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 41,
+   "level_names": [
+    "سنة1 ليسانس"
+   ]
+  },
+  {
+   "old_id": 30,
+   "name": "(سنة1 ليسانس) تقنيات البحث1 [أم] ف2",
+   "room_type": "عادية",
+   "division": "جذع مشترك",
+   "specialization": "جذع مشترك",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": null,
+   "level_names": [
+    "سنة1 ليسانس"
+   ]
+  },
+  {
+   "old_id": 31,
+   "name": "(سنة1 ليسانس) تقنيات البحث1 [أم] ف3",
+   "room_type": "عادية",
+   "division": "جذع مشترك",
+   "specialization": "جذع مشترك",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": null,
+   "level_names": [
+    "سنة1 ليسانس"
+   ]
+  },
+  {
+   "old_id": 32,
+   "name": "(سنة1 ليسانس) تقنيات البحث1 [أم] ف4",
+   "room_type": "عادية",
+   "division": "جذع مشترك",
+   "specialization": "جذع مشترك",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": null,
+   "level_names": [
+    "سنة1 ليسانس"
+   ]
+  },
+  {
+   "old_id": 33,
+   "name": "(سنة1 ليسانس) تقنيات التعبير الشفهي [أم] ف1",
+   "room_type": "عادية",
+   "division": "جذع مشترك",
+   "specialization": "جذع مشترك",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 30,
+   "level_names": [
+    "سنة1 ليسانس"
+   ]
+  },
+  {
+   "old_id": 34,
+   "name": "(سنة1 ليسانس) تقنيات التعبير الشفهي [أم] ف2",
+   "room_type": "عادية",
+   "division": "جذع مشترك",
+   "specialization": "جذع مشترك",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 19,
+   "level_names": [
+    "سنة1 ليسانس"
+   ]
+  },
+  {
+   "old_id": 35,
+   "name": "(سنة1 ليسانس) تقنيات التعبير الشفهي [أم] ف3",
+   "room_type": "عادية",
+   "division": "جذع مشترك",
+   "specialization": "جذع مشترك",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 39,
+   "level_names": [
+    "سنة1 ليسانس"
+   ]
+  },
+  {
+   "old_id": 36,
+   "name": "(سنة1 ليسانس) تقنيات التعبير الشفهي [أم] ف4",
+   "room_type": "عادية",
+   "division": "جذع مشترك",
+   "specialization": "جذع مشترك",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 21,
+   "level_names": [
+    "سنة1 ليسانس"
+   ]
+  },
+  {
+   "old_id": 37,
+   "name": "(سنة2 ليسانس كل التخصصات) نص أدبي حديث [مح]",
+   "room_type": "مدرج",
+   "division": "كل الشعب",
+   "specialization": "كل التخصصات",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 28,
+   "level_names": [
+    "سنة2 ليسانس"
+   ]
+  },
+  {
+   "old_id": 38,
+   "name": "(سنة2 ليسانس) نص أدبي حديث (د.لغوية) [أم] ف1",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "دراسات لغوية",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 1,
+   "level_names": [
+    "سنة2 ليسانس"
+   ]
+  },
+  {
+   "old_id": 39,
+   "name": "(سنة2 ليسانس) نص أدبي حديث (د.أدبية) [أم]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "دراسات أدبية",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 28,
+   "level_names": [
+    "سنة2 ليسانس"
+   ]
+  },
+  {
+   "old_id": 40,
+   "name": "(سنة2 ليسانس) نص أدبي حديث (د.نقدية) [أم]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "دراسات نقدية",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 28,
+   "level_names": [
+    "سنة2 ليسانس"
+   ]
+  },
+  {
+   "old_id": 41,
+   "name": "(سنة2 ليسانس كل التخصصات) نقد أدبي حديث [مح]",
+   "room_type": "مدرج",
+   "division": "كل الشعب",
+   "specialization": "كل التخصصات",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 15,
+   "level_names": [
+    "سنة2 ليسانس"
+   ]
+  },
+  {
+   "old_id": 42,
+   "name": "(سنة2 ليسانس) نقد أدبي حديث (د.لغوية) [أم] ف1",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "دراسات لغوية",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 15,
+   "level_names": [
+    "سنة2 ليسانس"
+   ]
+  },
+  {
+   "old_id": 43,
+   "name": "(سنة2 ليسانس) نقد أدبي حديث (د.أدبية) [أم]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "دراسات أدبية",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 15,
+   "level_names": [
+    "سنة2 ليسانس"
+   ]
+  },
+  {
+   "old_id": 44,
+   "name": "(سنة2 ليسانس) نقد أدبي حديث (د.نقدية) [أم]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "دراسات نقدية",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 15,
+   "level_names": [
+    "سنة2 ليسانس"
+   ]
+  },
+  {
+   "old_id": 45,
+   "name": "(سنة2 ليسانس كل التخصصات) لسانيات عامة [مح]",
+   "room_type": "مدرج",
+   "division": "كل الشعب",
+   "specialization": "كل التخصصات",
+   "course_nature": "محاضرة",
+   "old_teacher_id": null,
+   "level_names": [
+    "سنة2 ليسانس"
+   ]
+  },
+  {
+   "old_id": 46,
+   "name": "(سنة2 ليسانس) لسانيات عامة (د.لغوية) [أم] ف1",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "دراسات لغوية",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": null,
+   "level_names": [
+    "سنة2 ليسانس"
+   ]
+  },
+  {
+   "old_id": 47,
+   "name": "(سنة2 ليسانس) لسانيات عامة (د.أدبية) [أم]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "دراسات أدبية",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": null,
+   "level_names": [
+    "سنة2 ليسانس"
+   ]
+  },
+  {
+   "old_id": 48,
+   "name": "(سنة2 ليسانس) لسانيات عامة (د.نقدية) [أم]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "دراسات نقدية",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": null,
+   "level_names": [
+    "سنة2 ليسانس"
+   ]
+  },
+  {
+   "old_id": 49,
+   "name": "(سنة2 ليسانس كل التخصصات) نظرية الأدب [مح]",
+   "room_type": "مدرج",
+   "division": "كل الشعب",
+   "specialization": "كل التخصصات",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 3,
+   "level_names": [
+    "سنة2 ليسانس"
+   ]
+  },
+  {
+   "old_id": 50,
+   "name": "(سنة2 ليسانس) نظرية الأدب (د.لغوية) [أم] ف1",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "دراسات لغوية",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 3,
+   "level_names": [
+    "سنة2 ليسانس"
+   ]
+  },
+  {
+   "old_id": 51,
+   "name": "(سنة2 ليسانس) نظرية الأدب (د.أدبية) [أم]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "دراسات أدبية",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 3,
+   "level_names": [
+    "سنة2 ليسانس"
+   ]
+  },
+  {
+   "old_id": 52,
+   "name": "(سنة2 ليسانس) نظرية الأدب (د.نقدية) [أم]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "دراسات نقدية",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 3,
+   "level_names": [
+    "سنة2 ليسانس"
+   ]
+  },
+  {
+   "old_id": 53,
+   "name": "(سنة2 ليسانس كل التخصصات) المدارس اللسانية [مح]",
+   "room_type": "مدرج",
+   "division": "كل الشعب",
+   "specialization": "كل التخصصات",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 4,
+   "level_names": [
+    "سنة2 ليسانس"
+   ]
+  },
+  {
+   "old_id": 54,
+   "name": "(سنة2 ليسانس) المدارس اللسانية (د.لغوية) [أم] ف1",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "دراسات لغوية",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 4,
+   "level_names": [
+    "سنة2 ليسانس"
+   ]
+  },
+  {
+   "old_id": 55,
+   "name": "(سنة2 ليسانس) المدارس اللسانية (د.أدبية) [أم]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "دراسات أدبية",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 4,
+   "level_names": [
+    "سنة2 ليسانس"
+   ]
+  },
+  {
+   "old_id": 56,
+   "name": "(سنة2 ليسانس) المدارس اللسانية (د.نقدية) [أم]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "دراسات نقدية",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 4,
+   "level_names": [
+    "سنة2 ليسانس"
+   ]
+  },
+  {
+   "old_id": 57,
+   "name": "(سنة2 ليسانس كل التخصصات) مدخل إلى الأدب المقارن [مح]",
+   "room_type": "مدرج",
+   "division": "كل الشعب",
+   "specialization": "كل التخصصات",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 17,
+   "level_names": [
+    "سنة2 ليسانس"
+   ]
+  },
+  {
+   "old_id": 58,
+   "name": "(سنة2 ليسانس) مدخل إلى الأدب المقارن (د.لغوية) [أم] ف1",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "دراسات لغوية",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 17,
+   "level_names": [
+    "سنة2 ليسانس"
+   ]
+  },
+  {
+   "old_id": 59,
+   "name": "(سنة2 ليسانس) مدخل إلى الأدب المقارن (د.أدبية) [أم]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "دراسات أدبية",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 17,
+   "level_names": [
+    "سنة2 ليسانس"
+   ]
+  },
+  {
+   "old_id": 60,
+   "name": "(سنة2 ليسانس) مدخل إلى الأدب المقارن (د.نقدية) [أم]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "دراسات نقدية",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 17,
+   "level_names": [
+    "سنة2 ليسانس"
+   ]
+  },
+  {
+   "old_id": 61,
+   "name": "(سنة2 ليسانس كل التخصصات) علم الصرف2 [مح]",
+   "room_type": "مدرج",
+   "division": "كل الشعب",
+   "specialization": "كل التخصصات",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 24,
+   "level_names": [
+    "سنة2 ليسانس"
+   ]
+  },
+  {
+   "old_id": 62,
+   "name": "(سنة2 ليسانس) علم الصرف2 (د.لغوية) [أم] ف1",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "دراسات لغوية",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 24,
+   "level_names": [
+    "سنة2 ليسانس"
+   ]
+  },
+  {
+   "old_id": 63,
+   "name": "(سنة2 ليسانس) علم الصرف2 (د.أدبية) [أم]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "دراسات أدبية",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 24,
+   "level_names": [
+    "سنة2 ليسانس"
+   ]
+  },
+  {
+   "old_id": 64,
+   "name": "(سنة2 ليسانس) علم الصرف2 (د.نقدية) [أم]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "دراسات نقدية",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 24,
+   "level_names": [
+    "سنة2 ليسانس"
+   ]
+  },
+  {
+   "old_id": 65,
+   "name": "(سنة2 ليسانس كل التخصصات) اللغة الأجنبية [مح]",
+   "room_type": "مدرج",
+   "division": "كل الشعب",
+   "specialization": "كل التخصصات",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 46,
+   "level_names": [
+    "سنة2 ليسانس"
+   ]
+  },
+  {
+   "old_id": 66,
+   "name": "(سنة2 ليسانس) علم الدلالة (د.لغوية) [أم] ف1",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "دراسات لغوية",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 22,
+   "level_names": [
+    "سنة2 ليسانس"
+   ]
+  },
+  {
+   "old_id": 67,
+   "name": "(سنة2 ليسانس) أصول النحو (د.لغوية) [أم] ف1",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "دراسات لغوية",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 24,
+   "level_names": [
+    "سنة2 ليسانس"
+   ]
+  },
+  {
+   "old_id": 68,
+   "name": "(سنة2 ليسانس) أدب شعبي عام (د.أدبية) [أم]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "دراسات أدبية",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 11,
+   "level_names": [
+    "سنة2 ليسانس"
+   ]
+  },
+  {
+   "old_id": 69,
+   "name": "(سنة2 ليسانس) مدخل إلى الأدب المغاربي (د.أدبية) [أم]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "دراسات أدبية",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 16,
+   "level_names": [
+    "سنة2 ليسانس"
+   ]
+  },
+  {
+   "old_id": 70,
+   "name": "(سنة2 ليسانس) فلسفة النقد الأدبي (د.نقدية) [أم]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "دراسات نقدية",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 35,
+   "level_names": [
+    "سنة2 ليسانس"
+   ]
+  },
+  {
+   "old_id": 71,
+   "name": "(سنة2 ليسانس) نظرية الأجناس الأدبية (د.نقدية) [أم]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "دراسات نقدية",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 3,
+   "level_names": [
+    "سنة2 ليسانس"
+   ]
+  },
+  {
+   "old_id": 72,
+   "name": "(سنة3 ليسانس لسانيات عامة) لسانيات عربية [مح]",
+   "room_type": "مدرج",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 6,
+   "level_names": [
+    "سنة3 ليسانس (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 73,
+   "name": "(سنة3 ليسانس لسانيات عامة) لسانيات عربية [أم] ف1",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 6,
+   "level_names": [
+    "سنة3 ليسانس (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 74,
+   "name": "(سنة3 ليسانس لسانيات عامة) لسانيات عربية [أم] ف2",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 6,
+   "level_names": [
+    "سنة3 ليسانس (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 75,
+   "name": "(سنة3 ليسانس لسانيات عامة) لسانيات النص [مح]",
+   "room_type": "مدرج",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 13,
+   "level_names": [
+    "سنة3 ليسانس (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 76,
+   "name": "(سنة3 ليسانس لسانيات عامة) لسانيات النص [أم] ف1",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 13,
+   "level_names": [
+    "سنة3 ليسانس (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 77,
+   "name": "(سنة3 ليسانس لسانيات عامة) لسانيات النص [أم] ف2",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 2,
+   "level_names": [
+    "سنة3 ليسانس (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 78,
+   "name": "(سنة3 ليسانس لسانيات عامة) المدارس النحوية [مح]",
+   "room_type": "مدرج",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 5,
+   "level_names": [
+    "سنة3 ليسانس (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 79,
+   "name": "(سنة3 ليسانس لسانيات عامة) المدارس النحوية [أم] ف1",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 5,
+   "level_names": [
+    "سنة3 ليسانس (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 80,
+   "name": "(سنة3 ليسانس لسانيات عامة) المدارس النحوية [أم] ف2",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 5,
+   "level_names": [
+    "سنة3 ليسانس (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 81,
+   "name": "(سنة3 ليسانس لسانيات عامة) علم الدلالة1 [مح]",
+   "room_type": "مدرج",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 32,
+   "level_names": [
+    "سنة3 ليسانس (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 82,
+   "name": "(سنة3 ليسانس لسانيات عامة) علم الدلالة1 [أم] ف1",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 32,
+   "level_names": [
+    "سنة3 ليسانس (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 83,
+   "name": "(سنة3 ليسانس لسانيات عامة) علم الدلالة1 [أم] ف2",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 32,
+   "level_names": [
+    "سنة3 ليسانس (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 84,
+   "name": "(سنة3 ليسانس لسانيات عامة) منهجية البحث اللغوي [مح]",
+   "room_type": "مدرج",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 6,
+   "level_names": [
+    "سنة3 ليسانس (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 85,
+   "name": "(سنة3 ليسانس لسانيات عامة) منهجية البحث اللغوي [أم] ف1",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 6,
+   "level_names": [
+    "سنة3 ليسانس (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 86,
+   "name": "(سنة3 ليسانس لسانيات عامة) منهجية البحث اللغوي [أم] ف2",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 6,
+   "level_names": [
+    "سنة3 ليسانس (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 87,
+   "name": "(سنة3 ليسانس لسانيات عامة) المصطلحية [مح]",
+   "room_type": "مدرج",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 14,
+   "level_names": [
+    "سنة3 ليسانس (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 88,
+   "name": "(سنة3 ليسانس لسانيات عامة) المصطلحية [أم] ف1",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 14,
+   "level_names": [
+    "سنة3 ليسانس (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 89,
+   "name": "(سنة3 ليسانس لسانيات عامة) المصطلحية [أم] ف2",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 14,
+   "level_names": [
+    "سنة3 ليسانس (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 90,
+   "name": "(سنة3 ليسانس لسانيات عامة) المعجمية [مح]",
+   "room_type": "مدرج",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 14,
+   "level_names": [
+    "سنة3 ليسانس (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 91,
+   "name": "(سنة3 ليسانس لسانيات عامة) المعجمية [أم] ف1",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 14,
+   "level_names": [
+    "سنة3 ليسانس (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 92,
+   "name": "(سنة3 ليسانس لسانيات عامة) المعجمية [أم] ف2",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 14,
+   "level_names": [
+    "سنة3 ليسانس (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 93,
+   "name": "(سنة3 ليسانس لسانيات عامة) أدب جزائري [أم] ف1",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 30,
+   "level_names": [
+    "سنة3 ليسانس (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 94,
+   "name": "(سنة3 ليسانس لسانيات عامة) أدب جزائري [أم] ف2",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 30,
+   "level_names": [
+    "سنة3 ليسانس (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 95,
+   "name": "(سنة3 ليسانس لسانيات عامة) نظرية النظم [أم] ف1",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 26,
+   "level_names": [
+    "سنة3 ليسانس (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 96,
+   "name": "(سنة3 ليسانس لسانيات عامة) نظرية النظم [أم] ف2",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 43,
+   "level_names": [
+    "سنة3 ليسانس (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 97,
+   "name": "(سنة3 ليسانس لسانيات عامة) ترجمة المصطلحات اللغوية [أم] ف1",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 7,
+   "level_names": [
+    "سنة3 ليسانس (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 98,
+   "name": "(سنة3 ليسانس لسانيات عامة) ترجمة المصطلحات اللغوية [أم] ف2",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 7,
+   "level_names": [
+    "سنة3 ليسانس (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 99,
+   "name": "(سنة3 ليسانس أدب عربي) قضايا النص الشعري القديم [مح]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "أدب عربي",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 30,
+   "level_names": [
+    "سنة3 ليسانس (أدب عربي)"
+   ]
+  },
+  {
+   "old_id": 100,
+   "name": "(سنة3 ليسانس أدب عربي) قضايا النص الشعري القديم [أم]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "أدب عربي",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 30,
+   "level_names": [
+    "سنة3 ليسانس (أدب عربي)"
+   ]
+  },
+  {
+   "old_id": 101,
+   "name": "(سنة3 ليسانس أدب عربي) جماليات السرد العربي القديم [مح]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "أدب عربي",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 11,
+   "level_names": [
+    "سنة3 ليسانس (أدب عربي)"
+   ]
+  },
+  {
+   "old_id": 102,
+   "name": "(سنة3 ليسانس أدب عربي) جماليات السرد العربي القديم [أم]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "أدب عربي",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 11,
+   "level_names": [
+    "سنة3 ليسانس (أدب عربي)"
+   ]
+  },
+  {
+   "old_id": 103,
+   "name": "(سنة3 ليسانس أدب عربي) قضايا النص الشعري الحديث والمعاصر [مح]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "أدب عربي",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 11,
+   "level_names": [
+    "سنة3 ليسانس (أدب عربي)"
+   ]
+  },
+  {
+   "old_id": 104,
+   "name": "(سنة3 ليسانس أدب عربي) قضايا النص الشعري الحديث والمعاصر [أم]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "أدب عربي",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 11,
+   "level_names": [
+    "سنة3 ليسانس (أدب عربي)"
+   ]
+  },
+  {
+   "old_id": 105,
+   "name": "(سنة3 ليسانس أدب عربي) السرديات العربية الحديثة والمعاصرة [مح]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "أدب عربي",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 16,
+   "level_names": [
+    "سنة3 ليسانس (أدب عربي)"
+   ]
+  },
+  {
+   "old_id": 106,
+   "name": "(سنة3 ليسانس أدب عربي) السرديات العربية الحديثة والمعاصرة [أم]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "أدب عربي",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 16,
+   "level_names": [
+    "سنة3 ليسانس (أدب عربي)"
+   ]
+  },
+  {
+   "old_id": 107,
+   "name": "(سنة3 ليسانس أدب عربي) منهجية البحث الأدبي [مح]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "أدب عربي",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 23,
+   "level_names": [
+    "سنة3 ليسانس (أدب عربي)"
+   ]
+  },
+  {
+   "old_id": 108,
+   "name": "(سنة3 ليسانس أدب عربي) منهجية البحث الأدبي [أم]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "أدب عربي",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 23,
+   "level_names": [
+    "سنة3 ليسانس (أدب عربي)"
+   ]
+  },
+  {
+   "old_id": 109,
+   "name": "(سنة3 ليسانس أدب عربي) أدب الطفل [مح]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "أدب عربي",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 39,
+   "level_names": [
+    "سنة3 ليسانس (أدب عربي)"
+   ]
+  },
+  {
+   "old_id": 110,
+   "name": "(سنة3 ليسانس أدب عربي) أدب الطفل [أم]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "أدب عربي",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 39,
+   "level_names": [
+    "سنة3 ليسانس (أدب عربي)"
+   ]
+  },
+  {
+   "old_id": 111,
+   "name": "(سنة3 ليسانس أدب عربي) الآداب العالمية المعاصرة [مح]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "أدب عربي",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 10,
+   "level_names": [
+    "سنة3 ليسانس (أدب عربي)"
+   ]
+  },
+  {
+   "old_id": 112,
+   "name": "(سنة3 ليسانس أدب عربي) الآداب العالمية المعاصرة [أم]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "أدب عربي",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 10,
+   "level_names": [
+    "سنة3 ليسانس (أدب عربي)"
+   ]
+  },
+  {
+   "old_id": 113,
+   "name": "(سنة3 ليسانس أدب عربي) الأدب الصوفي [أم]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "أدب عربي",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 13,
+   "level_names": [
+    "سنة3 ليسانس (أدب عربي)"
+   ]
+  },
+  {
+   "old_id": 114,
+   "name": "(سنة3 ليسانس أدب عربي) الأدب العربي والاستشراق [أم]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "أدب عربي",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 10,
+   "level_names": [
+    "سنة3 ليسانس (أدب عربي)"
+   ]
+  },
+  {
+   "old_id": 115,
+   "name": "(سنة3 ليسانس أدب عربي) لغة أجنبية في التخصص [أم]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "أدب عربي",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 46,
+   "level_names": [
+    "سنة3 ليسانس (أدب عربي)"
+   ]
+  },
+  {
+   "old_id": 116,
+   "name": "(سنة3 ليسانس نقد ومناهج) النقد الاجتماعي [مح]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "نقد ومناهج",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 33,
+   "level_names": [
+    "سنة3 ليسانس (نقد ومناهج)"
+   ]
+  },
+  {
+   "old_id": 117,
+   "name": "(سنة3 ليسانس نقد ومناهج) النقد الاجتماعي [أم]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "نقد ومناهج",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 33,
+   "level_names": [
+    "سنة3 ليسانس (نقد ومناهج)"
+   ]
+  },
+  {
+   "old_id": 118,
+   "name": "(سنة3 ليسانس نقد ومناهج) التحليل النفسي للأدب [مح]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "نقد ومناهج",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 41,
+   "level_names": [
+    "سنة3 ليسانس (نقد ومناهج)"
+   ]
+  },
+  {
+   "old_id": 119,
+   "name": "(سنة3 ليسانس نقد ومناهج) التحليل النفسي للأدب [أم]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "نقد ومناهج",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 41,
+   "level_names": [
+    "سنة3 ليسانس (نقد ومناهج)"
+   ]
+  },
+  {
+   "old_id": 120,
+   "name": "(سنة3 ليسانس نقد ومناهج) النقد البنيوي [مح]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "نقد ومناهج",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 40,
+   "level_names": [
+    "سنة3 ليسانس (نقد ومناهج)"
+   ]
+  },
+  {
+   "old_id": 121,
+   "name": "(سنة3 ليسانس نقد ومناهج) النقد البنيوي [أم]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "نقد ومناهج",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 40,
+   "level_names": [
+    "سنة3 ليسانس (نقد ومناهج)"
+   ]
+  },
+  {
+   "old_id": 122,
+   "name": "(سنة3 ليسانس نقد ومناهج) النقد السيميائي [مح]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "نقد ومناهج",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 27,
+   "level_names": [
+    "سنة3 ليسانس (نقد ومناهج)"
+   ]
+  },
+  {
+   "old_id": 123,
+   "name": "(سنة3 ليسانس نقد ومناهج) النقد السيميائي [أم]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "نقد ومناهج",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 27,
+   "level_names": [
+    "سنة3 ليسانس (نقد ومناهج)"
+   ]
+  },
+  {
+   "old_id": 124,
+   "name": "(سنة3 ليسانس نقد ومناهج) النقد الأدبي الجزائري [مح]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "نقد ومناهج",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 21,
+   "level_names": [
+    "سنة3 ليسانس (نقد ومناهج)"
+   ]
+  },
+  {
+   "old_id": 125,
+   "name": "(سنة3 ليسانس نقد ومناهج) النقد الأدبي الجزائري [أم]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "نقد ومناهج",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 21,
+   "level_names": [
+    "سنة3 ليسانس (نقد ومناهج)"
+   ]
+  },
+  {
+   "old_id": 126,
+   "name": "(سنة3 ليسانس نقد ومناهج) قراءة النصوص النقدية [مح]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "نقد ومناهج",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 22,
+   "level_names": [
+    "سنة3 ليسانس (نقد ومناهج)"
+   ]
+  },
+  {
+   "old_id": 127,
+   "name": "(سنة3 ليسانس نقد ومناهج) قراءة النصوص النقدية [أم]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "نقد ومناهج",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 22,
+   "level_names": [
+    "سنة3 ليسانس (نقد ومناهج)"
+   ]
+  },
+  {
+   "old_id": 128,
+   "name": "(سنة3 ليسانس نقد ومناهج) تطبيقات نقدية [مح]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "نقد ومناهج",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 16,
+   "level_names": [
+    "سنة3 ليسانس (نقد ومناهج)"
+   ]
+  },
+  {
+   "old_id": 129,
+   "name": "(سنة3 ليسانس نقد ومناهج) تطبيقات نقدية [أم]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "نقد ومناهج",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 16,
+   "level_names": [
+    "سنة3 ليسانس (نقد ومناهج)"
+   ]
+  },
+  {
+   "old_id": 130,
+   "name": "(سنة3 ليسانس نقد ومناهج) الأدب المقارن [أم]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "نقد ومناهج",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 17,
+   "level_names": [
+    "سنة3 ليسانس (نقد ومناهج)"
+   ]
+  },
+  {
+   "old_id": 131,
+   "name": "(سنة3 ليسانس نقد ومناهج) الأدب الجزائري [أم]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "نقد ومناهج",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 30,
+   "level_names": [
+    "سنة3 ليسانس (نقد ومناهج)"
+   ]
+  },
+  {
+   "old_id": 132,
+   "name": "(سنة3 ليسانس نقد ومناهج) ترجمة المصطلح النقدي [أم]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "نقد ومناهج",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 7,
+   "level_names": [
+    "سنة3 ليسانس (نقد ومناهج)"
+   ]
+  },
+  {
+   "old_id": 133,
+   "name": "(ماستر1 لسانيات عامة) - أصول النحو العربي [مح]",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 18,
+   "level_names": [
+    "ماستر1 (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 134,
+   "name": "(ماستر1 لسانيات عامة) - أصول النحو العربي [أم]",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 18,
+   "level_names": [
+    "ماستر1 (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 135,
+   "name": "(ماستر1 لسانيات عامة) - النحو الوظيفي1 [مح]",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 2,
+   "level_names": [
+    "ماستر1 (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 136,
+   "name": "(ماستر1 لسانيات عامة) - النحو الوظيفي1 [أم]",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 2,
+   "level_names": [
+    "ماستر1 (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 137,
+   "name": "(ماستر1 لسانيات عامة) - اللسانيات المعاصرة واتجاهاتها [مح]",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 31,
+   "level_names": [
+    "ماستر1 (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 138,
+   "name": "(ماستر1 لسانيات عامة) - اللسانيات المعاصرة واتجاهاتها [أم]",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 31,
+   "level_names": [
+    "ماستر1 (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 139,
+   "name": "(ماستر1 لسانيات عامة) - التداوليات [مح]",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 44,
+   "level_names": [
+    "ماستر1 (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 140,
+   "name": "(ماستر1 لسانيات عامة) - التداوليات [أم]",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 44,
+   "level_names": [
+    "ماستر1 (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 141,
+   "name": "(ماستر1 لسانيات عامة) - التعدد في التحليل النحوي [مح]",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 5,
+   "level_names": [
+    "ماستر1 (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 142,
+   "name": "(ماستر1 لسانيات عامة) - التعدد في التحليل النحوي [أم]",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 5,
+   "level_names": [
+    "ماستر1 (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 143,
+   "name": "(ماستر1 لسانيات عامة) - منهجية البحث وتقنياته [مح]",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 22,
+   "level_names": [
+    "ماستر1 (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 144,
+   "name": "(ماستر1 لسانيات عامة) - منهجية البحث وتقنياته [أم]",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 22,
+   "level_names": [
+    "ماستر1 (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 145,
+   "name": "(ماستر1 لسانيات عامة+) - التصحيح اللغوي [أم]",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 25,
+   "level_names": [
+    "ماستر1 (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 146,
+   "name": "(ماستر1 لسانيات عامة+) - لسانيات تطبيقية [أم]",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": null,
+   "level_names": [
+    "ماستر1 (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 147,
+   "name": "(ماستر1 نقد عربي قديم) - النقد الأدبي أصوله ومناهجه [مح]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "نقد عربي قديم",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 34,
+   "level_names": [
+    "ماستر1 (نقد عربي قديم)"
+   ]
+  },
+  {
+   "old_id": 148,
+   "name": "(ماستر1 نقد عربي قديم) - النقد الأدبي أصوله ومناهجه [أم]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "نقد عربي قديم",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 34,
+   "level_names": [
+    "ماستر1 (نقد عربي قديم)"
+   ]
+  },
+  {
+   "old_id": 149,
+   "name": "(ماستر1 نقد عربي قديم) - الدراسة النقدية والبيان الإعجازي [مح]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "نقد عربي قديم",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 26,
+   "level_names": [
+    "ماستر1 (نقد عربي قديم)"
+   ]
+  },
+  {
+   "old_id": 150,
+   "name": "(ماستر1 نقد عربي قديم) - الدراسة النقدية والبيان الإعجازي [أم]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "نقد عربي قديم",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 26,
+   "level_names": [
+    "ماستر1 (نقد عربي قديم)"
+   ]
+  },
+  {
+   "old_id": 151,
+   "name": "(ماستر1 نقد عربي قديم) - المعايير البلاغية والبحث الجمالي [مح]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "نقد عربي قديم",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 19,
+   "level_names": [
+    "ماستر1 (نقد عربي قديم)"
+   ]
+  },
+  {
+   "old_id": 152,
+   "name": "(ماستر1 نقد عربي قديم) - المعايير البلاغية والبحث الجمالي [أم]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "نقد عربي قديم",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 19,
+   "level_names": [
+    "ماستر1 (نقد عربي قديم)"
+   ]
+  },
+  {
+   "old_id": 153,
+   "name": "(ماستر1 نقد عربي قديم) - التأصيل النقدي ومنطق البيان القرآني [مح]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "نقد عربي قديم",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 9,
+   "level_names": [
+    "ماستر1 (نقد عربي قديم)"
+   ]
+  },
+  {
+   "old_id": 154,
+   "name": "(ماستر1 نقد عربي قديم) - التأصيل النقدي ومنطق البيان القرآني [أم]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "نقد عربي قديم",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 9,
+   "level_names": [
+    "ماستر1 (نقد عربي قديم)"
+   ]
+  },
+  {
+   "old_id": 155,
+   "name": "(ماستر1 نقد عربي قديم) - المصادر والمدونات النقدية [مح]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "نقد عربي قديم",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 33,
+   "level_names": [
+    "ماستر1 (نقد عربي قديم)"
+   ]
+  },
+  {
+   "old_id": 156,
+   "name": "(ماستر1 نقد عربي قديم) - المصادر والمدونات النقدية [أم]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "نقد عربي قديم",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 33,
+   "level_names": [
+    "ماستر1 (نقد عربي قديم)"
+   ]
+  },
+  {
+   "old_id": 157,
+   "name": "(ماستر1 نقد عربي قديم) - مناهج البحث والتحقيق [مح]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "نقد عربي قديم",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 1,
+   "level_names": [
+    "ماستر1 (نقد عربي قديم)"
+   ]
+  },
+  {
+   "old_id": 158,
+   "name": "(ماستر1 نقد عربي قديم) - مناهج البحث والتحقيق [أم]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "نقد عربي قديم",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 1,
+   "level_names": [
+    "ماستر1 (نقد عربي قديم)"
+   ]
+  },
+  {
+   "old_id": 159,
+   "name": "(ماستر1 نقد عربي قديم) - قضايا النقد القديم [أم]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "نقد عربي قديم",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 34,
+   "level_names": [
+    "ماستر1 (نقد عربي قديم)"
+   ]
+  },
+  {
+   "old_id": 160,
+   "name": "(ماستر1 نقد عربي قديم) - أدب صدر الإسلام ونقده [أم]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "نقد عربي قديم",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 40,
+   "level_names": [
+    "ماستر1 (نقد عربي قديم)"
+   ]
+  },
+  {
+   "old_id": 161,
+   "name": "(ماستر1 كل التخصصات) - لغة أجنبية [مح]",
+   "room_type": "مدرج",
+   "division": "كل الشعب",
+   "specialization": "كل التخصصات",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 45,
+   "level_names": [
+    "ماستر1 (لسانيات عامة)",
+    "ماستر1 (أدب عربي حديث ومعاصر)",
+    "ماستر1 (نقد عربي قديم)"
+   ]
+  },
+  {
+   "old_id": 162,
+   "name": "(ماستر1 كل التخصصات) - المقاولاتية [مح]",
+   "room_type": "مدرج",
+   "division": "كل الشعب",
+   "specialization": "كل التخصصات",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 48,
+   "level_names": [
+    "ماستر1 (لسانيات عامة)",
+    "ماستر1 (أدب عربي حديث ومعاصر)",
+    "ماستر1 (نقد عربي قديم)"
+   ]
+  },
+  {
+   "old_id": 163,
+   "name": "(ماستر2 لسانيات عامة) - النحو الدلالي [مح]",
+   "room_type": "مدرج",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 20,
+   "level_names": [
+    "ماستر2 (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 164,
+   "name": "(ماستر2 لسانيات عامة) - النحو الدلالي [أم] ف1",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 20,
+   "level_names": [
+    "ماستر2 (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 165,
+   "name": "(ماستر2 لسانيات عامة) - النحو الدلالي [أم] ف2",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 20,
+   "level_names": [
+    "ماستر2 (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 166,
+   "name": "(ماستر2 لسانيات عامة) - اللسانيات التعليمية [مح]",
+   "room_type": "مدرج",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 44,
+   "level_names": [
+    "ماستر2 (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 167,
+   "name": "(ماستر2 لسانيات عامة) - اللسانيات التعليمية [أم] ف1",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 44,
+   "level_names": [
+    "ماستر2 (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 168,
+   "name": "(ماستر2 لسانيات عامة) - اللسانيات التعليمية [أم] ف2",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 44,
+   "level_names": [
+    "ماستر2 (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 169,
+   "name": "(ماستر2 لسانيات عامة) - البلاغة الجديدة ونحو النص [مح]",
+   "room_type": "مدرج",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 7,
+   "level_names": [
+    "ماستر2 (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 170,
+   "name": "(ماستر2 لسانيات عامة) - البلاغة الجديدة ونحو النص [أم] ف1",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 7,
+   "level_names": [
+    "ماستر2 (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 171,
+   "name": "(ماستر2 لسانيات عامة) - البلاغة الجديدة ونحو النص [أم] ف2",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 7,
+   "level_names": [
+    "ماستر2 (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 172,
+   "name": "(ماستر2 لسانيات عامة) -علم الأصوات الوظيفي [مح]",
+   "room_type": "مدرج",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 32,
+   "level_names": [
+    "ماستر2 (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 173,
+   "name": "(ماستر2 لسانيات عامة) -علم الأصوات الوظيفي [أم] ف1",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 32,
+   "level_names": [
+    "ماستر2 (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 174,
+   "name": "(ماستر2 لسانيات عامة) -علم الأصوات الوظيفي [أم] ف2",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 32,
+   "level_names": [
+    "ماستر2 (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 175,
+   "name": "(ماستر2 لسانيات عامة) - منهجية تحليل الخطاب [مح]",
+   "room_type": "مدرج",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 13,
+   "level_names": [
+    "ماستر2 (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 176,
+   "name": "(ماستر2 لسانيات عامة) - منهجية تحليل الخطاب [أم] ف1",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 13,
+   "level_names": [
+    "ماستر2 (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 177,
+   "name": "(ماستر2 لسانيات عامة) - منهجية تحليل الخطاب [أم] ف2",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 13,
+   "level_names": [
+    "ماستر2 (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 178,
+   "name": "(ماستر2 لسانيات عامة) - بيداغوجيا [مح]",
+   "room_type": "مدرج",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 20,
+   "level_names": [
+    "ماستر2 (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 179,
+   "name": "(ماستر2 لسانيات عامة) - بيداغوجيا [أم] ف1",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 20,
+   "level_names": [
+    "ماستر2 (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 180,
+   "name": "(ماستر2 لسانيات عامة) - بيداغوجيا [أم] ف2",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 20,
+   "level_names": [
+    "ماستر2 (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 181,
+   "name": "(ماستر2 لسانيات عامة) - اللغة ومظاهر البيان في أسلوب القرآن [أم] ف1",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 26,
+   "level_names": [
+    "ماستر2 (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 182,
+   "name": "(ماستر2 لسانيات عامة) - اللغة ومظاهر البيان في أسلوب القرآن [أم] ف2",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 26,
+   "level_names": [
+    "ماستر2 (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 183,
+   "name": "(ماستر2 لسانيات عامة) - التعدد اللغوي وقضاياه [أم] ف1",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 2,
+   "level_names": [
+    "ماستر2 (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 184,
+   "name": "(ماستر2 لسانيات عامة) - التعدد اللغوي وقضاياه [أم] ف2",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 2,
+   "level_names": [
+    "ماستر2 (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 185,
+   "name": "(ماستر2 لسانيات عامة) - ترجمة [أم] ف1",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 31,
+   "level_names": [
+    "ماستر2 (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 186,
+   "name": "(ماستر2 لسانيات عامة) - ترجمة [أم] ف2",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "لسانيات عامة",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 31,
+   "level_names": [
+    "ماستر2 (لسانيات عامة)"
+   ]
+  },
+  {
+   "old_id": 187,
+   "name": "(ماستر2 أدب عربي حديث..) - الأدبية وقضايا النص [مح]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "أدب عربي حديث ومعاصر",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 38,
+   "level_names": [
+    "ماستر2 (أدب عربي حديث ومعاصر)"
+   ]
+  },
+  {
+   "old_id": 188,
+   "name": "(ماستر2 أدب عربي حديث..) - الأدبية وقضايا النص [أم]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "أدب عربي حديث ومعاصر",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 38,
+   "level_names": [
+    "ماستر2 (أدب عربي حديث ومعاصر)"
+   ]
+  },
+  {
+   "old_id": 189,
+   "name": "(ماستر2 أدب عربي حديث..) - النص المسرحي العربي [مح]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "أدب عربي حديث ومعاصر",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 41,
+   "level_names": [
+    "ماستر2 (أدب عربي حديث ومعاصر)"
+   ]
+  },
+  {
+   "old_id": 190,
+   "name": "(ماستر2 أدب عربي حديث..) - النص المسرحي العربي [أم]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "أدب عربي حديث ومعاصر",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 41,
+   "level_names": [
+    "ماستر2 (أدب عربي حديث ومعاصر)"
+   ]
+  },
+  {
+   "old_id": 191,
+   "name": "(ماستر2 أدب عربي حديث..) - الشعر الجزائري المعاصر [مح]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "أدب عربي حديث ومعاصر",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 21,
+   "level_names": [
+    "ماستر2 (أدب عربي حديث ومعاصر)"
+   ]
+  },
+  {
+   "old_id": 192,
+   "name": "(ماستر2 أدب عربي حديث..) - الشعر الجزائري المعاصر [أم]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "أدب عربي حديث ومعاصر",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 21,
+   "level_names": [
+    "ماستر2 (أدب عربي حديث ومعاصر)"
+   ]
+  },
+  {
+   "old_id": 193,
+   "name": "(ماستر2 أدب عربي حديث..) - أدب الطفل [مح]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "أدب عربي حديث ومعاصر",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 39,
+   "level_names": [
+    "ماستر2 (أدب عربي حديث ومعاصر)"
+   ]
+  },
+  {
+   "old_id": 194,
+   "name": "(ماستر2 أدب عربي حديث..) - أدب الطفل [أم]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "أدب عربي حديث ومعاصر",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 39,
+   "level_names": [
+    "ماستر2 (أدب عربي حديث ومعاصر)"
+   ]
+  },
+  {
+   "old_id": 195,
+   "name": "(ماستر2 أدب عربي حديث..) - أدب السيرة [مح]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "أدب عربي حديث ومعاصر",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 28,
+   "level_names": [
+    "ماستر2 (أدب عربي حديث ومعاصر)"
+   ]
+  },
+  {
+   "old_id": 196,
+   "name": "(ماستر2 أدب عربي حديث..) - أدب السيرة [أم]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "أدب عربي حديث ومعاصر",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 28,
+   "level_names": [
+    "ماستر2 (أدب عربي حديث ومعاصر)"
+   ]
+  },
+  {
+   "old_id": 197,
+   "name": "(ماستر2 أدب عربي حديث..) - الأدب الإسلامي [مح]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "أدب عربي حديث ومعاصر",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 27,
+   "level_names": [
+    "ماستر2 (أدب عربي حديث ومعاصر)"
+   ]
+  },
+  {
+   "old_id": 198,
+   "name": "(ماستر2 أدب عربي حديث..) - الأدب الإسلامي [أم]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "أدب عربي حديث ومعاصر",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 27,
+   "level_names": [
+    "ماستر2 (أدب عربي حديث ومعاصر)"
+   ]
+  },
+  {
+   "old_id": 199,
+   "name": "(ماستر2 أدب عربي حديث..) - تحقيق المخطوطات [أم]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "أدب عربي حديث ومعاصر",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 37,
+   "level_names": [
+    "ماستر2 (أدب عربي حديث ومعاصر)"
+   ]
+  },
+  {
+   "old_id": 200,
+   "name": "(ماستر2 أدب عربي حديث..) - الأدب النسوي [أم]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "أدب عربي حديث ومعاصر",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 42,
+   "level_names": [
+    "ماستر2 (أدب عربي حديث ومعاصر)"
+   ]
+  },
+  {
+   "old_id": 201,
+   "name": "(ماستر2 أدب عربي حديث..) - الأدب الإفريقي [أم]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "أدب عربي حديث ومعاصر",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 37,
+   "level_names": [
+    "ماستر2 (أدب عربي حديث ومعاصر)"
+   ]
+  },
+  {
+   "old_id": 202,
+   "name": "(ماستر2 نقد عربي قديم) - مسارات النقد في الدراسات الأدبية العربية [مح]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "نقد عربي قديم",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 42,
+   "level_names": [
+    "ماستر2 (نقد عربي قديم)"
+   ]
+  },
+  {
+   "old_id": 203,
+   "name": "(ماستر2 نقد عربي قديم) - مسارات النقد في الدراسات الأدبية العربية [أم]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "نقد عربي قديم",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 42,
+   "level_names": [
+    "ماستر2 (نقد عربي قديم)"
+   ]
+  },
+  {
+   "old_id": 204,
+   "name": "(ماستر2 نقد عربي قديم) - نظرية النظم [مح]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "نقد عربي قديم",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 43,
+   "level_names": [
+    "ماستر2 (نقد عربي قديم)"
+   ]
+  },
+  {
+   "old_id": 205,
+   "name": "(ماستر2 نقد عربي قديم) - نظرية النظم [أم]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "نقد عربي قديم",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 43,
+   "level_names": [
+    "ماستر2 (نقد عربي قديم)"
+   ]
+  },
+  {
+   "old_id": 206,
+   "name": "(ماستر2 نقد عربي قديم) - النقد العربي القديم والمثاقفة2 [مح]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "نقد عربي قديم",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 43,
+   "level_names": [
+    "ماستر2 (نقد عربي قديم)"
+   ]
+  },
+  {
+   "old_id": 207,
+   "name": "(ماستر2 نقد عربي قديم) - النقد العربي القديم والمثاقفة2 [أم]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "نقد عربي قديم",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 43,
+   "level_names": [
+    "ماستر2 (نقد عربي قديم)"
+   ]
+  },
+  {
+   "old_id": 208,
+   "name": "(ماستر2 نقد عربي قديم) - مظاهر التطور والتجديد في الشعر العباسي2 [مح]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "نقد عربي قديم",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 42,
+   "level_names": [
+    "ماستر2 (نقد عربي قديم)"
+   ]
+  },
+  {
+   "old_id": 209,
+   "name": "(ماستر2 نقد عربي قديم) - مظاهر التطور والتجديد في الشعر العباسي2 [أم]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "نقد عربي قديم",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 42,
+   "level_names": [
+    "ماستر2 (نقد عربي قديم)"
+   ]
+  },
+  {
+   "old_id": 210,
+   "name": "(ماستر2 نقد عربي قديم) - المناهج النقدية وعلاقتها بالنص الأدبي2 [مح]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "نقد عربي قديم",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 34,
+   "level_names": [
+    "ماستر2 (نقد عربي قديم)"
+   ]
+  },
+  {
+   "old_id": 211,
+   "name": "(ماستر2 نقد عربي قديم) - المناهج النقدية وعلاقتها بالنص الأدبي2 [أم]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "نقد عربي قديم",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 34,
+   "level_names": [
+    "ماستر2 (نقد عربي قديم)"
+   ]
+  },
+  {
+   "old_id": 212,
+   "name": "(ماستر2 نقد عربي قديم) - نظرية الأدب [مح]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "نقد عربي قديم",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 1,
+   "level_names": [
+    "ماستر2 (نقد عربي قديم)"
+   ]
+  },
+  {
+   "old_id": 213,
+   "name": "(ماستر2 نقد عربي قديم) - نظرية الأدب [أم]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "نقد عربي قديم",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 1,
+   "level_names": [
+    "ماستر2 (نقد عربي قديم)"
+   ]
+  },
+  {
+   "old_id": 214,
+   "name": "(ماستر2 نقد عربي قديم) - فقه اللغة [أم]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "نقد عربي قديم",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 37,
+   "level_names": [
+    "ماستر2 (نقد عربي قديم)"
+   ]
+  },
+  {
+   "old_id": 215,
+   "name": "(ماستر2 نقد عربي قديم) - بيداغوجيا [أم]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "نقد عربي قديم",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 31,
+   "level_names": [
+    "ماستر2 (نقد عربي قديم)"
+   ]
+  },
+  {
+   "old_id": 216,
+   "name": "(ماستر2 نقد عربي قديم) - الأجناس الأدبية [أم]",
+   "room_type": "عادية",
+   "division": "دراسات نقدية",
+   "specialization": "نقد عربي قديم",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 15,
+   "level_names": [
+    "ماستر2 (نقد عربي قديم)"
+   ]
+  },
+  {
+   "old_id": 217,
+   "name": "(ماستر2 كل التخصصات) - أخلاقيات المهنة [مح]",
+   "room_type": "مدرج",
+   "division": "كل الشعب",
+   "specialization": "كل التخصصات",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 37,
+   "level_names": [
+    "ماستر2 (لسانيات عامة)",
+    "ماستر2 (أدب عربي حديث ومعاصر)",
+    "ماستر2 (نقد عربي قديم)"
+   ]
+  },
+  {
+   "old_id": 218,
+   "name": "(ماستر1 أدب عربي حديث..) - الرواية المغاربية الحديثة [مح]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "أدب عربي حديث ومعاصر",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 40,
+   "level_names": [
+    "ماستر1 (أدب عربي حديث ومعاصر)"
+   ]
+  },
+  {
+   "old_id": 219,
+   "name": "(ماستر1 أدب عربي حديث..) - الرواية المغاربية الحديثة [أم]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "أدب عربي حديث ومعاصر",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 40,
+   "level_names": [
+    "ماستر1 (أدب عربي حديث ومعاصر)"
+   ]
+  },
+  {
+   "old_id": 220,
+   "name": "(ماستر1 أدب عربي حديث..) - القصة العربية القصيرة [مح]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "أدب عربي حديث ومعاصر",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 19,
+   "level_names": [
+    "ماستر1 (أدب عربي حديث ومعاصر)"
+   ]
+  },
+  {
+   "old_id": 221,
+   "name": "(ماستر1 أدب عربي حديث..) - القصة العربية القصيرة [أم]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "أدب عربي حديث ومعاصر",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 19,
+   "level_names": [
+    "ماستر1 (أدب عربي حديث ومعاصر)"
+   ]
+  },
+  {
+   "old_id": 222,
+   "name": "(ماستر1 أدب عربي حديث..) - نثر عربي حديث ومعاصر [مح]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "أدب عربي حديث ومعاصر",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 12,
+   "level_names": [
+    "ماستر1 (أدب عربي حديث ومعاصر)"
+   ]
+  },
+  {
+   "old_id": 223,
+   "name": "(ماستر1 أدب عربي حديث..) - نثر عربي حديث ومعاصر [أم]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "أدب عربي حديث ومعاصر",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 12,
+   "level_names": [
+    "ماستر1 (أدب عربي حديث ومعاصر)"
+   ]
+  },
+  {
+   "old_id": 224,
+   "name": "(ماستر1 أدب عربي حديث..) - الحداثة العربية [مح]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "أدب عربي حديث ومعاصر",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 10,
+   "level_names": [
+    "ماستر1 (أدب عربي حديث ومعاصر)"
+   ]
+  },
+  {
+   "old_id": 225,
+   "name": "(ماستر1 أدب عربي حديث..) - الحداثة العربية [أم]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "أدب عربي حديث ومعاصر",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 10,
+   "level_names": [
+    "ماستر1 (أدب عربي حديث ومعاصر)"
+   ]
+  },
+  {
+   "old_id": 226,
+   "name": "(ماستر1 أدب عربي حديث..) - شعر عربي معاصر [مح]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "أدب عربي حديث ومعاصر",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 35,
+   "level_names": [
+    "ماستر1 (أدب عربي حديث ومعاصر)"
+   ]
+  },
+  {
+   "old_id": 227,
+   "name": "(ماستر1 أدب عربي حديث..) - شعر عربي معاصر [أم]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "أدب عربي حديث ومعاصر",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 35,
+   "level_names": [
+    "ماستر1 (أدب عربي حديث ومعاصر)"
+   ]
+  },
+  {
+   "old_id": 228,
+   "name": "(ماستر1 أدب عربي حديث..) - منهجية البحث [مح]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "أدب عربي حديث ومعاصر",
+   "course_nature": "محاضرة",
+   "old_teacher_id": 38,
+   "level_names": [
+    "ماستر1 (أدب عربي حديث ومعاصر)"
+   ]
+  },
+  {
+   "old_id": 229,
+   "name": "(ماستر1 أدب عربي حديث..) - منهجية البحث [أم]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "أدب عربي حديث ومعاصر",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 38,
+   "level_names": [
+    "ماستر1 (أدب عربي حديث ومعاصر)"
+   ]
+  },
+  {
+   "old_id": 230,
+   "name": "(ماستر1 أدب عربي حديث..) - مناهج النقد الأدبي الحديث [أم]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "أدب عربي حديث ومعاصر",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 33,
+   "level_names": [
+    "ماستر1 (أدب عربي حديث ومعاصر)"
+   ]
+  },
+  {
+   "old_id": 231,
+   "name": "(ماستر1 أدب عربي حديث..) - النظرية الأدبية المعاصرة [أم]",
+   "room_type": "عادية",
+   "division": "دراسات أدبية",
+   "specialization": "أدب عربي حديث ومعاصر",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 38,
+   "level_names": [
+    "ماستر1 (أدب عربي حديث ومعاصر)"
+   ]
+  },
+  {
+   "old_id": 421,
+   "name": "(سنة2 ليسانس) نص أدبي حديث (د.لغوية) [أم] ف2",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "دراسات لغوية",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 28,
+   "level_names": [
+    "سنة2 ليسانس"
+   ]
+  },
+  {
+   "old_id": 422,
+   "name": "(سنة2 ليسانس) نقد أدبي حديث (د.لغوية) [أم] ف2",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "دراسات لغوية",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 15,
+   "level_names": [
+    "سنة2 ليسانس"
+   ]
+  },
+  {
+   "old_id": 423,
+   "name": "(سنة2 ليسانس) علم الصرف2 (د.لغوية) [أم] ف2",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "دراسات لغوية",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 24,
+   "level_names": [
+    "سنة2 ليسانس"
+   ]
+  },
+  {
+   "old_id": 424,
+   "name": "(سنة2 ليسانس) لسانيات عامة (د.لغوية) [أم] ف2",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "دراسات لغوية",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 32,
+   "level_names": [
+    "سنة2 ليسانس"
+   ]
+  },
+  {
+   "old_id": 425,
+   "name": "(سنة2 ليسانس) نظرية الأدب (د.لغوية) [أم] ف2",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "دراسات لغوية",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 3,
+   "level_names": [
+    "سنة2 ليسانس"
+   ]
+  },
+  {
+   "old_id": 426,
+   "name": "(سنة2 ليسانس) المدارس اللسانية (د.لغوية) [أم] ف2",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "دراسات لغوية",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 4,
+   "level_names": [
+    "سنة2 ليسانس"
+   ]
+  },
+  {
+   "old_id": 427,
+   "name": "(سنة2 ليسانس) مدخل إلى الأدب المقارن (د.لغوية) [أم] ف2",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "دراسات لغوية",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 17,
+   "level_names": [
+    "سنة2 ليسانس"
+   ]
+  },
+  {
+   "old_id": 428,
+   "name": "(سنة2 ليسانس) علم الدلالة (د.لغوية) [أم] ف2",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "دراسات لغوية",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 32,
+   "level_names": [
+    "سنة2 ليسانس"
+   ]
+  },
+  {
+   "old_id": 429,
+   "name": "(سنة2 ليسانس) أصول النحو (د.لغوية) [أم] ف2",
+   "room_type": "عادية",
+   "division": "دراسات لغوية",
+   "specialization": "دراسات لغوية",
+   "course_nature": "أعمال موجهة",
+   "old_teacher_id": 18,
+   "level_names": [
+    "سنة2 ليسانس"
+   ]
+  }
+ ],
+ "teacher_requests": []
+}

@@ -183,6 +183,60 @@ def manage_data():
                     update_complex_state('level_rooms', lr_dict)
                 flash(_("تم تعديل القاعة إلى [{new_name}].").format(new_name=new_name), "success")
 
+        elif action == 'edit_level':
+            old_name = request.form.get('old_name')
+            new_name = request.form.get('new_name', '').strip()
+            if old_name and new_name and old_name != new_name:
+                if new_name in db_dict.get('levels', []):
+                    flash(_("يوجد مستوى بهذا الاسم مسبقاً."), "danger")
+                else:
+                    # 1. قائمة المستويات + المواد المرتبطة بالمستوى
+                    edit_level_name(old_name, new_name)
+                    db_dict = load_full_db()
+
+                    # 2. إسنادات الأساتذة: "المادة (المستوى)"
+                    old_suffix, new_suffix = f" ({old_name})", f" ({new_name})"
+                    ts_dict = db_dict.get('teacher_subjects', {})
+                    for t in ts_dict:
+                        ts_dict[t] = [s[:-len(old_suffix)] + new_suffix if s.endswith(old_suffix) else s
+                                      for s in ts_dict[t]]
+                    update_complex_state('teacher_subjects', ts_dict)
+
+                    # 3. قاعات المستوى
+                    lr_dict = db_dict.get('level_rooms', {})
+                    if old_name in lr_dict:
+                        lr_dict[new_name] = lr_dict.pop(old_name)
+                        update_complex_state('level_rooms', lr_dict)
+
+                    # 4. القيود: تعارض المستويات ومجموعات العزل
+                    c_db = db_dict.get('constraints', {})
+                    if c_db.get('incompatible_levels'):
+                        c_db['incompatible_levels'] = [sorted(new_name if l == old_name else l for l in pair)
+                                                       for pair in c_db['incompatible_levels']]
+                    if isinstance(c_db.get('isolation_groups'), dict):
+                        for g in c_db['isolation_groups']:
+                            c_db['isolation_groups'][g] = [new_name if l == old_name else l
+                                                           for l in c_db['isolation_groups'][g]]
+                    update_complex_state('constraints', c_db)
+                    flash(_("تم تعديل المستوى إلى [{new_name}].").format(new_name=new_name), "success")
+
+        elif action == 'edit_subject':
+            old_name = request.form.get('old_name')
+            level_name = request.form.get('level_name')
+            new_name = request.form.get('new_name', '').strip()
+            if old_name and level_name and new_name and old_name != new_name:
+                if any(s['name'] == new_name and s['level'] == level_name for s in db_dict.get('subjects', [])):
+                    flash(_("توجد مادة بهذا الاسم في هذا المستوى مسبقاً."), "danger")
+                else:
+                    edit_subject_name(old_name, level_name, new_name)
+                    db_dict = load_full_db()
+                    old_id, new_id = f"{old_name} ({level_name})", f"{new_name} ({level_name})"
+                    ts_dict = db_dict.get('teacher_subjects', {})
+                    for t in ts_dict:
+                        ts_dict[t] = [new_id if s == old_id else s for s in ts_dict[t]]
+                    update_complex_state('teacher_subjects', ts_dict)
+                    flash(_("تم تعديل المادة إلى [{new_name}].").format(new_name=new_name), "success")
+
         return redirect(url_for('resit_exams.manage_data'))
 
     return render_template('resit_exams/manage_data.html', db=db_dict)

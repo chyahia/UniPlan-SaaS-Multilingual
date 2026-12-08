@@ -1387,124 +1387,6 @@ def _shake_by_days(current_solution, k, days):
 # =====================================================================
 # START: VNS LOCAL SEARCH (IMPROVED WITH 70/30 RANDOM EXPLORATION)
 # =====================================================================
-def run_vns_local_search1(
-    schedule_to_improve, all_lectures, days, slots, rooms_data, teachers, all_levels, 
-    identifiers_by_level, special_constraints, teacher_constraints, distribution_rule_type, 
-    lectures_by_teacher_map, globally_unavailable_slots, saturday_teachers, teacher_pairs, 
-    day_to_idx, rules_grid, prioritize_primary, level_specific_large_rooms, 
-    specific_small_room_assignments, constraint_severities, last_slot_restrictions, max_iterations=1,
-    consecutive_large_hall_rule="none", prefer_morning_slots=False, use_strict_hierarchy=False, max_sessions_per_day=None, non_sharing_teacher_pairs=[]
-):
-    """
-    بحث محلي هجين ذكي (70% موجه للإصلاح / 30% استكشاف عشوائي).
-    يمنع الخوارزمية من الوقوع في فخ الحلول المحلية من خلال تحريك مواد سليمة لإفساح المجال.
-    """
-    improved_schedule = copy.deepcopy(schedule_to_improve)
-    
-    def _evaluate(schedule):
-        return calculate_fitness(
-            schedule, all_lectures, days, slots, teachers, rooms_data, all_levels, 
-            identifiers_by_level, special_constraints, teacher_constraints, distribution_rule_type, 
-            lectures_by_teacher_map, globally_unavailable_slots, saturday_teachers, teacher_pairs, 
-            day_to_idx, rules_grid, last_slot_restrictions, level_specific_large_rooms, 
-            specific_small_room_assignments, constraint_severities=constraint_severities, use_strict_hierarchy=use_strict_hierarchy,
-            max_sessions_per_day=max_sessions_per_day, consecutive_large_hall_rule=consecutive_large_hall_rule,
-            prefer_morning_slots=prefer_morning_slots, non_sharing_teacher_pairs=non_sharing_teacher_pairs
-        )
-
-    current_fitness, _dummy = _evaluate(improved_schedule)
-
-    for _dummy in range(max_iterations):
-        temp_schedule = copy.deepcopy(improved_schedule)
-        
-        _dummy, failures_list = _evaluate(temp_schedule)
-        hard_errors = [f for f in failures_list if f.get('penalty', 0) >= 100]
-        soft_errors = [f for f in failures_list if 0 < f.get('penalty', 0) < 100]
-
-        # ✨ --- التعديل الجذري: تطبيق قاعدة الاستكشاف العشوائي (30%) --- ✨
-        exploration_chance = random.random()
-        
-        if exploration_chance < 0.30 or not (hard_errors or soft_errors):
-            move_type = 'explore' # 30% فرصة لهز مواد سليمة لإفساح مساحات
-        else:
-            move_type = 'repair'  # 70% إصلاح موجه للأخطاء
-            if hard_errors and random.random() < 0.8:
-                target_error = random.choice(hard_errors)
-            else:
-                target_error = random.choice(soft_errors or hard_errors)
-
-        if move_type == 'repair':
-            involved_teachers = set()
-            teacher_name = target_error.get('teacher_name')
-            if teacher_name and teacher_name != "N/A":
-                if " و " in str(teacher_name): involved_teachers.update(str(teacher_name).split(' و '))
-                else: involved_teachers.add(teacher_name)
-            
-            if not involved_teachers: continue
-
-            lectures_to_reinsert = [lec for lec in all_lectures if lec.get('teacher_name') in involved_teachers]
-            ids_to_remove = {lec['id'] for lec in lectures_to_reinsert}
-
-            for level_grid in temp_schedule.values():
-                for day_slots in level_grid:
-                    for slot_lectures in day_slots:
-                        slot_lectures[:] = [lec for lec in slot_lectures if lec.get('id') not in ids_to_remove]
-            
-            temp_teacher_schedule = defaultdict(set); temp_room_schedule = defaultdict(set)
-            for grid in temp_schedule.values():
-                for d, day in enumerate(grid):
-                    for s, lectures in enumerate(day):
-                        for lec in lectures:
-                            if lec.get('teacher_name'): temp_teacher_schedule[lec['teacher_name']].add((d, s))
-                            if lec.get('room'): temp_room_schedule[lec.get('room')].add((d, s))
-            
-            primary_slots, reserve_slots = [], []
-            for day_idx in range(len(days)):
-                for slot_idx in range(len(slots)):
-                    (primary_slots if any(rule.get('rule_type') == 'SPECIFIC_LARGE_HALL' for rule in rules_grid[day_idx][slot_idx]) else reserve_slots).append((day_idx, slot_idx))
-
-            for lecture in sorted(lectures_to_reinsert, key=lambda l: calculate_lecture_difficulty(l, lectures_by_teacher_map.get(l.get('teacher_name'), []), special_constraints, teacher_constraints), reverse=True):
-                find_slot_for_single_lecture(lecture, temp_schedule, temp_teacher_schedule, temp_room_schedule, days, slots, rules_grid, rooms_data, teacher_constraints, globally_unavailable_slots, special_constraints, primary_slots, reserve_slots, identifiers_by_level, prioritize_primary, saturday_teachers, day_to_idx, level_specific_large_rooms, specific_small_room_assignments, consecutive_large_hall_rule, prefer_morning_slots)
-
-        elif move_type == 'explore':
-            # الاستكشاف العشوائي: نختار أستاذاً عشوائياً تماماً ونعيد توزيع مواده لخلط الأوراق
-            random_teacher = random.choice(teachers)['name']
-            lectures_to_reinsert = [lec for lec in all_lectures if lec.get('teacher_name') == random_teacher]
-            if not lectures_to_reinsert: continue
-            
-            ids_to_remove = {lec['id'] for lec in lectures_to_reinsert}
-            for level_grid in temp_schedule.values():
-                for day_slots in level_grid:
-                    for slot_lectures in day_slots:
-                        slot_lectures[:] = [lec for lec in slot_lectures if lec.get('id') not in ids_to_remove]
-            
-            temp_teacher_schedule = defaultdict(set); temp_room_schedule = defaultdict(set)
-            for grid in temp_schedule.values():
-                for d, day in enumerate(grid):
-                    for s, lectures in enumerate(day):
-                        for lec in lectures:
-                            if lec.get('teacher_name'): temp_teacher_schedule[lec['teacher_name']].add((d, s))
-                            if lec.get('room'): temp_room_schedule[lec.get('room')].add((d, s))
-            
-            primary_slots, reserve_slots = [], []
-            for day_idx in range(len(days)):
-                for slot_idx in range(len(slots)):
-                    (primary_slots if any(rule.get('rule_type') == 'SPECIFIC_LARGE_HALL' for rule in rules_grid[day_idx][slot_idx]) else reserve_slots).append((day_idx, slot_idx))
-
-            # في الاستكشاف لا نقوم بترتيب المحاضرات، بل ندرجها بترتيب عشوائي لضمان التغيير الجذري
-            random.shuffle(lectures_to_reinsert)
-            for lecture in lectures_to_reinsert:
-                find_slot_for_single_lecture(lecture, temp_schedule, temp_teacher_schedule, temp_room_schedule, days, slots, rules_grid, rooms_data, teacher_constraints, globally_unavailable_slots, special_constraints, primary_slots, reserve_slots, identifiers_by_level, prioritize_primary, saturday_teachers, day_to_idx, level_specific_large_rooms, specific_small_room_assignments, consecutive_large_hall_rule, prefer_morning_slots)
-
-        # ✨ --- نهاية التعديل --- ✨
-
-        new_fitness, _dummy = _evaluate(temp_schedule)
-
-        if new_fitness > current_fitness:
-            improved_schedule = temp_schedule
-            current_fitness = new_fitness
-
-    return improved_schedule
 
 # =====================================================================
 # START: VNS LOCAL SEARCH (IMPROVED WITH SWAP MOVE)
@@ -1625,122 +1507,7 @@ def run_vns_local_search(
 # END: VNS LOCAL SEARCH (IMPROVED WITH SWAP MOVE)
 # =====================================================================
 
-def find_slot_for_single_lecture(lecture, final_schedule, teacher_schedule, room_schedule,
-                                 days, slots, rules_grid, rooms_data,
-                                 teacher_constraints, globally_unavailable_slots, special_constraints,
-                                 primary_slots, reserve_slots, identifiers_by_level, prioritize_primary,
-                                 saturday_teachers, day_to_idx, level_specific_large_rooms, specific_small_room_assignments, consecutive_large_hall_rule, prefer_morning_slots=False):
-    teacher = lecture.get('teacher_name')
-    if not teacher: 
-        return False, _("المادة غير مسندة لأستاذ")
-    
-    best_placement = None
-    # إرجاع الحرية: توجيه أولوية الفترات الصباحية للمدرجات فقط، أما المحاضرات في القاعات فتوزع بمرونة
-    is_large_room_course = lecture.get('room_type') == 'كبيرة'
-    
-    args_for_placement = (lecture, final_schedule, teacher_schedule, teacher_constraints, special_constraints, identifiers_by_level, rules_grid, globally_unavailable_slots, room_schedule, rooms_data, saturday_teachers, day_to_idx, level_specific_large_rooms, specific_small_room_assignments, consecutive_large_hall_rule, prefer_morning_slots)
 
-    if is_large_room_course and prioritize_primary:
-        best_placement = _find_best_greedy_placement_in_slots(primary_slots, *args_for_placement)
-        if not best_placement:
-            best_placement = _find_best_greedy_placement_in_slots(reserve_slots, *args_for_placement)
-    else:
-        slots_to_search = primary_slots + reserve_slots
-        if not is_large_room_course: 
-            random.shuffle(slots_to_search)
-        best_placement = _find_best_greedy_placement_in_slots(slots_to_search, *args_for_placement)
-
-    if best_placement:
-        d_idx, s_idx, room = best_placement["day_idx"], best_placement["slot_idx"], best_placement["room"]
-        details = {
-            "id": lecture['id'], 
-            "name": lecture['name'], 
-            "teacher_name": teacher, 
-            "room": room, 
-            "room_type": lecture['room_type'],
-            "course_nature": lecture.get('course_nature'), # ✨ نقل الهوية البيداغوجية إلى الجدول
-            "levels": lecture.get('levels', [])
-        }
-        
-        # --- بداية التصحيح ---
-        # استخدام حلقة للمرور على قائمة المستويات بدلاً من المفتاح المفرد
-        levels_for_lecture = lecture.get('levels', [])
-        for level_to_place_in in levels_for_lecture:
-            if level_to_place_in in final_schedule:
-                final_schedule[level_to_place_in][d_idx][s_idx].append(details)
-        # --- نهاية التصحيح ---
-            
-        teacher_schedule.setdefault(teacher, set()).add((d_idx, s_idx))
-        room_schedule.setdefault(room, set()).add((d_idx, s_idx))
-        if not teacher_constraints.get(teacher, {}).get('allowed_days'):
-            teacher_constraints.setdefault(teacher, {}).setdefault('assigned_days', set()).add(d_idx)
-        return True, _("تمت الجدولة بنجاح في أفضل مكان")
-    
-    return False, _("لم يتم العثور على أي فترة زمنية متاحة تحقق كل القيود.")
-
-
-# def _find_best_greedy_placement_in_slots1(slots_to_search, lecture, final_schedule, teacher_schedule, teacher_constraints, special_constraints, identifiers_by_level, rules_grid, globally_unavailable_slots, room_schedule, rooms_data, saturday_teachers, day_to_idx, level_specific_large_rooms, specific_small_room_assignments, consecutive_large_hall_rule, prefer_morning_slots=False):
-    best_placement = None
-    max_fitness = -1
-
-    for day_idx, slot_idx in slots_to_search:
-        # تمرير المعلومات الجديدة للدالة النهائية
-        is_valid, result_or_reason = is_placement_valid(
-            lecture, day_idx, slot_idx, final_schedule, teacher_schedule,
-            room_schedule, teacher_constraints, special_constraints,
-            identifiers_by_level, rules_grid, globally_unavailable_slots, rooms_data,
-            saturday_teachers, day_to_idx, level_specific_large_rooms, specific_small_room_assignments, consecutive_large_hall_rule
-        )
-        if not is_valid: continue
-        
-        available_room = result_or_reason
-        current_fitness = calculate_slot_fitness(lecture.get('teacher_name'), day_idx, slot_idx, teacher_schedule, special_constraints, prefer_morning_slots=prefer_morning_slots)
-
-        if current_fitness > max_fitness:
-            max_fitness = current_fitness
-            best_placement = {"day_idx": day_idx, "slot_idx": slot_idx, "room": available_room}
-    return best_placement
-
-def _find_best_greedy_placement_in_slots(slots_to_search, lecture, final_schedule, teacher_schedule, teacher_constraints, special_constraints, identifiers_by_level, rules_grid, globally_unavailable_slots, room_schedule, rooms_data, saturday_teachers, day_to_idx, level_specific_large_rooms, specific_small_room_assignments, consecutive_large_hall_rule, prefer_morning_slots=False):
-    best_placement = None
-    max_fitness = -float('inf')
-
-    for day_idx, slot_idx in slots_to_search:
-        # استدعاء دالة التحقق من صحة المكان
-        is_valid, result_or_reason = is_placement_valid(
-            lecture, day_idx, slot_idx, final_schedule, teacher_schedule,
-            room_schedule, teacher_constraints, special_constraints,
-            identifiers_by_level, rules_grid, globally_unavailable_slots, rooms_data,
-            saturday_teachers, day_to_idx, level_specific_large_rooms, specific_small_room_assignments, consecutive_large_hall_rule
-        )
-        if not is_valid: 
-            continue
-        
-        available_room = result_or_reason
-        current_fitness = calculate_slot_fitness(lecture.get('teacher_name'), day_idx, slot_idx, teacher_schedule, special_constraints, prefer_morning_slots=prefer_morning_slots)
-
-        # ✨✨ الإضافة الجديدة لكي تتهرب الخوارزمية الطماعة من اليوم المقيد إذا كان مرناً ✨✨
-        global_info = teacher_constraints.get('__GLOBAL__', {})
-        restricted_day_name = global_info.get('restricted_day', 'السبت')
-        raw_weight = str(global_info.get('weight', 'disabled'))
-        
-        # خريطة الترجمة لضمان تعرف الخوارزمية على حالة "معطل"
-        severity_map = {'20': 'high', '10': 'medium', '1': 'low', '0': 'disabled', 'hard': 'hard'}
-        weight_restricted = severity_map.get(raw_weight, raw_weight)
-        
-        restricted_idx = day_to_idx.get(restricted_day_name, -1)
-
-        if weight_restricted != 'disabled' and restricted_idx != -1 and day_idx == restricted_idx:
-            if lecture.get('teacher_name') not in saturday_teachers:
-                # خصم نقاط قاسية حتى يتهرب الخوارزمي الطماع من هذا اليوم بقوة
-                penalty_val = SEVERITY_PENALTIES.get(weight_restricted, 10)
-                current_fitness -= (penalty_val * 10)
-
-        if current_fitness > max_fitness:
-            max_fitness = current_fitness
-            best_placement = {"day_idx": day_idx, "slot_idx": slot_idx, "room": available_room}
-            
-    return best_placement
 
 def _find_valid_and_available_room(lecture, day_idx, slot_idx, final_schedule, room_schedule, rooms_data, rules_grid, identifiers_by_level, level_specific_large_rooms, specific_small_room_assignments):
     levels_for_lecture = lecture.get('levels', [])
@@ -1890,27 +1657,6 @@ def calculate_lecture_difficulty(lecture, all_lectures_for_teacher, special_cons
 # ==============================================================================
 # === خوارزميات البناء المبدئي (Greedy Algorithms) ===
 # ==============================================================================
-# def _find_best_greedy_placement_in_slots1(slots_to_search, lecture, final_schedule, teacher_schedule, teacher_constraints, special_constraints, identifiers_by_level, rules_grid, globally_unavailable_slots, room_schedule, rooms_data, saturday_teachers, day_to_idx, level_specific_large_rooms, specific_small_room_assignments, consecutive_large_hall_rule, prefer_morning_slots=False):
-    best_placement = None
-    max_fitness = -1
-
-    for day_idx, slot_idx in slots_to_search:
-        # تمرير المعلومات الجديدة للدالة النهائية
-        is_valid, result_or_reason = is_placement_valid(
-            lecture, day_idx, slot_idx, final_schedule, teacher_schedule,
-            room_schedule, teacher_constraints, special_constraints,
-            identifiers_by_level, rules_grid, globally_unavailable_slots, rooms_data,
-            saturday_teachers, day_to_idx, level_specific_large_rooms, specific_small_room_assignments, consecutive_large_hall_rule
-        )
-        if not is_valid: continue
-        
-        available_room = result_or_reason
-        current_fitness = calculate_slot_fitness(lecture.get('teacher_name'), day_idx, slot_idx, teacher_schedule, special_constraints, prefer_morning_slots=prefer_morning_slots)
-
-        if current_fitness > max_fitness:
-            max_fitness = current_fitness
-            best_placement = {"day_idx": day_idx, "slot_idx": slot_idx, "room": available_room}
-    return best_placement
 
 def _find_best_greedy_placement_in_slots(slots_to_search, lecture, final_schedule, teacher_schedule, teacher_constraints, special_constraints, identifiers_by_level, rules_grid, globally_unavailable_slots, room_schedule, rooms_data, saturday_teachers, day_to_idx, level_specific_large_rooms, specific_small_room_assignments, consecutive_large_hall_rule, prefer_morning_slots=False):
     best_placement = None
@@ -2083,21 +1829,10 @@ def run_greedy_search_for_best_result(
 # === خوارزميات التحسين والضغط (Refinement & Compaction) ===
 # ==============================================================================
 
-def _calculate_end_of_day_penalty(teacher_slots, num_slots):
-    """
-    تم تصفير العقوبة نهائياً لمنع الخوارزمية من ضغط الجدول.
-    """
-    return 0
 
 # ==============================================================================
 # === خوارزميات التحسين والضغط (Refinement & Compaction) ===
 # ==============================================================================
-
-def _calculate_end_of_day_penalty(teacher_slots, num_slots):
-    """
-    تم تصفير العقوبة نهائياً لمنع الخوارزمية من ضغط الجدول.
-    """
-    return 0
 
 # ==============================================================================
 # === ✨✨ النسخة النهائية والموصى بها (تجمع كل الإصلاحات) ✨✨ ===

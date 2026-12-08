@@ -718,6 +718,17 @@ def background_generation_task(tenant_id, strict_hierarchy, algorithms, algo_set
             # ✨ ترجمة السجل
             log_q.put(_("\n✅ تم الانتهاء من جميع الخوارزميات بنجاح!"))
 
+        # المواد غير المسندة لأستاذ لا تدخل في حساب خوارزميات التحسين (LNS/VNS)،
+        # فنعيد إدراجها في التقرير حتى لا تختفي من النتائج دون تنبيه
+        unassigned_reason = _("المادة غير مسندة لأستاذ")
+        scheduled_ids = {lec.get('id') for grid in (current_solution or {}).values()
+                         for day in grid for slot in day for lec in slot}
+        reported_names = {f.get('course_name') for f in final_failures}
+        for lec in all_lectures:
+            if (not lec.get('teacher_name') and lec.get('id') not in scheduled_ids
+                    and lec.get('name') not in reported_names):
+                final_failures.append({"course_name": lec.get('name'), "teacher_name": None, "reason": unassigned_reason})
+
         if final_failures:
             log_q.put("\n" + "="*50)
             # ✨ ترجمة السجل
@@ -727,6 +738,12 @@ def background_generation_task(tenant_id, strict_hierarchy, algorithms, algo_set
             missing = [f for f in final_failures if f.get('penalty', 0) >= 1000] 
             hard = [f for f in final_failures if 100 <= f.get('penalty', 0) < 1000] 
             soft = [f for f in final_failures if 0 < f.get('penalty', 0) < 100] 
+            unassigned = [f for f in final_failures if not f.get('teacher_name') and f.get('reason') == unassigned_reason]
+
+            if unassigned:
+                log_q.put(_("📌 مواد غير مسندة لأستاذ (لا يمكن جدولتها قبل إسنادها): {count}").format(count=len(unassigned)))
+                for f in unassigned[:10]: log_q.put(f"  - {f.get('course_name')}")
+                if len(unassigned) > 10: log_q.put(_("  ... والمزيد"))
             
             if missing:
                 log_q.put(_("❌ المواد غير المجدولة (نقص): {count}").format(count=len(missing)))
