@@ -606,6 +606,8 @@
         <h2>{{ _('المرحلة 7: غرفة التحكم المركزية (الاستيراد، النشر، والنسخ الاحتياطي)') }}</h2>
         <p style="font-size: 14px; color: #7f8c8d; margin-bottom: 20px;">{{ _('هذه المساحة مخصصة لإدارة قاعدة البيانات، رفع التعديلات اليدوية النهائية عبر الإكسل، ونشر جداول الحراسة للأساتذة.') }}</p>
 
+        {% set terms_program = 'exams' %}{% include 'partials/terms_panel.html' %}
+
         <div style="display: flex; gap: 20px; flex-wrap: wrap;">
             
             <div style="flex: 1; min-width: 300px; background: #fffdf5; padding: 25px; border-radius: 8px; border: 2px solid #f1c40f; text-align: right; box-shadow: 0 4px 10px rgba(0,0,0,0.05);">

@@ -198,6 +198,11 @@ def create_app():
     from .routes.resit_exams_routes import resit_exams_bp
     app.register_blueprint(resit_exams_bp)
 
+    # السنة الجامعية والسداسي والأرشيف (للبرامج الثلاثة)
+    from .routes.terms_routes import terms_bp, current_term_label
+    app.register_blueprint(terms_bp)
+    app.jinja_env.globals['current_term_label'] = current_term_label
+
     # ==========================================
     # مسار الإغلاق الآمن للنظام 
     # ==========================================

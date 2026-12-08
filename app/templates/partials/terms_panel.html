@@ -1,0 +1,241 @@
+{# ===================================================================
+   لوحة السنة الجامعية والسداسي والأرشيف (مشتركة بين البرامج الثلاثة)
+   الاستعمال: {% set terms_program = 'teaching' %}{% include 'partials/terms_panel.html' %}
+   =================================================================== #}
+<style>
+    .up-terms { background: #f8fbff; border: 2px solid #2e86c1; border-radius: 10px; padding: 20px 22px; margin: 0 0 25px 0;
+                text-align: right; direction: rtl; font-family: inherit; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+    .up-terms h3 { margin: 0 0 14px 0; color: #1b4f72; border-bottom: 2px solid #aed6f1; padding-bottom: 10px; font-size: 19px; }
+    .up-terms .up-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+    .up-terms .up-current { font-size: 17px; font-weight: bold; color: #154360; background: #d6eaf8; padding: 7px 14px; border-radius: 20px; }
+    .up-terms .up-missing { color: #a04000; background: #fdebd0; }
+    .up-terms .up-btn { border: none; border-radius: 6px; padding: 8px 16px; font-weight: bold; cursor: pointer; font-family: inherit; font-size: 14px; color: #fff; }
+    .up-terms .up-blue { background: #2e86c1; } .up-terms .up-green { background: #27ae60; } .up-terms .up-gray { background: #7f8c8d; }
+    .up-terms .up-orange { background: #d35400; } .up-terms .up-red { background: #c0392b; }
+    .up-terms .up-link { background: none; border: none; color: #2e86c1; cursor: pointer; text-decoration: underline; font-family: inherit; font-size: 13px; padding: 0; }
+    .up-terms input[type=text], .up-terms select { padding: 7px 10px; border: 1px solid #aab7b8; border-radius: 6px; font-family: inherit; font-size: 14px; }
+    .up-terms input[type=text] { width: 120px; direction: ltr; text-align: center; }
+    .up-terms .up-box { background: #fff; border: 1px solid #d5d8dc; border-radius: 8px; padding: 15px; margin: 10px 0 15px 0; display: none; }
+    .up-terms .up-box label { display: block; margin: 6px 0; cursor: pointer; font-size: 14px; }
+    .up-terms .up-hint { font-size: 13px; color: #626567; margin: 6px 0; }
+    .up-terms .up-msg { display: none; padding: 10px 14px; border-radius: 6px; margin: 10px 0; font-size: 14px; white-space: pre-line; }
+    .up-terms .up-ok { background: #d5f5e3; color: #145a32; } .up-terms .up-err { background: #fadbd8; color: #78281f; }
+    .up-terms table { width: 100%; border-collapse: collapse; font-size: 14px; background: #fff; }
+    .up-terms th, .up-terms td { border: 1px solid #e5e7e9; padding: 7px 8px; text-align: center; }
+    .up-terms th { background: #ebf5fb; color: #1b4f72; }
+    .up-terms td .up-btn { padding: 4px 10px; font-size: 13px; margin: 2px; }
+</style>
+
+<div class="up-terms" id="up-terms" data-program="{{ terms_program }}">
+    <h3>📅 {{ _('السنة الجامعية والسداسي، والأرشيف') }}</h3>
+
+    <div class="up-row">
+        <span>{{ _('فضاء العمل الحالي:') }}</span>
+        <span class="up-current" id="up-current">…</span>
+        <button type="button" class="up-link" id="up-edit-label-btn" style="display:none">{{ _('تصحيح التسمية') }}</button>
+    </div>
+
+    {# ---- تسمية فضاء العمل الحالي ---- #}
+    <div class="up-box" id="up-label-box">
+        <div class="up-hint">{{ _('حدّد السنة الجامعية والسداسي اللذين يحتوي فضاء العمل الحالي على بياناتهما. هذه التسمية لا تغيّر أي بيانات.') }}</div>
+        <div class="up-row">
+            <input type="text" id="up-label-year" placeholder="2026-2027">
+            <select id="up-label-term"></select>
+            <button type="button" class="up-btn up-green" id="up-label-save">{{ _('حفظ') }}</button>
+        </div>
+    </div>
+
+    <div class="up-row" id="up-actions" style="display:none">
+        <button type="button" class="up-btn up-blue" id="up-start-btn">➡️ {{ _('بدء سداسٍ جديد') }}</button>
+        <button type="button" class="up-btn up-gray" id="up-archive-btn">🗂️ {{ _('حفظ نسخة في الأرشيف الآن') }}</button>
+    </div>
+
+    {# ---- بدء سداسٍ جديد ---- #}
+    <div class="up-box" id="up-start-box">
+        <div class="up-hint">🛡️ {{ _('سيُحفظ فضاء العمل الحالي كاملاً في الأرشيف قبل أي تغيير، ويمكن استعادته في أي وقت.') }}</div>
+        <div class="up-row">
+            <span>{{ _('السداسي الجديد:') }}</span>
+            <input type="text" id="up-new-year" placeholder="2026-2027">
+            <select id="up-new-term"></select>
+        </div>
+
+        {% if terms_program == 'teaching' %}
+        <div><b>{{ _('المواد:') }}</b>
+            <label><input type="radio" name="up-courses" value="previous_year" checked> {{ _('نسخ مواد السداسي المماثل من السنة الماضية (من الأرشيف)') }}</label>
+            <label><input type="radio" name="up-courses" value="keep"> {{ _('إبقاء المواد الحالية') }}</label>
+            <label><input type="radio" name="up-courses" value="empty"> {{ _('البدء دون مواد') }}</label>
+        </div>
+        <label><input type="checkbox" id="up-keep-assign" checked> {{ _('الإبقاء على إسناد المواد للأساتذة') }}</label>
+        <label><input type="checkbox" id="up-keep-constraints" checked> {{ _('الإبقاء على القيود والشروط') }}</label>
+        <div class="up-hint">{{ _('يبقى دائماً: الأساتذة وحساباتهم، القاعات، المستويات، هيكل الجدول. ويُمسح دائماً: الجدول الناتج والمنشور ورغبات الأساتذة.') }}</div>
+        {% elif terms_program == 'exams' %}
+        <label><input type="checkbox" id="up-auto-import" checked> {{ _('استيراد الأساتذة والمستويات والمواد من الجداول الدراسية للسداسي نفسه') }}</label>
+        <div class="up-hint">{{ _('يبقى: الأساتذة، القاعات، المستويات وقاعاتها، الإعدادات العامة. ويُمسح: المواد والإسناد، أيام الامتحانات، الجدول الناتج والمنشور.') }}</div>
+        {% else %}
+        <label><input type="checkbox" id="up-auto-import" checked> {{ _('استيراد البيانات من الحراسة السداسية للسداسي نفسه') }}</label>
+        <div class="up-hint">{{ _('يبقى: الأساتذة، القاعات، المستويات وقاعاتها، القيود. ويُمسح: المواد والإسناد، الأيام والأوقات، الجدول الناتج والمنشور.') }}</div>
+        {% endif %}
+
+        <div class="up-row" style="margin-top:10px">
+            <button type="button" class="up-btn up-orange" id="up-start-confirm">{{ _('تأكيد بدء السداسي الجديد') }}</button>
+            <button type="button" class="up-link" id="up-start-cancel">{{ _('إلغاء') }}</button>
+        </div>
+    </div>
+
+    <div class="up-msg" id="up-msg"></div>
+
+    {# ---- الأرشيف ---- #}
+    <h4 style="margin: 15px 0 8px 0; color: #1b4f72;">🗂️ {{ _('الأرشيف') }}</h4>
+    <div id="up-archives"></div>
+</div>
+
+<script>
+(function () {
+    const root = document.getElementById('up-terms');
+    if (!root) return;
+    const program = root.dataset.program;
+    const api = '/api/terms/' + program;
+    const T = {
+        notSet: {{ _('لم تُحدَّد السنة والسداسي بعد')|tojson }},
+        empty: {{ _('لا توجد نسخ مؤرشفة بعد.')|tojson }},
+        thLabel: {{ _('السداسي')|tojson }}, thKind: {{ _('سبب الحفظ')|tojson }}, thDate: {{ _('التاريخ')|tojson }},
+        thSize: {{ _('الحجم')|tojson }}, thActions: {{ _('إجراءات')|tojson }},
+        download: {{ _('تنزيل')|tojson }}, restore: {{ _('استعادة')|tojson }}, del: {{ _('حذف')|tojson }},
+        kind_term_end: {{ _('نهاية السداسي')|tojson }}, kind_manual: {{ _('حفظ يدوي')|tojson }}, kind_before_restore: {{ _('قبل استعادة نسخة')|tojson }},
+        confirmRestore: {{ _('ستحل هذه النسخة محل فضاء العمل الحالي، بعد حفظه في الأرشيف. هل تتابع؟')|tojson }},
+        confirmDelete: {{ _('سيُحذف هذا الأرشيف نهائياً ولا يمكن استرجاعه. هل أنت متأكد؟')|tojson }},
+        confirmStart: {{ _('سيُؤرشف فضاء العمل الحالي ثم يُهيَّأ للسداسي الجديد. هل تتابع؟')|tojson }},
+        reloading: {{ _('سيُعاد تحميل الصفحة لعرض البيانات الجديدة...')|tojson }},
+        S1: {{ (_('السداسي الأول') if terms_program != 'resit' else _('استدراكي السداسي الأول'))|tojson }},
+        S2: {{ (_('السداسي الثاني') if terms_program != 'resit' else _('استدراكي السداسي الثاني'))|tojson }},
+        noPrevious: {{ _('اختر «إبقاء المواد الحالية» أو «البدء دون مواد» ثم أكّد من جديد.')|tojson }}
+    };
+    const $ = (id) => document.getElementById(id);
+    let state = null;
+
+    ['up-label-term', 'up-new-term'].forEach(id => {
+        $(id).innerHTML = '<option value="S1">' + T.S1 + '</option><option value="S2">' + T.S2 + '</option>';
+    });
+
+    function msg(text, ok) {
+        const box = $('up-msg');
+        box.textContent = text;
+        box.className = 'up-msg ' + (ok ? 'up-ok' : 'up-err');
+        box.style.display = text ? 'block' : 'none';
+    }
+
+    async function call(method, url, body) {
+        const opts = { method: method, headers: { 'Content-Type': 'application/json' } };
+        if (body) opts.body = JSON.stringify(body);
+        const res = await fetch(url, opts);
+        let data = {};
+        try { data = await res.json(); } catch (e) { data = { success: false, error: res.statusText }; }
+        return data;
+    }
+
+    function esc(s) { const d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }
+
+    function render(data) {
+        state = data;
+        const cur = $('up-current');
+        if (data.current) {
+            cur.textContent = data.label;
+            cur.classList.remove('up-missing');
+            $('up-actions').style.display = 'flex';
+            $('up-edit-label-btn').style.display = 'inline';
+            $('up-label-box').style.display = 'none';
+        } else {
+            cur.textContent = T.notSet;
+            cur.classList.add('up-missing');
+            $('up-actions').style.display = 'none';
+            $('up-edit-label-btn').style.display = 'none';
+            $('up-label-box').style.display = 'block';
+        }
+        const list = data.archives || [];
+        if (!list.length) { $('up-archives').innerHTML = '<div class="up-hint">' + T.empty + '</div>'; return; }
+        let html = '<table><tr><th>' + T.thLabel + '</th><th>' + T.thKind + '</th><th>' + T.thDate + '</th><th>' + T.thSize +
+                   '</th><th>' + T.thActions + '</th></tr>';
+        list.forEach(a => {
+            html += '<tr><td><b>' + esc(a.label) + '</b></td><td>' + esc(T['kind_' + a.kind] || a.kind) + '</td><td dir="ltr">' +
+                    esc(a.created_at) + '</td><td dir="ltr">' + a.size_kb + ' KB</td><td>' +
+                    '<a class="up-btn up-gray" href="' + api + '/archives/' + a.id + '/download">' + T.download + '</a>' +
+                    '<button type="button" class="up-btn up-green" data-restore="' + a.id + '">' + T.restore + '</button>' +
+                    '<button type="button" class="up-btn up-red" data-delete="' + a.id + '">' + T.del + '</button></td></tr>';
+        });
+        $('up-archives').innerHTML = html + '</table>';
+    }
+
+    function suggestNext() {
+        if (!state || !state.current) return;
+        const y = state.current.year, t = state.current.term;
+        if (t === 'S1') { $('up-new-year').value = y; $('up-new-term').value = 'S2'; }
+        else {
+            const p = y.split('-').map(Number);
+            $('up-new-year').value = (p[0] + 1) + '-' + (p[1] + 1); $('up-new-term').value = 'S1';
+        }
+    }
+
+    function afterChange(data) {
+        if (data.success) {
+            const notes = (data.notes || []).join('\n');
+            msg((data.message || '') + (notes ? '\n' + notes : '') + '\n' + T.reloading, true);
+            setTimeout(() => location.reload(), 2500);
+        } else {
+            msg(data.error, false);
+        }
+    }
+
+    $('up-edit-label-btn').onclick = () => {
+        const box = $('up-label-box');
+        box.style.display = box.style.display === 'block' ? 'none' : 'block';
+        if (state && state.current) { $('up-label-year').value = state.current.year; $('up-label-term').value = state.current.term; }
+    };
+
+    $('up-label-save').onclick = async () => {
+        const data = await call('POST', api + '/label', { year: $('up-label-year').value.trim(), term: $('up-label-term').value });
+        if (data.success) { render(data); msg(data.message, true); } else msg(data.error, false);
+    };
+
+    $('up-archive-btn').onclick = async () => {
+        const data = await call('POST', api + '/archive');
+        if (data.success) { render(data); msg(data.message, true); } else msg(data.error, false);
+    };
+
+    $('up-start-btn').onclick = () => { suggestNext(); $('up-start-box').style.display = 'block'; msg('', true); };
+    $('up-start-cancel').onclick = () => { $('up-start-box').style.display = 'none'; };
+
+    $('up-start-confirm').onclick = async () => {
+        if (!confirm(T.confirmStart)) return;
+        const options = {};
+        if (program === 'teaching') {
+            options.courses = (document.querySelector('#up-terms input[name="up-courses"]:checked') || {}).value || 'previous_year';
+            options.keep_assignments = $('up-keep-assign').checked;
+            options.keep_constraints = $('up-keep-constraints').checked;
+        } else {
+            options.auto_import = $('up-auto-import').checked;
+        }
+        const data = await call('POST', api + '/start', { year: $('up-new-year').value.trim(), term: $('up-new-term').value, options: options });
+        if (!data.success && data.code === 'no_previous') {
+            msg(data.error + '\n' + T.noPrevious, false);
+            const keep = document.querySelector('#up-terms input[name="up-courses"][value="keep"]');
+            if (keep) keep.checked = true;
+            return;
+        }
+        afterChange(data);
+    };
+
+    $('up-archives').addEventListener('click', async (e) => {
+        const r = e.target.getAttribute('data-restore'), d = e.target.getAttribute('data-delete');
+        if (r) {
+            if (!confirm(T.confirmRestore)) return;
+            afterChange(await call('POST', api + '/archives/' + r + '/restore'));
+        } else if (d) {
+            if (!confirm(T.confirmDelete)) return;
+            const data = await call('DELETE', api + '/archives/' + d);
+            if (data.success) { render(data); msg(data.message, true); } else msg(data.error, false);
+        }
+    });
+
+    call('GET', api).then(data => { if (data.success) render(data); else msg(data.error, false); });
+})();
+</script>

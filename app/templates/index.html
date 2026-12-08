@@ -953,6 +953,8 @@
     <section id="tab-7" class="tab-content">
         <h2>{{ _('المرحلة 7: غرفة التحكم المركزية (الربط والنشر)') }}</h2>
         <p style="font-size: 14px; color: #7f8c8d; margin-bottom: 20px;">{{ _('هذه المساحة مخصصة لربط الموقع بحاسوبك الشخصي. اسحب الرغبات للمعالجة، أو ارفع البيانات والجداول النهائية.') }}</p>
+
+        {% set terms_program = 'teaching' %}{% include 'partials/terms_panel.html' %}
         
         <div style="background: #fdfefe; padding: 15px; border-radius: 8px; border: 1px solid #ddd; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 5px rgba(0,0,0,0.05);">
             <button onclick="window.location.href='/logout'" style="background: #34495e; color: white; padding: 10px 20px; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 15px; font-family: inherit; transition: 0.3s;">🚪 {{ _('تسجيل الخروج من حساب المدير') }}</button>

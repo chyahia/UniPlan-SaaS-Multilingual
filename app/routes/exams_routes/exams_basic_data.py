@@ -179,82 +179,21 @@ def add_subjects():
 # ==========================================
 @exams_basic_data_bp.route('/exams/api/sync-from-teaching', methods=['POST'])
 def sync_from_teaching():
+    """
+    استيراد الأساتذة والمستويات والمواد (المحاضرات فقط) والإسناد من الجداول الدراسية،
+    من السداسي نفسه الذي عليه الحراسة: من فضاء عمل الجداول إن كان على السداسي نفسه، وإلا من أرشيفها.
+    """
     tenant_id = session.get('tenant_id')
     if not tenant_id: return jsonify({"error": _("غير مصرح")}), 403
-    
-    added_profs, added_levels, added_subjects, added_assignments = 0, 0, 0, 0
-    
+
+    from app.terms import import_exams_from_teaching, TermError
     try:
-        from app.database import Teacher, Level, Course, Setting
-        
-        # ✨ تم الحفاظ على: جلب الرموز لاستبعاد الأعمال الموجهة والتطبيقية
-        td_setting = Setting.query.filter_by(key='symbol_td', tenant_id=tenant_id).first()
-        tp_setting = Setting.query.filter_by(key='symbol_tp', tenant_id=tenant_id).first()
-        sym_td = td_setting.value if td_setting and td_setting.value else _("[أم]")
-        sym_tp = tp_setting.value if tp_setting and tp_setting.value else _("[أت]")
-
-        # 1. استيراد الأساتذة
-        for tp in Teacher.query.filter_by(tenant_id=tenant_id).all():
-            if not ExamTeacher.query.filter_by(name=tp.name, tenant_id=tenant_id).first():
-                db.session.add(ExamTeacher(name=tp.name, tenant_id=tenant_id))
-                added_profs += 1
-                
-        # 2. استيراد المستويات
-        for tl in Level.query.filter_by(tenant_id=tenant_id).all():
-            if not ExamLevel.query.filter_by(name=tl.name, tenant_id=tenant_id).first():
-                db.session.add(ExamLevel(name=tl.name, tenant_id=tenant_id))
-                added_levels += 1
-                
+        counts = import_exams_from_teaching(tenant_id)
         db.session.commit()
-
-        # 3. استيراد المواد (المحاضرات فقط) + 4. استيراد الإسناد
-        for tc in Course.query.filter_by(tenant_id=tenant_id).all():
-            # ✨ تم الحفاظ على: فلترة وتجاهل أعمال التوجيه والتطبيق
-            if sym_td in tc.name or sym_tp in tc.name:
-                continue 
-
-            # ✨ تم الحفاظ على: جلب الأستاذ عبر الحقل teacher_id مباشرة من قاعدة البيانات
-            course_teachers = []
-            if tc.teacher_id:
-                teacher = Teacher.query.get(tc.teacher_id)
-                if teacher:
-                    course_teachers.append(teacher)
-
-            # ✨ التعديل الجديد (Many-to-Many): جمع المستويات الخاصة بهذه المادة
-            exam_levels_for_this_subject = []
-            for tl in tc.levels:
-                exam_level = ExamLevel.query.filter_by(name=tl.name, tenant_id=tenant_id).first()
-                if exam_level:
-                    exam_levels_for_this_subject.append(exam_level)
-            
-            if exam_levels_for_this_subject:
-                # البحث عن المادة
-                exam_subject = ExamSubject.query.filter_by(name=tc.name, tenant_id=tenant_id).first()
-                if not exam_subject:
-                    exam_subject = ExamSubject(name=tc.name, tenant_id=tenant_id)
-                    db.session.add(exam_subject)
-                    added_subjects += 1
-                
-                # ربط المادة بمستوياتها
-                for lvl in exam_levels_for_this_subject:
-                    if lvl not in exam_subject.levels:
-                        exam_subject.levels.append(lvl)
-                
-                # إسناد المادة لأساتذتها فوراً
-                for tp in course_teachers:
-                    exam_teacher = ExamTeacher.query.filter_by(name=tp.name, tenant_id=tenant_id).first()
-                    if exam_teacher and exam_subject not in exam_teacher.subjects:
-                        exam_teacher.subjects.append(exam_subject)
-                        added_assignments += 1
-                            
-        db.session.commit()
-        return jsonify({
-            "success": True, 
-            "added_profs": added_profs, 
-            "added_levels": added_levels, 
-            "added_subjects": added_subjects,
-            "added_assignments": added_assignments
-        })
+        return jsonify({"success": True, **counts})
+    except TermError as e:
+        db.session.rollback()
+        return jsonify({"success": False, "error": str(e)})
     except Exception as e:
         db.session.rollback()
         return jsonify({"success": False, "error": str(e)})

@@ -8093,3 +8093,183 @@ msgstr "Subject renamed to [{new_name}]."
 
 msgid "📌 مواد غير مسندة لأستاذ (لا يمكن جدولتها قبل إسنادها): {count}"
 msgstr "📌 Courses not assigned to a teacher (cannot be scheduled until assigned): {count}"
+
+msgid "استدراكي السداسي الأول"
+msgstr "Resit – Semester 1"
+
+msgid "استدراكي السداسي الثاني"
+msgstr "Resit – Semester 2"
+
+msgid "السداسي الأول"
+msgstr "Semester 1"
+
+msgid "السداسي الثاني"
+msgstr "Semester 2"
+
+msgid "صيغة السنة الجامعية غير صحيحة. مثال: 2026-2027"
+msgstr "Invalid academic year format. Example: 2026-2027"
+
+msgid "السداسي غير صحيح."
+msgstr "Invalid semester."
+
+msgid "برنامج غير معروف."
+msgstr "Unknown program."
+
+msgid "هذه النسخة المؤرشفة غير موجودة."
+msgstr "This archived copy does not exist."
+
+msgid "حدد أولاً السنة الجامعية والسداسي لفضاء العمل الحالي، ليُؤرشف بهما."
+msgstr "First set the academic year and semester of the current workspace, so it can be archived under them."
+
+msgid "لا توجد بيانات {source} لـ {label}: لا في فضاء العمل ولا في الأرشيف."
+msgstr "No {source} data for {label}: neither in the workspace nor in the archive."
+
+msgid "الجداول الدراسية"
+msgstr "Timetables"
+
+msgid "الحراسة السداسية"
+msgstr "Semester exam invigilation"
+
+msgid "فضاء العمل على هذا السداسي أصلاً."
+msgstr "The workspace is already on this semester."
+
+msgid "لا يوجد في الأرشيف {label} لنسخ موادّه. اختر إبقاء المواد الحالية أو البدء دونها."
+msgstr "The archive has no {label} to copy courses from. Choose to keep the current courses or to start without courses."
+
+msgid "أُرشف {label}."
+msgstr "{label} was archived."
+
+msgid "نُسخت {n} مادة من {label}."
+msgstr "{n} courses copied from {label}."
+
+msgid "فُرّغت قائمة المواد."
+msgstr "The course list was emptied."
+
+msgid "استُورد من الجداول الدراسية للسداسي نفسه: {p} أستاذ، {s} مادة، {a} إسناد."
+msgstr "Imported from the timetables of the same semester: {p} teachers, {s} subjects, {a} assignments."
+
+msgid "تم حفظ السنة والسداسي."
+msgstr "Year and semester saved."
+
+msgid "✅ حُفظت نسخة من فضاء العمل في الأرشيف."
+msgstr "✅ A copy of the workspace was saved to the archive."
+
+msgid "✅ بدأ السداسي الجديد."
+msgstr "✅ The new semester has started."
+
+msgid "✅ استُعيدت النسخة المؤرشفة، وحُفظ فضاء العمل السابق في الأرشيف."
+msgstr "✅ The archived copy was restored, and the previous workspace was saved to the archive."
+
+msgid "تم حذف النسخة المؤرشفة نهائياً."
+msgstr "The archived copy was permanently deleted."
+
+msgid "لم يُحدَّد السداسي بعد"
+msgstr "Semester not set yet"
+
+msgid "السنة الجامعية والسداسي، والأرشيف"
+msgstr "Academic year, semester and archive"
+
+msgid "فضاء العمل الحالي:"
+msgstr "Current workspace:"
+
+msgid "تصحيح التسمية"
+msgstr "Correct the label"
+
+msgid "حدّد السنة الجامعية والسداسي اللذين يحتوي فضاء العمل الحالي على بياناتهما. هذه التسمية لا تغيّر أي بيانات."
+msgstr "Set the academic year and semester whose data the current workspace holds. This label does not change any data."
+
+msgid "بدء سداسٍ جديد"
+msgstr "Start a new semester"
+
+msgid "حفظ نسخة في الأرشيف الآن"
+msgstr "Save a copy to the archive now"
+
+msgid "سيُحفظ فضاء العمل الحالي كاملاً في الأرشيف قبل أي تغيير، ويمكن استعادته في أي وقت."
+msgstr "The whole current workspace will be saved to the archive before any change, and can be restored at any time."
+
+msgid "السداسي الجديد:"
+msgstr "New semester:"
+
+msgid "المواد:"
+msgstr "Courses:"
+
+msgid "نسخ مواد السداسي المماثل من السنة الماضية (من الأرشيف)"
+msgstr "Copy the courses of the same semester last year (from the archive)"
+
+msgid "إبقاء المواد الحالية"
+msgstr "Keep the current courses"
+
+msgid "البدء دون مواد"
+msgstr "Start without courses"
+
+msgid "الإبقاء على إسناد المواد للأساتذة"
+msgstr "Keep course assignments to teachers"
+
+msgid "الإبقاء على القيود والشروط"
+msgstr "Keep constraints and conditions"
+
+msgid "يبقى دائماً: الأساتذة وحساباتهم، القاعات، المستويات، هيكل الجدول. ويُمسح دائماً: الجدول الناتج والمنشور ورغبات الأساتذة."
+msgstr "Always kept: teachers and their accounts, rooms, levels, timetable structure. Always cleared: generated and published timetables, teachers' wishes."
+
+msgid "استيراد الأساتذة والمستويات والمواد من الجداول الدراسية للسداسي نفسه"
+msgstr "Import teachers, levels and subjects from the timetables of the same semester"
+
+msgid "يبقى: الأساتذة، القاعات، المستويات وقاعاتها، الإعدادات العامة. ويُمسح: المواد والإسناد، أيام الامتحانات، الجدول الناتج والمنشور."
+msgstr "Kept: teachers, rooms, levels and their rooms, general settings. Cleared: subjects and assignments, exam days, generated and published schedules."
+
+msgid "استيراد البيانات من الحراسة السداسية للسداسي نفسه"
+msgstr "Import data from the semester exam invigilation of the same semester"
+
+msgid "يبقى: الأساتذة، القاعات، المستويات وقاعاتها، القيود. ويُمسح: المواد والإسناد، الأيام والأوقات، الجدول الناتج والمنشور."
+msgstr "Kept: teachers, rooms, levels and their rooms, constraints. Cleared: subjects and assignments, days and times, generated and published schedules."
+
+msgid "تأكيد بدء السداسي الجديد"
+msgstr "Confirm starting the new semester"
+
+msgid "الأرشيف"
+msgstr "Archive"
+
+msgid "لم تُحدَّد السنة والسداسي بعد"
+msgstr "Year and semester not set yet"
+
+msgid "لا توجد نسخ مؤرشفة بعد."
+msgstr "No archived copies yet."
+
+msgid "السداسي"
+msgstr "Semester"
+
+msgid "سبب الحفظ"
+msgstr "Reason"
+
+msgid "التاريخ"
+msgstr "Date"
+
+msgid "الحجم"
+msgstr "Size"
+
+msgid "تنزيل"
+msgstr "Download"
+
+msgid "نهاية السداسي"
+msgstr "End of semester"
+
+msgid "حفظ يدوي"
+msgstr "Manual save"
+
+msgid "قبل استعادة نسخة"
+msgstr "Before a restore"
+
+msgid "ستحل هذه النسخة محل فضاء العمل الحالي، بعد حفظه في الأرشيف. هل تتابع؟"
+msgstr "This copy will replace the current workspace, after the workspace is saved to the archive. Continue?"
+
+msgid "سيُحذف هذا الأرشيف نهائياً ولا يمكن استرجاعه. هل أنت متأكد؟"
+msgstr "This archive will be permanently deleted and cannot be recovered. Are you sure?"
+
+msgid "سيُؤرشف فضاء العمل الحالي ثم يُهيَّأ للسداسي الجديد. هل تتابع؟"
+msgstr "The current workspace will be archived, then prepared for the new semester. Continue?"
+
+msgid "سيُعاد تحميل الصفحة لعرض البيانات الجديدة..."
+msgstr "The page will reload to show the new data..."
+
+msgid "اختر «إبقاء المواد الحالية» أو «البدء دون مواد» ثم أكّد من جديد."
+msgstr "Choose «Keep the current courses» or «Start without courses», then confirm again."

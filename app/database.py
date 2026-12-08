@@ -183,3 +183,30 @@ class ResitExamData(db.Model):
     tenant_id = db.Column(db.Integer, db.ForeignKey('tenants.id'), nullable=False, unique=True)
     # هذا العمود السحري سيحفظ كل (الأساتذة، القاعات، المستويات، القيود) في حزمة واحدة!
     db_dict = db.Column(db.JSON, nullable=False)
+
+# ==========================================
+# السنة الجامعية والسداسي، والأرشيف
+# ==========================================
+class ProgramTerm(db.Model):
+    """السنة والسداسي الحاليان لفضاء عمل كل برنامج (teaching / exams / resit)."""
+    __tablename__ = 'program_terms'
+    id = db.Column(db.Integer, primary_key=True)
+    tenant_id = db.Column(db.Integer, db.ForeignKey('tenants.id'), nullable=False)
+    program = db.Column(db.String(20), nullable=False)
+    year = db.Column(db.String(20), nullable=False)     # مثال: 2026-2027
+    term = db.Column(db.String(10), nullable=False)     # S1 أو S2
+    __table_args__ = (db.UniqueConstraint('tenant_id', 'program', name='uq_program_term'),)
+
+
+class TermArchive(db.Model):
+    """صورة كاملة من فضاء عمل برنامج في سداسٍ معيّن (بيانات + جداول ناتجة ومنشورة)."""
+    __tablename__ = 'term_archives'
+    id = db.Column(db.Integer, primary_key=True)
+    tenant_id = db.Column(db.Integer, db.ForeignKey('tenants.id'), nullable=False)
+    program = db.Column(db.String(20), nullable=False)
+    year = db.Column(db.String(20), nullable=False)
+    term = db.Column(db.String(10), nullable=False)
+    kind = db.Column(db.String(20), nullable=False, default='manual')  # term_end / manual / before_restore
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    size = db.Column(db.Integer, default=0)
+    data = db.Column(db.Text, nullable=False)           # JSON

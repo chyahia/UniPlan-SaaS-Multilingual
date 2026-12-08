@@ -599,84 +599,28 @@ def manage_constraints():
 # ==========================================
 @resit_exams_bp.route('/import_from_exams', methods=['POST'])
 def import_from_exams():
-    try:
-        # 1. استيراد النماذج (Models) الخاصة بالامتحانات السداسية من قاعدة البيانات
-        from app.database import ExamTeacher, ExamRoom, ExamLevel, ExamSubject
-        
-        tenant_id = session.get('tenant_id')
-        if not tenant_id:
-            flash(_("غير مصرح لك بإجراء هذه العملية."), "danger")
-            return redirect(url_for('resit_exams.manage_data'))
-        
-        # 2. جلب البيانات الفعلية من جداول الامتحانات السداسية للقسم الحالي
-        exams_teachers = ExamTeacher.query.filter_by(tenant_id=tenant_id).all()
-        exams_rooms = ExamRoom.query.filter_by(tenant_id=tenant_id).all()
-        exams_levels = ExamLevel.query.filter_by(tenant_id=tenant_id).all()
-        exams_subjects = ExamSubject.query.filter_by(tenant_id=tenant_id).all()
-        
-        # التحقق مما إذا كانت هناك بيانات فعلياً
-        if not exams_teachers and not exams_subjects:
-            flash(_("⚠️ البيانات في نظام الامتحانات السداسية تبدو فارغة. تأكد من إدخالها هناك أولاً."), "warning")
-            return redirect(url_for('resit_exams.manage_data'))
-            
-        # 3. جلب صندوق الاستدراكي الحالي
-        resit_db = load_full_db()
-        
-        # 4. تحويل البيانات العلائقية إلى صيغة القاموس (JSON) الخاصة بالاستدراكي
-        
-        # أ. الأساتذة
-        resit_db['teachers'] = [t.name for t in exams_teachers]
-        
-        # ب. القاعات
-        resit_db['rooms'] = {r.name: r.type for r in exams_rooms}
-        
-        # ج. المستويات الأساسية
-        levels_set = set([l.name for l in exams_levels])
-        
-        # د. المواد (هنا التعديل الذكي لدمج المستويات)
-        resit_db['subjects'] = []
-        for s in exams_subjects:
-            # قراءة المستويات المتعددة بالهيكل الجديد ودمجها
-            levels_list = sorted([l.name for l in s.levels]) if hasattr(s, 'levels') and s.levels else []
-            combined_level = " + ".join(levels_list) if levels_list else _("بدون مستوى")
-            
-            # تسجيل المستوى المدمج كـ "مستوى جديد" في النظام
-            if combined_level != _("بدون مستوى"):
-                levels_set.add(combined_level)
-                
-            resit_db['subjects'].append({
-                "name": s.name, 
-                "level": combined_level
-            })
-            
-        resit_db['levels'] = sorted(list(levels_set))
-        
-        # هـ. الإسناد (استخراج مواد كل أستاذ بنفس الهيكل المدمج)
-        teacher_subjects_dict = {}
-        for t in exams_teachers:
-            assigned_subs = []
-            for s in t.subjects:
-                levels_list = sorted([l.name for l in s.levels]) if hasattr(s, 'levels') and s.levels else []
-                combined_level = " + ".join(levels_list) if levels_list else _("بدون مستوى")
-                assigned_subs.append(f"{s.name} ({combined_level})")
-            
-            if assigned_subs:
-                teacher_subjects_dict[t.name] = assigned_subs
-                
-        resit_db['teacher_subjects'] = teacher_subjects_dict
-        
-        # 5. حفظ التغييرات في قاعدة بيانات الاستدراكي
-        save_full_db(resit_db)
-        
-        flash(_("✅ تم سحب البيانات بنجاح! استُورِد: ({t_count}) أستاذ، ({r_count}) قاعة، و({s_count}) مادة.").format(t_count=len(resit_db['teachers']), r_count=len(resit_db['rooms']), s_count=len(resit_db['subjects'])), "success")
-        
-    except Exception as e:
-        import traceback
-        traceback.print_exc() # لطباعة الخطأ بدقة في الطرفية إذا حدث
-        flash(_("❌ خطأ في الاستيراد: {error}").format(error=str(e)), "danger")
-        
-    return redirect(url_for('resit_exams.manage_data'))
+    """استيراد البيانات من الحراسة السداسية للسداسي نفسه (من فضاء عملها أو من أرشيفها)."""
+    tenant_id = session.get('tenant_id')
+    if not tenant_id:
+        flash(_("غير مصرح لك بإجراء هذه العملية."), "danger")
+        return redirect(url_for('resit_exams.manage_data'))
 
+    from app.database import db
+    from app.terms import import_resit_from_exams, TermError
+    try:
+        message = import_resit_from_exams(tenant_id)
+        db.session.commit()
+        flash(message, "success")
+    except TermError as e:
+        db.session.rollback()
+        flash(str(e), "warning")
+    except Exception as e:
+        db.session.rollback()
+        import traceback
+        traceback.print_exc()  # لطباعة الخطأ بدقة في الطرفية إذا حدث
+        flash(_("❌ خطأ في الاستيراد: {error}").format(error=str(e)), "danger")
+
+    return redirect(url_for('resit_exams.manage_data'))
 
 # ==========================================
 # 🌟 مسارات الاستيراد والتصدير المتوافقة مع السحابة (SaaS)

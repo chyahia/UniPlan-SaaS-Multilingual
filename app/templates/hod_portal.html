@@ -119,6 +119,9 @@
             color: var(--text-main);
         }
 
+        .term-badge { display: inline-block; margin: 0 auto 10px auto; padding: 4px 12px; border-radius: 14px;
+                      background: #eaf2f8; color: #1b4f72; font-size: 13px; font-weight: bold; }
+        .term-badge.term-unset { background: #fdf2e9; color: #a04000; }
         .card-desc {
             font-size: 14px;
             color: var(--text-muted);
@@ -221,6 +224,7 @@
             <a href="/teaching" class="system-card teaching">
                 <div class="card-icon">🗓️</div>
                 <div class="card-title">{{ _('نظام الجداول الدراسية') }}</div>
+                {% set term_lbl = current_term_label('teaching') %}<div class="term-badge{{ '' if term_lbl else ' term-unset' }}">📅 {{ term_lbl or _('لم يُحدَّد السداسي بعد') }}</div>
                 <div class="card-desc">{{ _('إدارة أساتذة ومواد التدريس، توزيع القاعات، وتوليد جداول الحصص الأسبوعية باستخدام الخوارزميات الذكية.') }}</div>
                 <div class="card-btn">{{ _('الدخول للنظام') }}</div>
             </a>
@@ -237,6 +241,7 @@
             <a href="/exams" class="system-card exams">
                 <div class="card-icon">🎓</div>
                 <div class="card-title">{{ _('حراسة الامتحانات (السداسية)') }}</div>
+                {% set term_lbl = current_term_label('exams') %}<div class="term-badge{{ '' if term_lbl else ' term-unset' }}">📅 {{ term_lbl or _('لم يُحدَّد السداسي بعد') }}</div>
                 <div class="card-desc">{{ _('سحب الأساتذة من التدريس، توزيع الحراسات، تحقيق التوازن العادل، وتوليد جداول الامتحانات النهائية.') }}</div>
                 <div class="card-btn">{{ _('الدخول للنظام') }}</div>
             </a>
@@ -253,6 +258,7 @@
             <a href="/resit_exams/" class="system-card resit">
                 <div class="card-icon">♻️</div>
                 <div class="card-title">{{ _('الامتحانات الاستدراكية') }}</div>
+                {% set term_lbl = current_term_label('resit') %}<div class="term-badge{{ '' if term_lbl else ' term-unset' }}">📅 {{ term_lbl or _('لم يُحدَّد السداسي بعد') }}</div>
                 <div class="card-desc">{{ _('إدارة حراسات الاستدراكي مع استيراد سريع للبيانات المشتركة، وتوزيع مخصص يتناسب مع معايير الأولوية للأساتذة.') }}</div>
                 <div class="card-btn">{{ _('الدخول للنظام') }}</div>
             </a>
