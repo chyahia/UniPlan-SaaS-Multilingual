@@ -5,7 +5,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (res.ok) {
              const settings = await res.json();
              // تعبئة حقول الخوارزميات إذا كانت موجودة في قاعدة البيانات
-             if (settings.algorithm) document.getElementById('algorithm-select').value = settings.algorithm;
+             if (Array.isArray(settings.selectedAlgorithms)) {
+                 ['unified', 'lns', 'vns'].forEach(a => {
+                     const chk = document.getElementById(`chk-${a}`);
+                     if (!chk) return;
+                     chk.checked = settings.selectedAlgorithms.includes(a);
+                     if (typeof toggleAlgoSettings === 'function') toggleAlgoSettings(a);
+                 });
+             }
              if (settings.unifiedIter) document.getElementById('unified-iter').value = settings.unifiedIter;
              if (settings.unifiedDestroy) document.getElementById('unified-destroy').value = settings.unifiedDestroy;
              if (settings.lnsIter) document.getElementById('lns-iter').value = settings.lnsIter;
@@ -106,11 +113,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (saveSettingsBtn) {
         saveSettingsBtn.addEventListener('click', async () => {
             saveSettingsBtn.textContent = _t('⏳ جاري الحفظ الشامل...');
+            saveSettingsBtn.disabled = true;
             
             try {
+                const results = [];
                 // الخطوة 1: حفظ المرحلة 5 بانتظار (await) لضمان دمجها في قاعدة البيانات أولاً
+                // (لا تحفظ شيئاً إن لم يُفتح تبويب القيود، حتى لا تُمسح القيود المحفوظة)
                 if (typeof saveAllConditions === 'function') {
-                    await saveAllConditions(false); 
+                    results.push(await saveAllConditions(false));
                 }
 
                 // الخطوة 2: جلب قاعدة البيانات (والتي تحتوي الآن على إعدادات المرحلة 5 بأمان)
@@ -118,7 +128,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 let currentSettings = await res.json();
 
                 // الخطوة 3: دمج إعدادات الخوارزميات (المرحلة 6) معها
-                currentSettings.algorithm = document.getElementById('algorithm-select')?.value;
+                currentSettings.selectedAlgorithms = ['unified', 'lns', 'vns']
+                    .filter(a => document.getElementById(`chk-${a}`)?.checked);
                 currentSettings.unifiedIter = document.getElementById('unified-iter')?.value;
                 currentSettings.unifiedDestroy = document.getElementById('unified-destroy')?.value;
                 currentSettings.lnsIter = document.getElementById('lns-iter')?.value;
@@ -128,26 +139,30 @@ document.addEventListener('DOMContentLoaded', async () => {
                 
 
                 // الخطوة 4: حفظ البيانات النهائية المكتملة السحابية
-                await fetch('/exams/api/settings', {
+                const settingsRes = await fetch('/exams/api/settings', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(currentSettings)
                 });
+                results.push(settingsRes.ok);
 
-                // الخطوة 5: حفظ المرحلة 3 و 4 
-                if (typeof saveBulkLevelHalls === 'function') saveBulkLevelHalls();
-                if (typeof saveExamSchedule === 'function') saveExamSchedule();
+                // الخطوة 5: حفظ المرحلة 3 و 4 (بانتظار النتيجة)
+                if (typeof saveBulkLevelHalls === 'function') results.push(await saveBulkLevelHalls(true));
+                if (typeof saveExamSchedule === 'function') results.push(await saveExamSchedule(true));
 
-                // إشعار نجاح مجمع
-                setTimeout(() => {
+                // إشعار واحد يعكس النتيجة الفعلية
+                if (results.every(Boolean)) {
                     showNotification(_t('تم حفظ جميع البيانات والإعدادات في كافة المراحل بنجاح! 💾'), 'success');
-                }, 500);
+                } else {
+                    showNotification(_t('تعذّر حفظ بعض الإعدادات. تحقق من الاتصال ثم أعد المحاولة.'), 'error');
+                }
                 
             } catch (e) {
                 console.error(e);
                 showNotification(_t('حدث خطأ أثناء الحفظ الشامل.'), 'error');
             } finally {
                 saveSettingsBtn.textContent = _t('💾 حفظ الإعدادات');
+                saveSettingsBtn.disabled = false;
             }
         });
     }
@@ -172,21 +187,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (event.target === modal) {
             closeCustomModal();
         }
-    });
-
-    document.getElementById('about-button')?.addEventListener('click', () => {
-        const aboutContent = `
-            <div style="text-align: center; padding: 10px;">
-                <h2 style="color: #3f51b5; margin-bottom: 5px; margin-top: 0;">${_t('🎓 نظام حراسة الامتحانات')}</h2>
-                <p style="color: #666; margin-top: 0; font-size: 14px;">(Smart Exam Invigilation Scheduler - SaaS Edition)</p>
-                <span style="display: inline-block; background: #e8f5e9; color: #2e7d32; padding: 5px 15px; border-radius: 20px; font-weight: bold; margin: 10px 0;">${_t('الإصدار السحابي 2.0')}</span>
-                <hr style="border: 0; border-top: 1px solid #eee; margin: 20px 0;">
-                <p style="font-size: 16px; margin-bottom: 5px;">${_t('تم تصميم وتطوير هذا النظام السحابي المدمج بواسطة:')}</p>
-                <h3 style="color: #d32f2f; margin: 0;">${_t('الدكتور شعيب يحيى')}</h3>
-                <p style="color: #888; font-size: 13px; margin-top: 25px; margin-bottom: 0;">${_t('جميع الحقوق محفوظة © 2026')}</p>
-            </div>
-        `;
-        openCustomModal(_t('ℹ️ عن البرنامج'), aboutContent);
     });
 
     document.getElementById('help-button')?.addEventListener('click', () => {

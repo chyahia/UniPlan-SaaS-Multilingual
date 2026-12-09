@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ session.get('lang', 'ar') }}" dir="{{ 'rtl' if session.get('lang', 'ar') == 'ar' else 'ltr' }}"></html>
+<html lang="{{ session.get('lang', 'ar') }}" dir="{{ 'rtl' if session.get('lang', 'ar') == 'ar' else 'ltr' }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -157,10 +157,10 @@
         <div style="background-color: #fff; margin: 10% auto; padding: 30px; width: 350px; border-radius: 12px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.3); position: relative; color: #333;">
             <span id="closeAboutBtn" style="position: absolute; top: 10px; left: 15px; font-size: 28px; font-weight: bold; color: #aaa; cursor: pointer;" onmouseover="this.style.color='#e74c3c'" onmouseout="this.style.color='#aaa'">&times;</span>
             <h3 style="color: #2c3e50; margin-top: 0; margin-bottom: 10px; font-size: 22px;">{{ _('نظام الامتحانات الاستدراكية') }}</h3>
-            <p style="font-size: 15px; color: #7f8c8d; margin: 0;">{{ _('الإصدار 4.0 (النسخة السحابية)') }}</p>
+            <p style="font-size: 15px; color: #7f8c8d; margin: 0;">{{ _('الإصدار 4.0') }}</p>
             <hr style="border-top: 1px solid #ecf0f1; margin: 20px 0;">
             <p style="font-size: 16px; margin-bottom: 5px;">{{ _('تم تصميم وتطوير هذا النظام بواسطة:') }}</p>
-            <p style="font-size: 24px; font-weight: bold; color: #2980b9; margin: 0;">{{ _('الدكتور شعيب يحيى') }}</p>
+            <p style="font-size: 24px; font-weight: bold; color: #2980b9; margin: 0;">{{ _('أ. د. يحيى شعيب') }}</p>
             <p style="font-size: 13px; color: #95a5a6; margin-top: 25px; margin-bottom: 0;">{{ _('جميع الحقوق محفوظة &copy; 2026') }}</p>
         </div>
     </div>
@@ -216,37 +216,49 @@
     <script src="{{ url_for('static', filename='vendor/bootstrap-5.3.2/bootstrap.bundle.min.js') }}"></script>
 
     <script>
-        // دالة زر الحفظ في الشريط العلوي
-        function confirmSave(btn) {
-            let originalText = btn.innerHTML;
-            btn.innerHTML = "{{ _('✅ تم الحفظ!') }}";
-            btn.style.setProperty('background-color', '#34495e', 'important'); // لون داكن عند النقر
-            
-            // إعادة الزر لشكله الطبيعي بعد ثانية ونصف
-            setTimeout(() => {
-                btn.innerHTML = originalText;
-                btn.style.removeProperty('background-color');
-            }, 1500);
+        // زر الحفظ في الشريط العلوي.
+        // بيانات الاستدراكي تُحفظ فور كل إضافة أو تعديل؛ ما يبقى دون حفظ هو إعدادات التوزيع
+        // في صفحة التوزيع (المدة، نسبة التدمير، الاستراتيجية)، فيحفظها الزر إن كانت في الصفحة.
+        async function confirmSave(btn) {
+            const originalText = btn.innerHTML;
+            const showResult = (text, ok) => {
+                btn.innerHTML = text;
+                btn.style.setProperty('background-color', ok ? '#34495e' : '#c0392b', 'important');
+                setTimeout(() => {
+                    btn.innerHTML = originalText;
+                    btn.style.removeProperty('background-color');
+                    btn.disabled = false;
+                }, 2000);
+            };
+            btn.disabled = true;
+            const duration = document.getElementById('lns_duration');
+            if (!duration) {
+                showResult({{ _('✅ تم الحفظ!')|tojson }}, true);
+                alert({{ _('بيانات الامتحانات الاستدراكية تُحفظ تلقائياً عند كل إضافة أو تعديل، فلا شيء ينتظر الحفظ في هذه الصفحة.')|tojson }});
+                return;
+            }
+            try {
+                const res = await fetch({{ url_for('resit_exams.save_solver_settings')|tojson }}, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        strategy: document.getElementById('strat_student')?.checked ? 'student' : 'teacher',
+                        duration: duration.value,
+                        destruction_rate: document.getElementById('lns_destruction')?.value
+                    })
+                });
+                const data = await res.json();
+                if (data.success) showResult({{ _('✅ تم حفظ الإعدادات بنجاح!')|tojson }}, true);
+                else { showResult({{ _('❌ فشل الحفظ')|tojson }}, false); if (data.message) alert(data.message); }
+            } catch (e) {
+                showResult({{ _('❌ فشل الحفظ')|tojson }}, false);
+            }
         }
 
         function toggleDropdown() {
             document.getElementById("myDropdown").classList.toggle("show-dropdown");
         }
 
-        // دالة الزر الذكي لإعطاء تأكيد بصري بحفظ الإعدادات
-        function confirmSave(btn) {
-            let originalText = btn.innerHTML;
-            btn.innerHTML = "{{ _('✅ تم حفظ الإعدادات بنجاح!') }}";
-            btn.classList.remove('btn-success');
-            btn.classList.add('btn-dark');
-            
-            // إعادة الزر لشكله الطبيعي بعد ثانيتين
-            setTimeout(() => {
-                btn.innerHTML = originalText;
-                btn.classList.remove('btn-dark');
-                btn.classList.add('btn-success');
-            }, 2000);
-        }
         
         document.addEventListener('DOMContentLoaded', function() {
             // تفعيل نافذة (عن البرنامج)

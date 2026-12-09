@@ -736,6 +736,22 @@ def start_solver():
     return jsonify({"status": "started", "duration_used": duration})
 
 
+@resit_exams_bp.route('/save_solver_settings', methods=['POST'])
+def save_solver_settings():
+    """حفظ إعدادات التوزيع (المدة، نسبة التدمير، الاستراتيجية) دون تشغيل الخوارزمية."""
+    data = request.get_json(silent=True) or {}
+    strategy = data.get('strategy') if data.get('strategy') in ('teacher', 'student') else 'teacher'
+    try:
+        duration = min(max(int(float(data.get('duration', 10))), 1), 300)
+        destruction_rate = min(max(int(float(data.get('destruction_rate', 20))), 1), 99)
+    except (ValueError, TypeError):
+        return jsonify({'success': False, 'message': _('قيم غير صالحة.')}), 400
+    constraints = load_full_db().get('constraints', {})
+    constraints.update({'strategy': strategy, 'duration': duration, 'destruction_rate': destruction_rate})
+    update_complex_state('constraints', constraints)
+    return jsonify({'success': True})
+
+
 @resit_exams_bp.route('/stop_solver', methods=['POST'])
 def stop_solver():
     tenant_id = session.get('tenant_id')

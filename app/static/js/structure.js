@@ -2,6 +2,7 @@ let scheduleStructure = []; // سيحفظ كل الهيكل هنا
 let cachedLevelsForStruct = [];
 let cachedHallsForStruct = [];
 let activeDayId = null;
+let structureLoaded = false; // يصبح true بعد جلب الهيكل من الخادم، فلا يُحفظ هيكل فارغ لم يُحمَّل
 
 // توليد مُعرّف عشوائي فريد
 const genId = () => 'id_' + Math.random().toString(36).substr(2, 9);
@@ -12,6 +13,7 @@ function initStructureData() {
     fetch('/api/halls').then(res => res.json()).then(data => cachedHallsForStruct = data);
     fetch('/api/structure').then(res => res.json()).then(data => {
         scheduleStructure = data || [];
+        structureLoaded = true;
         if(scheduleStructure.length > 0) activeDayId = scheduleStructure[0].id;
         renderStructure();
     });
@@ -240,12 +242,18 @@ function renderStructure() {
 }
 
 // حفظ الهيكل النهائي في الخادم
-function saveStructure() {
-    fetch('/api/structure', {
+// silent: للحفظ الشامل من الزر العلوي (دون رسائل). تعيد true عند النجاح.
+function saveStructure(silent = false) {
+    if (!structureLoaded) return Promise.resolve(true); // لم يُفتح التبويب، فلا تعديل يُحفظ
+    return fetch('/api/structure', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(scheduleStructure)
     }).then(res => res.json()).then(data => {
-        if(data.success) alert(_t('تم حفظ الهيكل الزمني بنجاح!'));
+        if (!silent) alert(data.success ? _t('تم حفظ الهيكل الزمني بنجاح!') : _t('حدث خطأ أثناء الاتصال بالخادم.'));
+        return !!data.success;
+    }).catch(() => {
+        if (!silent) alert(_t('حدث خطأ أثناء الاتصال بالخادم.'));
+        return false;
     });
 }

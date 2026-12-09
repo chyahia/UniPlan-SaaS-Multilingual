@@ -117,10 +117,10 @@
         <div style="background-color: #fff; margin: 10% auto; padding: 30px; width: 350px; border-radius: 12px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.3); position: relative; color: #333;">
             <span id="closeAboutBtn" style="position: absolute; top: 10px; inset-inline-start: 15px; font-size: 28px; font-weight: bold; color: #aaa; cursor: pointer;" onmouseover="this.style.color='#e74c3c'" onmouseout="this.style.color='#aaa'">&times;</span>
             <h3 style="color: #2c3e50; margin-top: 0; margin-bottom: 10px; font-size: 22px;">{{ _('نظام الجداول الدراسية') }}</h3>
-            <p style="font-size: 15px; color: #7f8c8d; margin: 0;">{{ _('الإصدار 4.0 (النسخة السحابية)') }}</p>
+            <p style="font-size: 15px; color: #7f8c8d; margin: 0;">{{ _('الإصدار 4.0') }}</p>
             <hr style="border-top: 1px solid #ecf0f1; margin: 20px 0;">
             <p style="font-size: 16px; margin-bottom: 5px;">{{ _('تم تصميم وتطوير هذا النظام بواسطة:') }}</p>
-            <p style="font-size: 24px; font-weight: bold; color: #2980b9; margin: 0;">{{ _('الدكتور شعيب يحيى') }}</p>
+            <p style="font-size: 24px; font-weight: bold; color: #2980b9; margin: 0;">{{ _('أ. د. يحيى شعيب') }}</p>
             <p style="font-size: 13px; color: #95a5a6; margin-top: 25px; margin-bottom: 0;">{{ _('جميع الحقوق محفوظة &copy; 2026') }}</p>
         </div>
     </div>
@@ -255,6 +255,13 @@
         };
 
         window.i18n_dict = {
+            // أزرار الشريط العلوي
+            "القيود لم تُحمَّل بعد، انتظر لحظة ثم أعد المحاولة.": "{{ _('القيود لم تُحمَّل بعد، انتظر لحظة ثم أعد المحاولة.') }}",
+            "تعذّر حفظ بعض الإعدادات. تحقق من الاتصال ثم أعد المحاولة.": "{{ _('تعذّر حفظ بعض الإعدادات. تحقق من الاتصال ثم أعد المحاولة.') }}",
+            "توجد إعدادات محفوظة بهذا الاسم. هل تريد استبدالها؟": "{{ _('توجد إعدادات محفوظة بهذا الاسم. هل تريد استبدالها؟') }}",
+            "تم حفظ الإعدادات باسم:": "{{ _('تم حفظ الإعدادات باسم:') }}",
+            "ستحل هذه الإعدادات محل هيكل الجدول والقيود وإعدادات الخوارزميات الحالية. هل تتابع؟": "{{ _('ستحل هذه الإعدادات محل هيكل الجدول والقيود وإعدادات الخوارزميات الحالية. هل تتابع؟') }}",
+            "⏳ جاري الحفظ...": "{{ _('⏳ جاري الحفظ...') }}",
             // نصوص ملف assignments.js
             "بدون مستوى": "{{ _('بدون مستوى') }}",
             "هل أنت متأكد من إلغاء إسناد جميع المواد لهذا الأستاذ؟": "{{ _('هل أنت متأكد من إلغاء إسناد جميع المواد لهذا الأستاذ؟') }}",

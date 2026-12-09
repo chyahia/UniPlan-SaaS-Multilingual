@@ -263,7 +263,9 @@ function duplicateDay(sourceDayDiv) {
 // ==========================================
 // 💾 حفظ واسترجاع البيانات
 // ==========================================
-function saveExamSchedule() {
+// silent: للحفظ الشامل من الزر العلوي. تعيد true عند النجاح أو حين لا يوجد ما يُحفظ.
+function saveExamSchedule(silent = false) {
+    if (silent && document.querySelectorAll('.exam-day').length === 0) return Promise.resolve(true);
     const examSchedule = {};
     let hasErrors = false;
 
@@ -294,20 +296,23 @@ function saveExamSchedule() {
     });
 
     if (hasErrors) {
-        return showNotification(_t('يوجد أيام بدون تاريخ! يرجى تحديد التاريخ لكل يوم.'), 'error');
+        showNotification(_t('يوجد أيام بدون تاريخ! يرجى تحديد التاريخ لكل يوم.'), 'error');
+        return Promise.resolve(false);
     }
 
     if (Object.keys(examSchedule).length === 0) {
-        return showNotification(_t('لا يوجد بيانات لحفظها. أضف يوماً وفترة واحدة ومستوى واحداً على الأقل.'), 'error');
+        showNotification(_t('لا يوجد بيانات لحفظها. أضف يوماً وفترة واحدة ومستوى واحداً على الأقل.'), 'error');
+        return Promise.resolve(false);
     }
 
-    fetch('/exams/api/exam-schedule', {
+    return fetch('/exams/api/exam-schedule', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(examSchedule)
     }).then(res => res.json()).then(data => {
-        if (data.success) showNotification(data.message, 'success');
-    });
+        if (data.success && !silent) showNotification(data.message, 'success');
+        return !!data.success;
+    }).catch(() => false);
 }
 
 function renderSavedSchedule(schedule) {

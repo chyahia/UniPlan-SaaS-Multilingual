@@ -8361,3 +8361,33 @@ msgstr "The file is too large: the upload limit is {n} MB."
 #: app/templates/index.html
 msgid "حمّل الجداول لتعديلها ببرنامج الإكسل؛ يكون التصدير بلغة الواجهة الحالية."
 msgstr "Download the timetables to edit them in Excel; the export uses the current interface language."
+
+msgid "القيود لم تُحمَّل بعد، انتظر لحظة ثم أعد المحاولة."
+msgstr "The constraints are not loaded yet; wait a moment and try again."
+
+msgid "تعذّر حفظ بعض الإعدادات. تحقق من الاتصال ثم أعد المحاولة."
+msgstr "Some settings could not be saved. Check the connection and try again."
+
+msgid "توجد إعدادات محفوظة بهذا الاسم. هل تريد استبدالها؟"
+msgstr "Settings with this name already exist. Do you want to replace them?"
+
+msgid "تم حفظ الإعدادات باسم:"
+msgstr "Settings saved as:"
+
+msgid "ستحل هذه الإعدادات محل هيكل الجدول والقيود وإعدادات الخوارزميات الحالية. هل تتابع؟"
+msgstr "These settings will replace the current timetable structure, constraints and algorithm settings. Continue?"
+
+msgid "قيم غير صالحة."
+msgstr "Invalid values."
+
+msgid "بيانات الامتحانات الاستدراكية تُحفظ تلقائياً عند كل إضافة أو تعديل، فلا شيء ينتظر الحفظ في هذه الصفحة."
+msgstr "Resit exam data is saved automatically on every addition or change, so nothing on this page is waiting to be saved."
+
+msgid "❌ فشل الحفظ"
+msgstr "❌ Save failed"
+
+msgid "الإصدار 4.0"
+msgstr "Version 4.0"
+
+msgid "أ. د. يحيى شعيب"
+msgstr "Prof. Yahia Chaib"

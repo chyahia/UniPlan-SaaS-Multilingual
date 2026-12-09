@@ -7766,3 +7766,33 @@ msgstr "⏳ Traitement en cours..."
 #: app/templates/index.html
 msgid "حمّل الجداول لتعديلها ببرنامج الإكسل؛ يكون التصدير بلغة الواجهة الحالية."
 msgstr "Téléchargez les emplois du temps pour les modifier dans Excel ; l'exportation se fait dans la langue actuelle de l'interface."
+
+msgid "القيود لم تُحمَّل بعد، انتظر لحظة ثم أعد المحاولة."
+msgstr "Les contraintes ne sont pas encore chargées ; patientez un instant puis réessayez."
+
+msgid "تعذّر حفظ بعض الإعدادات. تحقق من الاتصال ثم أعد المحاولة."
+msgstr "Certains paramètres n'ont pas pu être enregistrés. Vérifiez la connexion puis réessayez."
+
+msgid "توجد إعدادات محفوظة بهذا الاسم. هل تريد استبدالها؟"
+msgstr "Des paramètres portant ce nom existent déjà. Voulez-vous les remplacer ?"
+
+msgid "تم حفظ الإعدادات باسم:"
+msgstr "Paramètres enregistrés sous le nom :"
+
+msgid "ستحل هذه الإعدادات محل هيكل الجدول والقيود وإعدادات الخوارزميات الحالية. هل تتابع؟"
+msgstr "Ces paramètres remplaceront la structure de l'emploi du temps, les contraintes et les paramètres des algorithmes actuels. Continuer ?"
+
+msgid "قيم غير صالحة."
+msgstr "Valeurs invalides."
+
+msgid "بيانات الامتحانات الاستدراكية تُحفظ تلقائياً عند كل إضافة أو تعديل، فلا شيء ينتظر الحفظ في هذه الصفحة."
+msgstr "Les données des examens de rattrapage sont enregistrées automatiquement à chaque ajout ou modification : rien n'attend d'être enregistré sur cette page."
+
+msgid "❌ فشل الحفظ"
+msgstr "❌ Échec de l'enregistrement"
+
+msgid "الإصدار 4.0"
+msgstr "Version 4.0"
+
+msgid "أ. د. يحيى شعيب"
+msgstr "Pr Yahia Chaib"

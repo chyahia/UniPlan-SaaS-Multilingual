@@ -3,17 +3,34 @@
 // 1. زر حفظ الإعدادات
 const btnSaveSettings = document.getElementById('btn-save-settings');
 if (btnSaveSettings) {
-    btnSaveSettings.addEventListener('click', () => {
-        if(typeof saveStructure === 'function' && scheduleStructure && scheduleStructure.length > 0) saveStructure();
-        if(typeof saveAllConditions === 'function') saveAllConditions();
-        saveAlgorithmSettings();
-        // ✨ تغليف نص النجاح
-        alert(_t("تم حفظ إعدادات المراحل (الهيكل، القيود، الخوارزميات) كإعدادات افتراضية."));
+    btnSaveSettings.addEventListener('click', async () => {
+        const originalText = btnSaveSettings.innerHTML;
+        btnSaveSettings.disabled = true;
+        btnSaveSettings.innerHTML = _t('⏳ جاري الحفظ...');
+        try {
+            // كل مرحلة تُحفظ فقط إن كانت محمَّلة في الصفحة، وننتظر نتيجتها قبل إعلان النجاح
+            const results = await Promise.all([
+                typeof saveStructure === 'function' ? saveStructure(true) : true,
+                typeof saveAllConditions === 'function' ? saveAllConditions(true) : true,
+                saveAlgorithmSettings()
+            ]);
+            if (results.every(Boolean)) {
+                alert(_t("تم حفظ إعدادات المراحل (الهيكل، القيود، الخوارزميات) كإعدادات افتراضية."));
+            } else {
+                alert(_t("تعذّر حفظ بعض الإعدادات. تحقق من الاتصال ثم أعد المحاولة."));
+            }
+        } finally {
+            btnSaveSettings.disabled = false;
+            btnSaveSettings.innerHTML = originalText;
+        }
     });
 }
 
-// دالة حفظ إعدادات المرحلة 6
+let algoSettingsLoaded = false; // لا تُحفظ القيم الافتراضية للحقول فوق إعدادات محفوظة لم تُحمَّل بعد
+
+// دالة حفظ إعدادات المرحلة 6 (تعيد true عند النجاح)
 function saveAlgorithmSettings() {
+    if (!algoSettingsLoaded) return Promise.resolve(true);
     const selectedAlgorithms = Array.from(document.querySelectorAll('.algo-chk:checked')).map(cb => cb.value);
 
     const algoSettings = {
@@ -27,11 +44,11 @@ function saveAlgorithmSettings() {
         strict_hierarchy: document.getElementById('strict-hierarchy-chk')?.checked || false
     };
 
-    fetch('/api/algorithm-settings', {
+    return fetch('/api/algorithm-settings', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify(algoSettings)
-    });
+    }).then(res => res.ok).catch(() => false);
 }
 
 // استرجاع إعدادات الخوارزميات عند تحميل الصفحة
@@ -57,6 +74,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 document.getElementById('strict-hierarchy-chk').checked = data.strict_hierarchy;
             }
         }
+        algoSettingsLoaded = true;
     });
 });
 
@@ -67,10 +85,26 @@ const btnSaveAs = document.getElementById('btn-save-as');
 if (btnSaveAs) {
     btnSaveAs.addEventListener('click', async () => {
         // ✨ تغليف نص المطالبة
-        const profileName = prompt(_t("أدخل اسماً لهذه الإعدادات (مثال: إعدادات الفصل الأول):"));
+        const typedName = prompt(_t("أدخل اسماً لهذه الإعدادات (مثال: إعدادات الفصل الأول):"));
+        const profileName = (typedName || '').trim();
         if (!profileName) return;
 
         try {
+            const existing = await (await fetch('/api/profiles')).json();
+            if (existing && Object.prototype.hasOwnProperty.call(existing, profileName) &&
+                !confirm(_t("توجد إعدادات محفوظة بهذا الاسم. هل تريد استبدالها؟"))) return;
+
+            // نحفظ التعديلات الظاهرة في الصفحة أولاً، حتى تتضمنها النسخة المحفوظة باسم
+            const saved = await Promise.all([
+                typeof saveStructure === 'function' ? saveStructure(true) : true,
+                typeof saveAllConditions === 'function' ? saveAllConditions(true) : true,
+                saveAlgorithmSettings()
+            ]);
+            if (!saved.every(Boolean)) {
+                alert(_t("تعذّر حفظ بعض الإعدادات. تحقق من الاتصال ثم أعد المحاولة."));
+                return;
+            }
+
             const structRes = await fetch('/api/structure');
             const structure = await structRes.json();
             
@@ -93,8 +127,9 @@ if (btnSaveAs) {
             });
 
             if (res.ok) {
-                // ✨ تقسيم السلسلة لترجمتها مع المتغيرات
-                alert(_t("☁️ تم حفظ الإعدادات باسم:") + ` "${profileName}" ` + _t("بنجاح في السحابة! يمكنك الوصول إليها من أي جهاز."));
+                alert(`✅ ${_t("تم حفظ الإعدادات باسم:")} "${profileName}" ${_t("بنجاح!")}`);
+            } else {
+                alert(_t("تعذّر حفظ بعض الإعدادات. تحقق من الاتصال ثم أعد المحاولة."));
             }
         } catch (e) {
             alert(_t("حدث خطأ أثناء الحفظ في السحابة: ") + e);
@@ -128,10 +163,17 @@ if (btnRestore) {
             if (!isNaN(selectedIndex) && selectedIndex >= 0 && selectedIndex < profileNames.length) {
                 const selectedName = profileNames[selectedIndex];
                 const data = profiles[selectedName];
-                
-                if(data.structure) await fetch('/api/structure', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data.structure)});
-                if(data.conditions) await fetch('/api/conditions', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data.conditions)});
-                if(data.algorithms) await fetch('/api/algorithm-settings', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data.algorithms)});
+                if (!confirm(_t("ستحل هذه الإعدادات محل هيكل الجدول والقيود وإعدادات الخوارزميات الحالية. هل تتابع؟"))) return;
+
+                const post = (url, body) => fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)}).then(r => r.ok);
+                const oks = [];
+                if(data.structure) oks.push(await post('/api/structure', data.structure));
+                if(data.conditions) oks.push(await post('/api/conditions', data.conditions));
+                if(data.algorithms) oks.push(await post('/api/algorithm-settings', data.algorithms));
+                if (!oks.every(Boolean)) {
+                    alert(_t("تعذّر حفظ بعض الإعدادات. تحقق من الاتصال ثم أعد المحاولة."));
+                    return;
+                }
                 
                 // ✨ ترجمة متداخلة
                 alert(`✅ ${_t("تمت استعادة إعدادات")} "${selectedName}" ${_t("بنجاح! سيتم تحديث الصفحة لتطبيقها.")}`);
@@ -175,12 +217,12 @@ if (btnDeleteProfile) {
                 // ✨ تقسيم التأكيد ليتم ترجمة ما قبل المتغير وما بعده
                 if(confirm(`${_t("هل أنت متأكد جداً من أنك تريد حذف إعدادات")} "${selectedName}" ${_t("نهائياً من السحابة؟ لا يمكن التراجع عن هذا الإجراء.")}`)) {
                     
-                    await fetch('/api/profiles', {
+                    const delRes = await fetch('/api/profiles', {
                         method: 'DELETE',
                         headers: {'Content-Type': 'application/json'},
                         body: JSON.stringify({ name: selectedName })
                     });
-                    
+                    if (!delRes.ok) return alert(_t("حدث خطأ في الاتصال بالسحابة: ") + delRes.status);
                     alert(`🗑️ ${_t("تم حذف إعدادات")} "${selectedName}" ${_t("بنجاح!")}`);
                 }
             } else {

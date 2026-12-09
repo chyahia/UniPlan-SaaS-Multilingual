@@ -32,7 +32,7 @@ def test_french_catalog_complete_and_consistent():
                 assert m.string.strip() == tok
 
 
-@pytest.mark.parametrize('path', ['/', '/exams/', '/resit_exams/'])
+@pytest.mark.parametrize('path', ['/teaching', '/exams/', '/resit_exams/'])
 def test_pages_render_in_french(hod, path):
     client, _, _ = hod
     client.get('/set_lang/fr')
@@ -52,7 +52,7 @@ def test_algorithm_language_french():
         algorithms.set_algorithm_language('ar')
 
 
-@pytest.mark.parametrize('path', ['/', '/exams/', '/resit_exams/generate_schedule'])
+@pytest.mark.parametrize('path', ['/teaching', '/exams/', '/resit_exams/generate_schedule'])
 def test_no_export_language_selector(hod, path):
     """لغة التصدير تتبع لغة الواجهة، فلا يوجد اختيار منفصل لها."""
     client, _, _ = hod

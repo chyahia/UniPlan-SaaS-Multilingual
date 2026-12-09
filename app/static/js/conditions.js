@@ -2,6 +2,7 @@ let condTeachers = [];
 let condLevels = [];
 let condHalls = [];
 let condDays = [];
+let conditionsLoaded = false; // لا يُحفظ شيء قبل تحميل القيود، وإلا مُسحت القيود المحفوظة
 
 // جلب البيانات الأساسية للقيود
 function initConditionsData() {
@@ -19,6 +20,7 @@ function initConditionsData() {
         
         renderConditionsUI();
         if(Object.keys(savedConds).length > 0) populateSavedConditions(savedConds);
+        conditionsLoaded = true;
     });
 }
 
@@ -259,7 +261,13 @@ function addPairRow(containerId, val1 = "", val2 = "") {
 }
 
 // ================= جمع وحفظ البيانات =================
-function saveAllConditions() {
+// silent: للحفظ الشامل من الزر العلوي (دون رسائل). تعيد true عند النجاح.
+function saveAllConditions(silent = false) {
+    if (!conditionsLoaded) {
+        // واجهة القيود لم تُحمَّل بعد: الحفظ الآن يستبدل القيود المحفوظة بقيم فارغة
+        if (!silent) alert(_t('القيود لم تُحمَّل بعد، انتظر لحظة ثم أعد المحاولة.'));
+        return Promise.resolve(true);
+    }
     const data = {
         identifiers: {},
         teacher_rules: {},
@@ -347,14 +355,16 @@ function saveAllConditions() {
         if(t1 && t2 && t1 !== t2) data.pairs.noshare.push([t1, t2]);
     });
 
-    fetch('/api/conditions', {
+    return fetch('/api/conditions', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify(data)
     }).then(res => res.json()).then(res => {
-        if(res.success) alert(_t("تم حفظ جميع الشروط والقيود بنجاح!"));
+        if (!silent) alert(res.success ? _t("تم حفظ جميع الشروط والقيود بنجاح!") : _t("حدث خطأ أثناء الاتصال بالخادم."));
+        return !!res.success;
     }).catch(err => {
-        alert(_t("حدث خطأ أثناء الاتصال بالخادم."));
+        if (!silent) alert(_t("حدث خطأ أثناء الاتصال بالخادم."));
+        return false;
     });
 }
 

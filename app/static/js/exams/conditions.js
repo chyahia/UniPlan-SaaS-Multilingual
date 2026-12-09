@@ -9,6 +9,9 @@ document.addEventListener('DOMContentLoaded', () => {
     // سيتم استدعاء loadConditionsData بواسطة main.js عند فتح التبويب
 });
 
+// يصبح true بعد تحميل القيود في الصفحة؛ قبله لا يُحفظ شيء حتى لا تُستبدل القيود المحفوظة بقيم فارغة
+let examConditionsLoaded = false;
+
 function loadConditionsData() {
     Promise.all([
         fetch('/exams/api/get-professors').then(r => r.json()),
@@ -57,6 +60,7 @@ function loadConditionsData() {
         }
         customTargetPatterns = settings.customTargetPatterns || [];
         renderCustomTargetsTable();
+        examConditionsLoaded = true;
     });
 }
 
@@ -444,7 +448,12 @@ function displayCalculationResults(results) {
 // ==========================================
 // 💾 حفظ جميع البيانات (محدث لتجنب مسح بيانات المراحل الأخرى)
 // ==========================================
+// تعيد true عند النجاح (أو حين لا يوجد ما يُحفظ)
 async function saveAllConditions(showMsg = true) {
+    if (!examConditionsLoaded) {
+        if (showMsg) showNotification(_t('القيود لم تُحمَّل بعد، انتظر لحظة ثم أعد المحاولة.'), 'error');
+        return true;
+    }
     const dutyPatterns = {};
     const unavailableDays = {};
 
@@ -496,9 +505,11 @@ async function saveAllConditions(showMsg = true) {
         if(data.success && showMsg) {
             showNotification(data.message || _t('تم حفظ القيود والشروط بنجاح.'), 'success');
         }
+        return !!data.success;
     } catch (e) {
         console.error('خطأ في حفظ القيود:', e);
         if(showMsg) showNotification(_t('حدث خطأ أثناء حفظ القيود.'), 'error');
+        return false;
     }
 }
 

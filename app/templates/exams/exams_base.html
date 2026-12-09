@@ -121,7 +121,6 @@
                     <button id="help-button" class="dropdown-item">{{ _('❓ المساعدة ودليل الاستخدام') }}</button>
                     <div style="border-top: 1px solid #ecf0f1; margin: 5px 0;"></div>
                     <button id="unique-about-btn" class="dropdown-item">{{ _('ℹ️ عن البرنامج') }}</button>
-                    <span id="about-button" style="display: none;"></span>
                 </div>
             </div>
             
@@ -132,10 +131,10 @@
         <div style="background-color: #fff; margin: 10% auto; padding: 30px; width: 350px; border-radius: 12px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.3); position: relative; color: #333;">
             <span id="closeAboutBtn" style="position: absolute; top: 10px; inset-inline-end: 15px; font-size: 28px; font-weight: bold; color: #aaa; cursor: pointer;" onmouseover="this.style.color='#e74c3c'" onmouseout="this.style.color='#aaa'">&times;</span>
             <h3 style="color: #2c3e50; margin-top: 0; margin-bottom: 10px; font-size: 22px;">{{ _('نظام حراسة الامتحانات') }}</h3>
-            <p style="font-size: 15px; color: #7f8c8d; margin: 0;">{{ _('الإصدار 4.0 (النسخة السحابية)') }}</p>
+            <p style="font-size: 15px; color: #7f8c8d; margin: 0;">{{ _('الإصدار 4.0') }}</p>
             <hr style="border-top: 1px solid #ecf0f1; margin: 20px 0;">
             <p style="font-size: 16px; margin-bottom: 5px;">{{ _('تم تصميم وتطوير هذا النظام بواسطة:') }}</p>
-            <p style="font-size: 24px; font-weight: bold; color: #2980b9; margin: 0;">{{ _('الدكتور شعيب يحيى') }}</p>
+            <p style="font-size: 24px; font-weight: bold; color: #2980b9; margin: 0;">{{ _('أ. د. يحيى شعيب') }}</p>
             <p style="font-size: 13px; color: #95a5a6; margin-top: 25px; margin-bottom: 0;">{{ _('جميع الحقوق محفوظة &copy; 2026') }}</p>
         </div>
     </div>
@@ -182,6 +181,9 @@
         };
 
         window.i18n_dict = {
+            // أزرار الشريط العلوي
+            "القيود لم تُحمَّل بعد، انتظر لحظة ثم أعد المحاولة.": "{{ _('القيود لم تُحمَّل بعد، انتظر لحظة ثم أعد المحاولة.') }}",
+            "تعذّر حفظ بعض الإعدادات. تحقق من الاتصال ثم أعد المحاولة.": "{{ _('تعذّر حفظ بعض الإعدادات. تحقق من الاتصال ثم أعد المحاولة.') }}",
             // --- نصوص ملف assignments.js ---
             "الرجاء تظليل أستاذ أولاً": "{{ _('الرجاء تظليل أستاذ أولاً') }}",
             "الرجاء تظليل مادة واحدة على الأقل": "{{ _('الرجاء تظليل مادة واحدة على الأقل') }}",
@@ -335,9 +337,6 @@
             "💾 حفظ الإعدادات": "{{ _('💾 حفظ الإعدادات') }}",
             "ℹ️ عن البرنامج": "{{ _('ℹ️ عن البرنامج') }}",
             "🎓 نظام حراسة الامتحانات": "{{ _('🎓 نظام حراسة الامتحانات') }}",
-            "الإصدار السحابي 2.0": "{{ _('الإصدار السحابي 2.0') }}",
-            "تم تصميم وتطوير هذا النظام السحابي المدمج بواسطة:": "{{ _('تم تصميم وتطوير هذا النظام السحابي المدمج بواسطة:') }}",
-            "الدكتور شعيب يحيى": "{{ _('الدكتور شعيب يحيى') }}",
             "جميع الحقوق محفوظة © 2026": "{{ _('جميع الحقوق محفوظة © 2026') }}",
             "❓ مساعدة ودليل الاستخدام": "{{ _('❓ مساعدة ودليل الاستخدام') }}",
             "💡 دليل استخدام النظام - مراحل العمل:": "{{ _('💡 دليل استخدام النظام - مراحل العمل:') }}",

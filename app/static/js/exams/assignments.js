@@ -281,21 +281,25 @@ function renderLevelHallsTable() {
     });
 }
 
-function saveBulkLevelHalls() {
+// silent: للحفظ الشامل من الزر العلوي. تعيد true عند النجاح.
+function saveBulkLevelHalls(silent = false) {
+    // قبل رسم جدول القاعات لا توجد مربعات تأشير، والحفظ حينها يفرغ قاعات كل المستويات
+    if (!document.querySelector('#level-halls-table-body input[type="checkbox"]')) return Promise.resolve(true);
     const payload = {};
     allLevels.forEach(level => {
         const checkboxes = document.querySelectorAll(`.hall-cb-${level.id}:checked`);
         payload[level.id] = Array.from(checkboxes).map(cb => cb.value);
     });
 
-    fetch('/exams/api/assignments/levels/bulk', {
+    return fetch('/exams/api/assignments/levels/bulk', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
     }).then(res => res.json()).then(data => {
         if (data.success) {
-            showNotification(_t('تم حفظ قاعات كل المستويات بنجاح!'), 'success');
+            if (!silent) showNotification(_t('تم حفظ قاعات كل المستويات بنجاح!'), 'success');
             loadAssignDataB(); // لإعادة تلوين الخلفيات المحددة
         }
-    });
+        return !!data.success;
+    }).catch(() => false);
 }
