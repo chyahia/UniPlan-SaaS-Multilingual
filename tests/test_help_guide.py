@@ -30,7 +30,14 @@ def test_help_follows_the_interface_language(app):
     assert len(images) >= 30
     for rel in images:
         assert client.get('/static/' + rel).status_code == 200
-    client.get('/set_lang/fr')   # لا دليل فرنسي بعد: يُعرض العربي
+    client.get('/set_lang/fr')
+    page = client.get('/help').get_data(as_text=True)
+    assert "Guide d'utilisation de UniPlan" in page and 'lang="fr"' in page
+    images = re.findall(r'/static/(help/img/fr/[^"]+\.webp)', page)
+    assert len(images) >= 30
+    for rel in images:
+        assert client.get('/static/' + rel).status_code == 200
+    client.get('/set_lang/ar')
     assert 'دليل استخدام منصة UniPlan' in client.get('/help').get_data(as_text=True)
 
 

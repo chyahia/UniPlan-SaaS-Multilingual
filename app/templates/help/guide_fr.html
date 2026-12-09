@@ -1,0 +1,455 @@
+{%- macro fig(name, caption) -%}
+<figure class="shot"><img src="{{ url_for('static', filename='help/img/fr/' ~ name ~ '.webp') }}" alt="{{ caption }}"><figcaption>{{ caption }}</figcaption></figure>
+{%- endmacro -%}
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guide d'utilisation de UniPlan</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/tajawal.css') }}">
+<style>
+  :root { --blue:#2980b9; --dark:#2c3e50; --green:#27ae60; --orange:#e67e22; --red:#c0392b; --muted:#7f8c8d; --line:#e3e8ee; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:'Segoe UI',Tahoma,'Tajawal',sans-serif; color:#2d3436; background:#f4f6f9; line-height:1.7; font-size:16px; }
+  .topbar { position:sticky; top:0; z-index:10; background:var(--dark); color:#fff; padding:10px 22px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .topbar b { font-size:18px; margin-inline-end:auto; }
+  .topbar a { color:#fff; text-decoration:none; background:rgba(255,255,255,.12); padding:6px 14px; border-radius:6px; font-size:14px; font-weight:bold; }
+  .topbar a.pdf { background:var(--red); }
+  .wrap { max-width:1020px; margin:0 auto; padding:26px 22px 60px; }
+  .cover { background:#fff; border-radius:14px; padding:38px 34px; text-align:center; box-shadow:0 2px 10px rgba(0,0,0,.05); border-top:6px solid var(--blue); }
+  .cover h1 { margin:0 0 6px; font-size:34px; color:var(--dark); }
+  .cover .sub { color:var(--muted); font-size:18px; margin:0; }
+  .cover .meta { margin-top:22px; font-size:15px; color:#555; }
+  nav.toc { background:#fff; border-radius:12px; padding:20px 28px; margin:22px 0; box-shadow:0 2px 10px rgba(0,0,0,.05); }
+  nav.toc h2 { margin:0 0 8px; font-size:21px; color:var(--dark); border:0; padding:0; }
+  nav.toc ol { margin:0; padding-inline-start:22px; columns:2; column-gap:40px; }
+  nav.toc li { break-inside:avoid; }
+  nav.toc a { color:var(--blue); text-decoration:none; }
+  section.chap { background:#fff; border-radius:12px; padding:26px 32px; margin:22px 0; box-shadow:0 2px 10px rgba(0,0,0,.05); }
+  h2 { font-size:26px; color:var(--dark); margin:0 0 14px; padding-bottom:8px; border-bottom:3px solid var(--blue); }
+  h3 { font-size:20px; color:var(--blue); margin:28px 0 8px; }
+  h4 { font-size:17px; color:var(--dark); margin:18px 0 4px; }
+  p { margin:8px 0; }
+  ul, ol { margin:6px 0; padding-inline-start:24px; }
+  li { margin:3px 0; }
+  .shot { margin:16px auto; text-align:center; }
+  .shot img { max-width:100%; border:1px solid var(--line); border-radius:8px; box-shadow:0 3px 12px rgba(0,0,0,.08); }
+  .shot figcaption { font-size:14px; color:var(--muted); margin-top:4px; }
+  .note, .warn, .tip { border-radius:8px; padding:10px 16px; margin:12px 0; font-size:15.5px; }
+  .note { background:#eaf4fb; border-inline-start:5px solid var(--blue); }
+  .tip  { background:#eafaf1; border-inline-start:5px solid var(--green); }
+  .warn { background:#fdf0ed; border-inline-start:5px solid var(--red); }
+  .steps { counter-reset:s; list-style:none; padding:0; }
+  .steps > li { counter-increment:s; position:relative; padding:8px 0 8px 52px; margin:6px 0; background:#f8fafc; border-radius:8px; }
+  .steps > li::before { content:counter(s); position:absolute; left:10px; top:8px; width:30px; height:30px; border-radius:50%; background:var(--blue); color:#fff; font-weight:bold; text-align:center; line-height:30px; }
+  table.t { width:100%; border-collapse:collapse; margin:12px 0; font-size:15px; }
+  table.t th, table.t td { border:1px solid var(--line); padding:7px 10px; vertical-align:top; text-align:start; }
+  table.t th { background:#f1f5f9; color:var(--dark); }
+  .kbd { display:inline-block; background:#f1f2f6; border:1px solid #dcdde1; border-radius:5px; padding:0 7px; font-size:14px; font-weight:bold; white-space:nowrap; }
+  .tab { display:inline-block; background:var(--dark); color:#fff; border-radius:5px; padding:0 9px; font-size:14px; white-space:nowrap; }
+  .foot { text-align:center; color:var(--muted); font-size:14px; margin-top:30px; }
+  @media (max-width:700px) { nav.toc ol { columns:1; } section.chap { padding:20px 16px; } }
+  @media print {
+    @page { size:A4; margin:16mm 14mm 16mm 14mm;
+            @bottom-center { content: counter(page) " / " counter(pages); font-family:'Tajawal',sans-serif; font-size:9pt; color:#888; } }
+    @page :first { @bottom-center { content: none; } }
+    body { background:#fff; font-size:12.5pt; line-height:1.7; }
+    .topbar, .noprint { display:none; }
+    .wrap { max-width:none; padding:0; }
+    .cover, nav.toc, section.chap { box-shadow:none; border-radius:0; padding:0; margin:0; }
+    .cover { border:0; padding-top:70mm; min-height:250mm; page-break-after:always; }
+    .cover h1 { font-size:34pt; }
+    nav.toc { page-break-after:always; }
+    nav.toc ol { columns:1; font-size:13pt; line-height:2.1; }
+    section.chap { page-break-before:always; }
+    h2 { font-size:21pt; } h3 { font-size:15pt; page-break-after:avoid; } h4 { page-break-after:avoid; }
+    .shot { page-break-inside:avoid; }
+    .shot img { box-shadow:none; max-height:205mm; width:auto; }
+    .note, .warn, .tip, .steps > li, table.t tr { page-break-inside:avoid; }
+    a { color:inherit; text-decoration:none; }
+  }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <b>📘 Guide d'utilisation de UniPlan</b>
+  <a class="pdf" href="#" onclick="window.print(); return false;" title="Dans la fenêtre d'impression, choisissez « Enregistrer au format PDF »">⬇️ Télécharger le guide (PDF)</a>
+  <a href="/">🏠 Retour à la plateforme</a>
+</div>
+
+<div class="wrap">
+
+<div class="cover">
+  <h1>📘 Guide d'utilisation de UniPlan</h1>
+  <p class="sub">Emplois du temps • Surveillance des examens semestriels • Examens de rattrapage</p>
+  <p class="meta">Version 4.0<br>Conception et développement : Pr Yahia Chaib</p>
+</div>
+
+<nav class="toc">
+  <h2>Sommaire</h2>
+  <ol>
+    <li><a href="#intro">Présentation de la plateforme</a></li>
+    <li><a href="#quick">Démarrage rapide</a></li>
+    <li><a href="#roles">Rôles et comptes</a></li>
+    <li><a href="#portal">Le portail du chef de département et les éléments communs</a></li>
+    <li><a href="#teaching">Système des emplois du temps</a></li>
+    <li><a href="#exams">Surveillance des examens (semestriels)</a></li>
+    <li><a href="#resit">Examens de rattrapage</a></li>
+    <li><a href="#cycle">Le cycle du semestre et les archives</a></li>
+    <li><a href="#teacher">Le portail de l'enseignant</a></li>
+    <li><a href="#superadmin">Le super administrateur</a></li>
+    <li><a href="#faq">Questions fréquentes</a></li>
+  </ol>
+  <p class="noprint" style="margin:14px 0 0; font-size:14px; color:#7f8c8d;">📄 Pour obtenir une copie PDF : cliquez sur « Télécharger le guide (PDF) » en haut de la page, puis choisissez « Enregistrer au format PDF » dans la fenêtre d'impression.</p>
+</nav>
+
+<!-- ======================================================== -->
+<section class="chap" id="intro">
+<h2>1. Présentation de la plateforme</h2>
+<p>UniPlan gère l'organisation pédagogique d'un département universitaire. Elle réunit trois systèmes indépendants sous un seul compte de chef de département :</p>
+<table class="t">
+  <tr><th>Système</th><th>Ce qu'il produit</th></tr>
+  <tr><td>🗓️ <b>Système des emplois du temps</b></td><td>Les emplois du temps hebdomadaires des niveaux, des enseignants et des salles, et le recueil des vœux des enseignants avant la répartition.</td></tr>
+  <tr><td>🎓 <b>Surveillance des examens (semestriels)</b></td><td>Le calendrier des examens du semestre et une répartition équilibrée des surveillances entre les enseignants.</td></tr>
+  <tr><td>♻️ <b>Examens de rattrapage</b></td><td>Le planning des examens de rattrapage et leur surveillance, avec une importation rapide des données du semestre.</td></tr>
+</table>
+<p>Chaque système fonctionne en <b>sept étapes successives</b>, présentées sous forme d'onglets en haut de la page : saisie des données, vérification, attribution, structure horaire, contraintes, génération automatique par l'algorithme, puis publication et archivage. Respecter cet ordre est la clé d'un bon résultat.</p>
+<div class="note">💡 La plateforme fonctionne en trois langues (العربية, English, Français). On change de langue avec les boutons de langue ; les fichiers Word et Excel sont exportés dans la langue de l'interface.</div>
+</section>
+
+<!-- ======================================================== -->
+<section class="chap" id="quick">
+<h2>2. Démarrage rapide</h2>
+<p>Ces étapes suffisent pour produire un premier emploi du temps. Les détails suivent dans les chapitres suivants.</p>
+<ol class="steps">
+  <li>Connectez-vous avec le compte de chef de département remis par le super administrateur, puis changez le mot de passe avec le bouton <span class="kbd">Compte administrateur</span> du portail.</li>
+  <li>Ouvrez le <b>Système des emplois du temps</b> et vérifiez l'année universitaire et le semestre sur sa page d'accueil (par exemple : Semestre 1 – 2026/2027).</li>
+  <li>Dans <span class="tab">1. Données de base</span>, saisissez les enseignants, les salles, les niveaux et les matières (un élément par ligne).</li>
+  <li>Vérifiez les listes dans <span class="tab">2. Gestion des données</span> et, si besoin, créez les comptes des enseignants avec le bouton <span class="kbd">🔑 Compte</span>.</li>
+  <li>Attribuez les matières à leurs enseignants dans <span class="tab">3. Attribution des matières</span> jusqu'à ce que la liste des matières non attribuées soit vide.</li>
+  <li>Construisez les jours et les créneaux dans <span class="tab">4. Structure de l'emploi du temps</span> puis cliquez sur <span class="kbd">Enregistrer la structure</span>.</li>
+  <li>Réglez les contraintes dans <span class="tab">5. Contraintes et conditions</span> puis cliquez sur <span class="kbd">💾 Enregistrer toutes les contraintes</span>.</li>
+  <li>Dans <span class="tab">6. Génération des emplois du temps</span>, cliquez sur <span class="kbd">Lancer la génération des emplois du temps</span>, suivez la progression jusqu'à l'affichage du résultat, puis exportez les emplois du temps.</li>
+  <li>Dans <span class="tab">7. Sauvegarde</span>, publiez les emplois du temps avec <span class="kbd">📢 Envoyer aux enseignants</span> et enregistrez une copie dans les archives.</li>
+</ol>
+<div class="tip">✅ Une fois les emplois du temps terminés, le système de surveillance peut importer les enseignants, les niveaux et les matières en un clic, puis le système de rattrapage peut importer à son tour les données de la surveillance : les données ne sont saisies qu'une seule fois.</div>
+</section>
+
+<!-- ======================================================== -->
+<section class="chap" id="roles">
+<h2>3. Rôles et comptes</h2>
+<table class="t">
+  <tr><th>Rôle</th><th>Qui crée le compte</th><th>Droits</th></tr>
+  <tr><td>👑 <b>Super administrateur</b></td><td>Créé au premier lancement de la plateforme (page de configuration initiale).</td><td>Crée les départements et les comptes de leurs chefs, active ou verrouille chaque système par département, réinitialise le mot de passe d'un chef de département. Ne voit pas les emplois du temps des départements.</td></tr>
+  <tr><td>🏛️ <b>Chef de département</b></td><td>Le super administrateur, à la création du département.</td><td>Tout le travail du département : données, emplois du temps, surveillances, publication, archives, comptes des enseignants.</td></tr>
+  <tr><td>👨‍🏫 <b>Enseignant</b></td><td>Le chef de département, depuis la liste des enseignants (bouton 🔑 Compte).</td><td>Envoie ses vœux et consulte son emploi du temps et ses surveillances une fois publiés.</td></tr>
+</table>
+<p>Les données de chaque département sont totalement isolées de celles des autres. Après la connexion, chaque rôle arrive automatiquement sur son interface.</p>
+{{ fig('00_login', 'La page de connexion') }}
+<h3>Mots de passe</h3>
+<ul>
+  <li>Le chef de département change son mot de passe avec le bouton <span class="kbd">Compte administrateur</span> du portail, en saisissant le mot de passe actuel puis deux fois le nouveau.</li>
+  <li>Si le chef de département oublie son mot de passe, le super administrateur le réinitialise depuis son panneau (<span class="kbd">Changer le mot de passe</span> sur la ligne du département).</li>
+  <li>Si un enseignant oublie son mot de passe, le chef de département lui en attribue un nouveau avec le bouton <span class="kbd">🔑 Compte</span> (6 caractères au moins).</li>
+  <li>Après plusieurs tentatives de connexion erronées, le compte est verrouillé temporairement ; la réinitialisation du mot de passe le déverrouille.</li>
+</ul>
+</section>
+
+<!-- ======================================================== -->
+<section class="chap" id="portal">
+<h2>4. Le portail du chef de département et les éléments communs</h2>
+<p>Le portail est le premier écran après la connexion. Il présente les trois systèmes sous forme de cartes, chacune avec son semestre en cours. Une carte verrouillée signifie que le super administrateur n'a pas activé ce système pour votre département.</p>
+{{ fig('01_portal', 'Le portail du chef de département') }}
+<ul>
+  <li><span class="kbd">Compte administrateur</span> : changer le nom d'utilisateur et le mot de passe.</li>
+  <li><span class="kbd">📘 Guide d'utilisation</span> : ouvre ce guide.</li>
+  <li><span class="kbd">Arrêter le système</span> (version de bureau) : arrête le serveur ; la fenêtre peut ensuite être fermée en toute sécurité.</li>
+</ul>
+
+<h3>La barre supérieure dans les systèmes</h3>
+<table class="t">
+  <tr><th>Bouton</th><th>Fonction</th></tr>
+  <tr><td><span class="kbd">💾 Enregistrer les paramètres</span></td><td>Enregistre les réglages des étapes (structure horaire, contraintes, paramètres de l'algorithme) comme réglages par défaut du département.</td></tr>
+  <tr><td><span class="kbd">🏠 Retour au portail</span></td><td>Retour au portail du chef de département.</td></tr>
+  <tr><td><span class="kbd">Déconnexion</span></td><td>Se déconnecter.</td></tr>
+  <tr><td><span class="kbd">⋮</span></td><td>Options supplémentaires : <b>Enregistrer sous</b> (enregistrer les réglages sous un nom, par exemple « Réglages du semestre 1 »), <b>Restaurer</b> des réglages enregistrés, <b>Supprimer des paramètres</b>, <b>Guide d'utilisation complet</b>, <b>À propos</b>.</td></tr>
+</table>
+
+<h3>La page d'accueil d'un système : année universitaire et semestre</h3>
+<p>La page d'accueil de chaque système affiche des chiffres rapides (nombre d'enseignants, de salles, de niveaux et de matières) et le panneau <b>📅 Année universitaire et semestre</b>, qui indique l'« espace de travail actuel ».</p>
+<ul>
+  <li><span class="kbd">Corriger le libellé</span> : corrige le nom du semestre ou de l'année s'ils ont été mal saisis, sans toucher aux données. L'année peut être saisie dans n'importe quel ordre (2026/2027) ; elle est normalisée automatiquement.</li>
+  <li><span class="kbd">➡️ Commencer un nouveau semestre</span> : fait passer le département à un nouveau semestre après archivage de l'actuel (voir <a href="#cycle">le chapitre sur le cycle du semestre</a>).</li>
+</ul>
+{{ fig('t0_home', "Page d'accueil du système des emplois du temps") }}
+</section>
+
+<!-- ======================================================== -->
+<section class="chap" id="teaching">
+<h2>5. Système des emplois du temps</h2>
+<p>Ce système construit l'emploi du temps hebdomadaire de chaque niveau, dont on tire les emplois du temps des enseignants, des salles et la charge pédagogique.</p>
+
+<h3 id="teaching-1">Étape 1 : Données de base</h3>
+<p>Quatre zones : <b>Enseignants</b>, <b>Salles</b>, <b>Niveaux</b> et <b>Matières</b>. Saisissez un élément par ligne, puis cliquez sur <span class="kbd">Ajouter</span>. Sous chaque zone s'affiche un aperçu de la saisie ; les matières y sont regroupées par niveau.</p>
+<h4>Deux façons d'ajouter des matières</h4>
+<ul>
+  <li><b>Ajout direct</b> : choisissez le ou les niveaux visés (maintenez Ctrl pour en choisir plusieurs), indiquez la nature de la matière, saisissez les noms des matières, puis cliquez sur <span class="kbd">Ajout direct</span>.</li>
+  <li><b>Générer les groupes ou les spécialités</b> <span class="kbd">⚙️</span> : pour une matière enseignée en cours magistral commun <b>[مح]</b> avec des TD <b>[أم]</b> répartis en groupes ou en spécialités. Réglez le cours commun, ajoutez les spécialités et leurs groupes, puis cliquez sur <span class="kbd">✅ Confirmer et générer les matières</span> : la séance de cours et les séances des groupes sont créées automatiquement.</li>
+</ul>
+{{ fig('t1', 'Étape 1 : saisie des données de base') }}
+<div class="note">💡 Le nom d'une séance se compose généralement de la matière, de son type et du groupe, par exemple « بلاغة عربية [أم] ف2 ». Ces codes (مح pour le cours, أم pour le TD, ف1, ف2… pour les groupes) sont ceux sur lesquels s'appuie la « contrainte des identifiants » de l'étape 5.</div>
+
+<h3 id="teaching-2">Étape 2 : Gestion des données</h3>
+<p>Des tableaux pour vérifier les enseignants, les salles, les niveaux et les matières, avec modification et suppression. Plusieurs matières peuvent être sélectionnées et modifiées en une seule fois.</p>
+<p>La liste des enseignants comporte un bouton <span class="kbd">🔑 Compte</span> pour créer ou modifier l'accès d'un enseignant (nom d'utilisateur et mot de passe).</p>
+{{ fig('t2', 'Étape 2 : vérification des données et création des comptes des enseignants') }}
+
+<h3 id="teaching-3">Étape 3 : Attribution des matières</h3>
+<p>Choisissez un enseignant dans la liste, sélectionnez les matières, puis cliquez sur <span class="kbd">Attribuer</span>. Un double-clic sur une matière attribuée annule l'attribution. En bas figure la liste <b>⚠️ Matières non attribuées</b> ; une matière en disparaît dès qu'elle est attribuée.</p>
+{{ fig('t3', 'Étape 3 : attribution des matières aux enseignants') }}
+
+<h3 id="teaching-4">Étape 4 : Structure de l'emploi du temps</h3>
+<p>On construit les jours de la semaine et les créneaux de chaque jour (par exemple 08:00–09:30). Ajoutez un jour avec <span class="kbd">➕ Ajouter un nouveau jour</span>, modifiez ses créneaux, puis enregistrez le tout avec <span class="kbd">💾 Enregistrer la structure</span>.</p>
+{{ fig('t4', 'Étape 4 : jours et créneaux') }}
+
+<h3 id="teaching-5">Étape 5 : Contraintes et conditions</h3>
+<p>C'est ici que les règles du département deviennent des conditions respectées par l'algorithme. En haut se trouve le tableau du <b>poids des contraintes</b> :</p>
+<ul>
+  <li><b>🔒 Contraintes strictes (toujours fixes)</b> : non modifiables, comme l'interdiction qu'un enseignant, une salle ou un niveau soit dans deux séances au même moment.</li>
+  <li><b>⚙️ Contraintes réglables</b> : pour chacune, choisissez « souple » (une préférence respectée autant que possible) ou « stricte » (une condition obligatoire).</li>
+</ul>
+<p>Viennent ensuite les cartes détaillées des contraintes :</p>
+<table class="t">
+  <tr><th>Contrainte</th><th>Signification</th></tr>
+  <tr><td>Contrainte des identifiants</td><td>Pour chaque niveau, des identifiants qui ne doivent pas se répéter sur un même créneau (comme ف1, ف2). La correspondance est exacte : « ف1 » ne correspond pas à « ف10 ».</td></tr>
+  <tr><td>Jours de travail des enseignants (le plus important)</td><td>Les jours autorisés ou interdits pour chaque enseignant, son nombre de jours de présence, et le regroupement ou l'étalement de ses séances.</td></tr>
+  <tr><td>Contraintes générales de temps et de lieu</td><td>Nombre maximal de séances par jour, succession des grandes salles, nombre maximal de cours consécutifs pour un niveau, périodes de repos (comme le mardi après-midi).</td></tr>
+  <tr><td>Amphithéâtres et salles permanents</td><td>Un amphithéâtre fixe pour les cours d'un niveau, des salles permanentes pour les TD (système des ailes), avec la possibilité de les réserver à leurs niveaux.</td></tr>
+  <tr><td>Jour restreint et dernières séances</td><td>Choisir un jour allégé, et interdire la dernière séance ou les deux dernières.</td></tr>
+  <tr><td>Partage des jours de travail</td><td>Obliger deux enseignants à travailler les mêmes jours, ou l'empêcher.</td></tr>
+  <tr><td>Algorithme d'optimisation (comblement des trous)</td><td>Les enseignants dont l'emploi du temps est compacté après la répartition pour réduire les trous.</td></tr>
+  <tr><td>Enseignants à répartition souple (Domino)</td><td>Répartit l'emploi du temps d'un enseignant sur 3 jours avec une séance qui peut ensuite être compactée sur 2 jours.</td></tr>
+</table>
+<p>N'oubliez pas de cliquer sur <span class="kbd">💾 Enregistrer toutes les contraintes</span> avant de quitter l'étape.</p>
+{{ fig('t5', 'Étape 5 : poids des contraintes et cartes des conditions') }}
+{{ fig('t5_ident', 'La contrainte des identifiants : les identifiants de chaque niveau, un par ligne') }}
+
+<h3 id="teaching-6">Étape 6 : Génération des emplois du temps</h3>
+<ol>
+  <li>Choisissez les paramètres de l'algorithme. Les valeurs par défaut conviennent à la plupart des départements ; on peut aussi activer les algorithmes d'optimisation auxiliaires : la recherche à voisinage large (LNS) et la recherche à voisinage variable (VNS).</li>
+  <li>Cliquez sur <span class="kbd">🚀 Lancer la génération des emplois du temps</span>. Le <b>suivi en direct</b> et l'analyse des pénalités s'affichent pendant la recherche. La recherche peut être interrompue à tout moment avec <span class="kbd">🛑 Arrêter la recherche</span>, mais l'arrêt n'enregistre aucun résultat.</li>
+  <li>En cas de succès, les emplois du temps s'affichent par niveau, avec les boutons d'exportation.</li>
+</ol>
+{{ fig('t6', "Étape 6 : paramètres de l'algorithme et suivi en direct") }}
+<h4>Outils d'optimisation après la génération</h4>
+<ul>
+  <li><span class="kbd">✨ Compacter et optimiser les emplois du temps des enseignants (combler les trous)</span>, avec cinq niveaux de profondeur : simple limité au même jour (le plus sûr), simple ouvert, équilibré (recommandé), profond, et profond avec équilibrage de la charge.</li>
+  <li><span class="kbd">💾 Enregistrer le résultat 1 / 2</span> et <span class="kbd">📂 Restaurer</span> : garder deux résultats, les comparer et revenir au meilleur.</li>
+  <li>L'emploi du temps peut être modifié à la main : déplacer ou ajouter une séance directement dans la grille.</li>
+</ul>
+<h4>Exportations</h4>
+<p>Emplois du temps des niveaux (Word), des enseignants (Word), salles libres (Excel), emplois du temps des salles (Excel), charge pédagogique (Excel), liste globale (Excel).</p>
+{{ fig('t6_results', "Résultat de la planification et boutons d'exportation") }}
+
+<h3 id="teaching-7">Étape 7 : Sauvegarde et publication</h3>
+<ul>
+  <li><b>🗂️ Archives des semestres</b> : <span class="kbd">Enregistrer une copie dans les archives maintenant</span>, et consulter les copies précédentes.</li>
+  <li><b>Base de données globale (.json)</b> : télécharger une copie complète des données du département, ou envoyer une copie pour la restaurer. L'envoi efface les données actuelles et les remplace.</li>
+  <li><b>🔒 Contrôle de la réception des vœux</b> : ouvrir ou fermer la période de dépôt des vœux, et <span class="kbd">🗑️ Effacer tous les vœux actuels</span> pour préparer un nouveau semestre.</li>
+  <li><b>Modification via Excel</b> : <span class="kbd">⬇️ Exporter les emplois du temps (Excel)</span> pour une modification manuelle, puis <span class="kbd">Importer les emplois du temps (Excel)</span>. On peut aussi importer une « liste globale » modifiée pour reconstruire automatiquement les emplois du temps.</li>
+  <li><b>Publication</b> : <span class="kbd">📢 Envoyer aux enseignants</span> affiche les emplois du temps dans le portail de l'enseignant ; <span class="kbd">🔕 Retirer les plannings</span> les masque.</li>
+  <li><b>⚠️ Zone sensible</b> : <span class="kbd">Réinitialisation complète (effacement total)</span> efface toutes les données du système (le compte administrateur est conservé). À n'utiliser que pour repartir de zéro.</li>
+</ul>
+{{ fig('t7', 'Étape 7 : archives, sauvegarde et publication') }}
+
+<h3 id="wishes">Les vœux des enseignants</h3>
+<p>Depuis son portail, l'enseignant indique les jours de travail où il est disponible et les matières qu'il souhaite enseigner. Le chef de département les examine avec le bouton <span class="kbd">📥 Examiner les vœux</span> de la barre d'onglets :</p>
+<ul>
+  <li>La <b>Liste des vœux</b> et le rapport des conflits (une matière demandée par plusieurs enseignants).</li>
+  <li><span class="kbd">⚡ Valider automatiquement les (nouvelles) demandes</span> : transforme les vœux validés en attributions et en jours de travail.</li>
+  <li><b>Visibilité des matières</b> : les matières que chaque enseignant voit sur sa fiche de vœux.</li>
+  <li><span class="kbd">📊 Exporter les vœux (Excel)</span>.</li>
+</ul>
+{{ fig('t_requests', 'La fenêtre des vœux des enseignants') }}
+<div class="note">💡 Les vœux sont consultatifs ; la décision finale revient au chef de département selon les besoins pédagogiques.</div>
+</section>
+
+<!-- ======================================================== -->
+<section class="chap" id="exams">
+<h2>6. Surveillance des examens (semestriels)</h2>
+<p>Ce système établit le calendrier des examens du semestre et répartit les surveillances entre les enseignants de façon aussi égale que possible.</p>
+{{ fig('e0_home', "Page d'accueil du système de surveillance") }}
+
+<h3 id="exams-1">Étape 1 : Données de base</h3>
+<p>Le bouton <span class="kbd">🔄 Importer les enseignants, niveaux et matières depuis l'enseignement</span> reprend les données du système des emplois du temps pour le même semestre. La saisie manuelle est aussi possible : enseignants, salles avec leur <b>type</b> (petite, moyenne, grande), niveaux, et matières après avoir coché leurs niveaux.</p>
+{{ fig('e1', "Étape 1 : saisie des données d'examen") }}
+
+<h3 id="exams-2">Étape 2 : Gestion des données</h3>
+<p>Vérifier les quatre listes, modifier ou supprimer leurs éléments. Les matières sont regroupées par niveau.</p>
+{{ fig('e2', 'Étape 2 : vérification des données') }}
+
+<h3 id="exams-3">Étape 3 : Attribution et choix des salles</h3>
+<ul>
+  <li><b>A. Attribution des matières aux enseignants</b> : utilisée ensuite par la contrainte « l'enseignant de la matière surveille son examen ».</li>
+  <li><b>B. Salles d'examen de chaque niveau</b> : choisissez les salles où chaque niveau passe ses examens, puis cliquez sur <span class="kbd">💾 Enregistrer les salles de tous les niveaux</span>.</li>
+</ul>
+{{ fig('e3', 'Étape 3 : attribution et salles par niveau') }}
+
+<h3 id="exams-4">Étape 4 : Jours et horaires des examens</h3>
+<p>Ajoutez les jours d'examen avec leurs dates ; chaque jour a des créneaux, et chaque créneau les niveaux qui y composent. Un créneau est <b>principal</b> ou <b>de réserve</b> (pour accueillir les matières restantes). Enregistrez avec <span class="kbd">💾 Enregistrer la structure horaire</span>.</p>
+{{ fig('e4', 'Étape 4 : jours, créneaux et niveaux') }}
+
+<h3 id="exams-5">Étape 5 : Contraintes et conditions</h3>
+<p>L'étape commence par un guide des contraintes appliquées par l'algorithme. Les principales : pas deux surveillances pour un même enseignant sur un même créneau, respect des jours d'absence, plafond de surveillances non dépassé, priorité au comblement du manque de surveillants, puis équilibrage de la charge entre les enseignants.</p>
+<table class="t">
+  <tr><th>Carte</th><th>Contenu</th></tr>
+  <tr><td>A. Contraintes générales et organisationnelles</td><td>L'enseignant de la matière surveille son examen, regroupement des matières d'un même enseignant sur le moins de jours possible (étape 1.5), nombre de surveillants par type de salle (grande, moyenne, petite) et points de charge de chaque type.</td></tr>
+  <tr><td>B. Contraintes des enseignants</td><td>Le mode de surveillance de chaque enseignant (un jour, deux jours, consécutifs…) et ses jours d'indisponibilité ; les dates de l'étape 4 y apparaissent.</td></tr>
+  <tr><td>C. Enseignants associés</td><td>Deux enseignants qui travaillent les mêmes jours.</td></tr>
+  <tr><td>D. Enseignants séparés</td><td>Deux enseignants qui ne se retrouvent jamais le même jour.</td></tr>
+  <tr><td>E. Groupes d'isolement</td><td>Chaque niveau d'un groupe réserve son créneau de réserve à son groupe ; les niveaux libres (le « joker ») peuvent entrer dans le créneau de réserve de n'importe quel groupe.</td></tr>
+  <tr><td>F. Calculateur de répartition équitable</td><td>Simule le nombre de surveillances en grande salle et autres par enseignant, avec la possibilité d'imposer des modes de répartition à la main.</td></tr>
+</table>
+{{ fig('e5', 'Étape 5 : contraintes de surveillance') }}
+
+<h3 id="exams-6">Étape 6 : Génération et affichage des plannings</h3>
+<ul>
+  <li>Choisissez un algorithme ou une suite d'algorithmes : <b>Moteur global (Unified LNS)</b>, <b>LNS</b> et <b>VNS</b>.</li>
+  <li><b>Répartition manuelle des matières</b> (facultatif) : exporter le plan des matières vers Excel, le modifier, puis l'importer pour le figer avant la génération des surveillances.</li>
+  <li><span class="kbd">🚀 Lancer la génération</span>, avec un écran de suivi en direct et un bouton d'arrêt.</li>
+  <li>Après la génération : le <b>rapport des erreurs</b> (🔴 erreurs strictes et manques, 🟠 remarques souples), puis les résultats finaux et les boutons d'exportation : examens (Word), enseignants (Word), enseignants (simplifié), et publication ou retrait.</li>
+  <li>Le <b>tableau de bord statistique</b> et un graphique de la charge de surveillance par enseignant, avec le rapport d'équilibre de la répartition.</li>
+</ul>
+{{ fig('e6', "Étape 6 : algorithmes et écran de suivi") }}
+{{ fig('e6_results', "Résultats finaux et rapport d'équilibre") }}
+
+<h3 id="exams-7">Étape 7 : Sauvegarde et publication</h3>
+<p>Les archives des semestres, le téléchargement ou la restauration de la base du département (.json), l'exportation du planning final vers Excel pour une modification manuelle puis sa réimportation, et l'envoi aux enseignants ou le retrait. Un avertissement liste les enseignants sans compte sur le portail, qui ne peuvent donc pas voir leurs surveillances. Enfin, la zone sensible (réinitialisation des données d'examen).</p>
+{{ fig('e7', "Étape 7 du système de surveillance") }}
+</section>
+
+<!-- ======================================================== -->
+<section class="chap" id="resit">
+<h2>7. Examens de rattrapage</h2>
+<p>Une version allégée du système de surveillance, conçue pour la session de rattrapage, avec ses propres règles de priorité pour les enseignants.</p>
+{{ fig('r0_home', "Page d'accueil du système de rattrapage") }}
+
+<h3 id="resit-1">Étape 1 : Saisie et modification des données</h3>
+<p>Le bouton <span class="kbd">📥 Importer et préparer les données maintenant</span> reprend les enseignants, les salles, les niveaux, les matières et les attributions du système de surveillance semestrielle. On peut aussi ajouter des éléments à la main, et les modifier ou les supprimer directement dans les tableaux d'aperçu.</p>
+{{ fig('r1', 'Étape 1 : importation et aperçu') }}
+
+<h3 id="resit-2">Étape 2 : Attribution des matières</h3>
+{{ fig('r2', 'Étape 2 : attribution des matières aux enseignants') }}
+
+<h3 id="resit-3">Étape 3 : Affectation des salles</h3>
+<p>Les salles affectées à chaque niveau, puis <span class="kbd">💾 Enregistrer l'affectation des salles de tous les niveaux</span>.</p>
+{{ fig('r3', 'Étape 3 : salles par niveau') }}
+
+<h3 id="resit-4">Étape 4 : Jours et horaires des examens</h3>
+<p>Ajouter des jours, copier un jour sur un autre, ajouter ou supprimer des créneaux, puis répartir les niveaux sur les créneaux de chaque jour (y compris les niveaux de réserve) et cliquer sur <span class="kbd">💾 Enregistrer la répartition des niveaux</span> pour chaque jour.</p>
+{{ fig('r4', 'Étape 4 : jours et créneaux') }}
+
+<h3 id="resit-5">Étape 5 : Contraintes et conditions</h3>
+<ul>
+  <li><b>❌ Incompatibilité des niveaux</b> (stricte) : deux niveaux qui ne composent pas sur le même créneau. <span class="kbd">🤖 Extraction automatique des niveaux communs</span> détecte les niveaux liés par le signe (+).</li>
+  <li><b>🌟 Enseignants prioritaires</b> : leurs jours sont regroupés au maximum, avec un mode souple, consécutif ou séparé.</li>
+  <li><b>🚗 Accompagnement</b> : deux enseignants qui viennent ensemble (une seule voiture).</li>
+  <li><b>⚡ Séparation</b> : deux enseignants qui n'ont aucun jour en commun.</li>
+  <li><b>😴 Dispense de la première séance</b> tous les jours.</li>
+  <li><b>🛡️ Groupes d'isolement</b> : même règle que dans le système de surveillance.</li>
+</ul>
+{{ fig('r5', 'Étape 5 : contraintes du rattrapage') }}
+
+<h3 id="resit-6">Étape 6 : Répartition intelligente et exportation</h3>
+<p>Réglez la durée maximale de recherche, le taux de destruction et les préférences de regroupement, puis cliquez sur <span class="kbd">🚀 Lancer la répartition et le suivi en direct</span>. À la fin s'affichent les contraintes non satisfaites s'il y en a, et les boutons d'exportation des plannings des niveaux et des enseignants.</p>
+{{ fig('r6', 'Étape 6 : paramètres de la répartition') }}
+{{ fig('r6_results', 'Fin de la répartition et exportation') }}
+
+<h3 id="resit-7">Étape 7 : Gestion des résultats et communication</h3>
+<p>Les archives, la modification manuelle via Excel (télécharger le planning, le modifier, l'envoyer et cliquer sur <span class="kbd">🔄 Valider les modifications et mettre à jour le système</span>), et la publication du planning aux enseignants ou son masquage.</p>
+{{ fig('r7', 'Étape 7 du système de rattrapage') }}
+</section>
+
+<!-- ======================================================== -->
+<section class="chap" id="cycle">
+<h2>8. Le cycle du semestre et les archives</h2>
+<p>Chaque système possède un « espace de travail » qui porte le nom du semestre et de l'année. Déroulement habituel d'une année universitaire :</p>
+<ol class="steps">
+  <li><b>Avant le semestre</b> : ouvrir le dépôt des vœux, puis le fermer, examiner et valider les vœux, puis construire et publier les emplois du temps.</li>
+  <li><b>Fin du semestre</b> : dans le système de surveillance, commencer le semestre correspondant en important les données des emplois du temps, puis construire et publier le calendrier de surveillance.</li>
+  <li><b>Rattrapage</b> : importer les données de la surveillance, puis construire et publier le planning du rattrapage.</li>
+  <li><b>Archivage</b> : à l'étape 7 de chaque système, <span class="kbd">🗂️ Enregistrer une copie dans les archives maintenant</span>. Les archives conservent le planning publié tel que les enseignants l'ont vu.</li>
+  <li><b>Nouveau semestre</b> : depuis la page d'accueil, <span class="kbd">➡️ Commencer un nouveau semestre</span>.</li>
+</ol>
+<h3>Options au démarrage d'un nouveau semestre</h3>
+<table class="t">
+  <tr><th>Système</th><th>Options</th></tr>
+  <tr><td>Emplois du temps</td><td>Matières : copier les matières du même semestre de l'année précédente (depuis les archives), garder les matières actuelles, ou commencer sans matières ; avec le choix de garder les attributions et les contraintes.<br><small>Toujours conservés : les enseignants et leurs comptes, les salles, les niveaux, la structure horaire. Toujours effacés : l'emploi du temps généré et publié et les vœux des enseignants.</small></td></tr>
+  <tr><td>Surveillance</td><td>Importer les enseignants, niveaux et matières des emplois du temps du même semestre.<br><small>Conservés : enseignants, salles, niveaux et leurs salles, réglages généraux. Effacés : matières et attributions, jours d'examen, planning généré et publié.</small></td></tr>
+  <tr><td>Rattrapage</td><td>Importer les données de la surveillance semestrielle du même semestre.<br><small>Conservés : enseignants, salles, niveaux et leurs salles, contraintes. Effacés : matières et attributions, jours et horaires, planning généré et publié.</small></td></tr>
+</table>
+<div class="warn">⚠️ Tout l'espace de travail actuel est archivé automatiquement avant le démarrage d'un nouveau semestre, et peut être restauré à tout moment. Il reste préférable d'enregistrer une copie manuelle après la publication définitive. N'utilisez pas la « réinitialisation complète » pour passer d'un semestre à l'autre : elle efface tout.</div>
+<h3>Le tableau des archives</h3>
+<p>L'étape 7 de chaque système liste les copies archivées : semestre, motif de l'enregistrement (fin de semestre, enregistrement manuel, avant une restauration), date et taille. Chaque copie dispose de quatre actions :</p>
+<ul>
+  <li><b>Afficher</b> : ouvre le planning publié de ce semestre dans une page en lecture seule.</li>
+  <li><b>Télécharger</b> : le fichier de la copie.</li>
+  <li><b>Restaurer</b> : la copie remplace l'espace de travail actuel, après archivage de celui-ci.</li>
+  <li><b>Supprimer</b> : définitif, sans retour possible.</li>
+</ul>
+</section>
+
+<!-- ======================================================== -->
+<section class="chap" id="teacher">
+<h2>9. Le portail de l'enseignant</h2>
+<p>L'enseignant se connecte avec le nom d'utilisateur et le mot de passe remis par le chef de département, et y trouve :</p>
+<ul>
+  <li><b>Les matières qui lui sont officiellement attribuées</b> à ce jour.</li>
+  <li><b>La fiche de vœux</b> (quand la période est ouverte) : choisir les jours de travail disponibles (au moins deux), puis les matières souhaitées, puis <span class="kbd">Envoyer les vœux à l'administration</span>. Un message s'affiche quand la période est fermée.</li>
+  <li><b>L'emploi du temps</b> une fois publié, avec un bouton <span class="kbd">Imprimer l'emploi du temps</span>.</li>
+  <li><b>Les surveillances</b> des examens semestriels et de <b>rattrapage</b> une fois publiées.</li>
+</ul>
+{{ fig('teacher', "Le portail de l'enseignant") }}
+<div class="note">💡 Le compte d'un enseignant est lié à son nom dans la liste des enseignants. Si le nom diffère entre l'enseignement et la surveillance (une espace en trop ou une hamza), l'étape 7 signale les enseignants sans compte correspondant et propose le nom le plus proche s'il existe. Uniformisez le nom pour que l'enseignant voie son planning.</div>
+</section>
+
+<!-- ======================================================== -->
+<section class="chap" id="superadmin">
+<h2>10. Le super administrateur</h2>
+<p>Le panneau d'administration centrale affiche des chiffres généraux et le tableau des départements abonnés :</p>
+<ul>
+  <li><span class="kbd">Ajouter un nouveau département</span> : nom du département, nom d'utilisateur de son chef, mot de passe initial.</li>
+  <li><b>Droits d'accès aux systèmes</b> : un clic sur le badge « Enseignement » ou « Examens » active ou verrouille ce système pour le département.</li>
+  <li><b>Actions</b> : renommer, changer le mot de passe du chef de département, supprimer le département.</li>
+  <li><span class="kbd">Paramètres de mon compte</span> : changer les identifiants du super administrateur.</li>
+</ul>
+{{ fig('sa', 'Le panneau du super administrateur') }}
+<div class="warn">⚠️ Un mot de passe de super administrateur oublié ne se récupère pas depuis la plateforme. Il est réinitialisé par l'exploitant de la plateforme (l'administrateur technique) à l'aide de l'outil de maintenance fourni.</div>
+</section>
+
+<!-- ======================================================== -->
+<section class="chap" id="faq">
+<h2>11. Questions fréquentes</h2>
+<h4>L'algorithme s'est terminé avec des erreurs ou des manques. Que faire ?</h4>
+<p>Lisez le rapport des erreurs. La cause est généralement une contrainte stricte impossible à satisfaire : un enseignant avec moins de jours que de séances, des salles insuffisantes, ou une contrainte des identifiants contradictoire. Assouplissez la contrainte ou rendez-la « souple », puis relancez la génération. Augmenter le nombre d'itérations ou la durée de recherche peut aussi aider.</p>
+<h4>J'ai arrêté la recherche avant la fin. Le résultat est-il perdu ?</h4>
+<p>Oui. Aucun résultat n'est enregistré à l'arrêt ; cliquez de nouveau sur le bouton de génération ou de répartition.</p>
+<h4>Un enseignant ne voit pas son emploi du temps.</h4>
+<p>Vérifiez trois choses : le planning est publié (📢 Envoyer aux enseignants), l'enseignant a un compte (🔑 Compte), et le nom du compte correspond au nom dans le système (voir l'avertissement de l'étape 7).</p>
+<h4>J'ai modifié l'emploi du temps dans Excel. Comment le réimporter ?</h4>
+<p>À l'étape 7, Importer les emplois du temps (Excel). Gardez la structure du fichier exporté et ne changez pas les en-têtes de colonnes.</p>
+<h4>Quelle différence entre « Enregistrer les paramètres » et la « sauvegarde .json » ?</h4>
+<p>« Enregistrer les paramètres » ne garde que la structure, les contraintes et les paramètres de l'algorithme. Le fichier .json est une copie complète des données du département : enseignants, matières, emplois du temps et comptes.</p>
+<h4>Pourquoi l'année paraît-elle inversée (2027/2026) dans l'interface arabe ?</h4>
+<p>C'est l'ordre d'affichage arabe, de droite à gauche ; l'année est correcte. Les interfaces anglaise et française affichent 2026/2027.</p>
+<h4>Peut-on annuler une « réinitialisation complète » ?</h4>
+<p>Seulement en envoyant une copie .json antérieure : téléchargez donc une sauvegarde avant tout effacement.</p>
+<h4>Où sont conservées les données dans la version de bureau ?</h4>
+<p>Dans le fichier de base de données du dossier <code>instance</code>, à côté du programme, ou dans le dossier de données de l'utilisateur si le programme est installé dans Program Files. Copiez ce fichier régulièrement par précaution.</p>
+</section>
+
+<p class="foot">Plateforme UniPlan — Version 4.0 — Conception et développement : Pr Yahia Chaib © 2026<br>Les captures d'écran de ce guide utilisent des données de démonstration aux noms fictifs.</p>
+</div>
+</body>
+</html>
