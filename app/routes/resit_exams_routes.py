@@ -721,6 +721,9 @@ def start_solver():
     if mode == 'desktop':
         from app.memory_logger import store
         with store.lock:
+            # نقرة ثانية أثناء التوزيع لا تطلق توزيعاً ثانياً يكتب فوق الأول
+            if store.status.get(f"running_{tenant_id}"):
+                return jsonify({"success": False, "error": _("عملية التوزيع تعمل حالياً في قسمك.")}), 409
             store.status[f"running_{tenant_id}"] = True
             store.status[f"done_{tenant_id}"] = None
             store.status[f"progress_{tenant_id}"] = None
