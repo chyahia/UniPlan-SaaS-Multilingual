@@ -1,7 +1,9 @@
 # Copyright (c) 2026 Chaib Yahia. All rights reserved.
 # This software is licensed under the CC BY-NC 4.0 License. Commercial use is strictly prohibited.
 import copy
+import functools
 import random
+import re
 import time
 import math
 from collections import defaultdict, deque
@@ -1165,15 +1167,33 @@ def validate_start_end_times(teacher_schedule, special_constraints, teacher_cons
     return failures
 
 
+@functools.lru_cache(maxsize=4096)
+def _identifier_pattern(identifier):
+    """نمط يطابق المعرّف دون أن يكون جزءاً من رقم أطول: «ف1» لا تطابق داخل «ف10» أو «ف11»."""
+    digits = '0-9٠-٩۰-۹'
+    pattern = re.escape(identifier)
+    if identifier[-1:].isdigit():
+        pattern += f'(?![{digits}])'
+    if identifier[:1].isdigit():
+        pattern = f'(?<![{digits}])' + pattern
+    return re.compile(pattern)
+
+
+@functools.lru_cache(maxsize=65536)
+def _contained_identifier_cached(course_name, identifiers_for_level):
+    # الأطول أولاً: «ف10» يُفحص قبل «ف1»
+    for identifier in sorted((i for i in identifiers_for_level if i), key=len, reverse=True):
+        if _identifier_pattern(identifier).search(course_name):
+            return identifier
+    return None
+
+
 def get_contained_identifier(course_name, identifiers_for_level):
-    """تبحث عن أول معرّف من القائمة موجود داخل اسم المادة"""
+    """تبحث عن المعرّف (الفوج أو التخصص) الموجود داخل اسم المادة"""
     # 🛡️ الحماية من القيم الفارغة للنصوص
     if not course_name or not identifiers_for_level:
         return None
-    for identifier in identifiers_for_level:
-        if identifier and identifier in course_name:
-            return identifier
-    return None
+    return _contained_identifier_cached(str(course_name), tuple(str(i).strip() for i in identifiers_for_level))
 
 def mutate(
     schedule, all_lectures, days, slots, rooms_data, teachers, all_levels,
