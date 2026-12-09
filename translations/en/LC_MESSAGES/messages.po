@@ -8466,3 +8466,12 @@ msgstr "Group code:"
 
 msgid "ضع مسافة قبل الحرف إذا أردت فصله عن الرمز البيداغوجي"
 msgstr "Put a space before the letter if you want to separate it from the pedagogical symbol"
+
+msgid "هؤلاء الأساتذة لا يقابلهم حساب في البوابة، فلن يروا مهامهم:"
+msgstr "These teachers have no matching portal account, so they will not see their duties:"
+
+msgid "هل تقصد:"
+msgstr "Did you mean:"
+
+msgid "وحّد الاسم هنا أو في التدريس ليظهر للأستاذ."
+msgstr "Make the name identical here or in teaching so the teacher can see it."

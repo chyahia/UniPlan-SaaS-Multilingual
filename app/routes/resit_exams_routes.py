@@ -907,7 +907,10 @@ def phase7():
     pub_setting = ExamSetting.query.filter_by(key='is_resit_published', tenant_id=tenant_id).first()
     is_published = pub_setting.value == '1' if pub_setting else False
     
-    return render_template('resit_exams/phase7.html', db=db_dict, has_schedule=bool(final_schedule), is_published=is_published)
+    from app.names import unlinked_names
+    unlinked = unlinked_names(session.get('tenant_id'), sorted(db_dict.get('teachers', []) or []))
+    return render_template('resit_exams/phase7.html', db=db_dict, has_schedule=bool(final_schedule),
+                           is_published=is_published, unlinked=unlinked)
 
 # ==========================================
 # 🌟 التصدير للإكسل (ديناميكي يدعم العربية والإنجليزية)

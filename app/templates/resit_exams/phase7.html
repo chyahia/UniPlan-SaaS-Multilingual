@@ -52,6 +52,17 @@
                         {{ _('👨‍🏫 إرسال الجدول للأساتذة (البوابة)') }}
                     </div>
                     <div class="card-body bg-light text-center d-flex flex-column justify-content-center">
+                        {% if unlinked %}
+                            <div class="alert alert-warning text-start small mb-3">
+                                <b>⚠️ {{ _('هؤلاء الأساتذة لا يقابلهم حساب في البوابة، فلن يروا مهامهم:') }}</b>
+                                <ul class="mb-1 mt-1">
+                                {% for u in unlinked %}
+                                    <li>{{ u.name }}{% if u.suggestion %} — {{ _('هل تقصد:') }} «{{ u.suggestion }}»؟{% endif %}</li>
+                                {% endfor %}
+                                </ul>
+                                {{ _('وحّد الاسم هنا أو في التدريس ليظهر للأستاذ.') }}
+                            </div>
+                        {% endif %}
                         
                         {% if is_published %}
                             <div class="alert alert-success fw-bold p-4 mb-4 shadow-sm">

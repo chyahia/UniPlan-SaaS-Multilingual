@@ -8,6 +8,16 @@ from flask_babel import _
 # تسمية Blueprint بشكل مستقل لمنع التضارب
 exams_conditions_bp = Blueprint('exams_conditions', __name__)
 
+
+@exams_conditions_bp.route('/exams/api/unlinked-teachers', methods=['GET'])
+def unlinked_exam_teachers():
+    """أساتذة الحراسة الذين لا يقابلهم حساب أستاذ، فلن يروا حراساتهم في البوابة."""
+    from app.database import ExamTeacher
+    from app.names import unlinked_names
+    tenant_id = session.get('tenant_id')
+    names = [t.name for t in ExamTeacher.query.filter_by(tenant_id=tenant_id).order_by(ExamTeacher.name).all()]
+    return jsonify({'unlinked': unlinked_names(tenant_id, names)})
+
 @exams_conditions_bp.route('/exams/api/settings', methods=['GET'])
 def get_settings():
     """جلب كل إعدادات وقيود البرنامج المحفوظة (للإمتحانات)"""

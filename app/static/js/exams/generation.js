@@ -710,3 +710,21 @@ document.addEventListener('DOMContentLoaded', () => {
         })
         .catch(() => {});
 });
+
+// ==========================================
+// 👥 أساتذة الحراسة الذين لا يقابلهم حساب في البوابة (لن يروا حراساتهم)
+// ==========================================
+function loadUnlinkedTeachers() {
+    const box = document.getElementById('unlinked-teachers-box');
+    if (!box) return;
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]));
+    fetch('/exams/api/unlinked-teachers').then(r => r.json()).then(data => {
+        const list = data.unlinked || [];
+        if (list.length === 0) { box.style.display = 'none'; box.innerHTML = ''; return; }
+        box.innerHTML = `<b>⚠️ ${esc(_t('هؤلاء الأساتذة لا يقابلهم حساب في البوابة، فلن يروا مهامهم:'))}</b>
+            <ul style="margin: 6px 0;">${list.map(u => `<li>${esc(u.name)}${u.suggestion ? ` — ${esc(_t('هل تقصد:'))} «${esc(u.suggestion)}»؟` : ''}</li>`).join('')}</ul>
+            ${esc(_t('وحّد الاسم هنا أو في التدريس ليظهر للأستاذ.'))}`;
+        box.style.display = 'block';
+    }).catch(() => {});
+}
+document.addEventListener('DOMContentLoaded', loadUnlinkedTeachers);

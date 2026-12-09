@@ -7865,3 +7865,12 @@ msgstr "Valider la demande de cet enseignant ?"
 
 msgid "اعتماد كل الرغبات الجديدة دفعة واحدة؟"
 msgstr "Valider toutes les nouvelles demandes en une seule fois ?"
+
+msgid "هؤلاء الأساتذة لا يقابلهم حساب في البوابة، فلن يروا مهامهم:"
+msgstr "Ces enseignants n'ont pas de compte correspondant dans le portail ; ils ne verront pas leurs tâches :"
+
+msgid "هل تقصد:"
+msgstr "Vouliez-vous dire :"
+
+msgid "وحّد الاسم هنا أو في التدريس ليظهر للأستاذ."
+msgstr "Harmonisez le nom ici ou dans l'enseignement pour que l'enseignant le voie."

@@ -3,6 +3,7 @@
 from flask import Blueprint, render_template, session, redirect, url_for, jsonify, request
 from app.database import db, Teacher, Course, Setting, TeacherRequest, ExamSetting, ExamTeacher
 import json
+from app.names import name_key
 from flask_babel import _ # ✨ استيراد دالة الترجمة
 
 teacher_portal_bp = Blueprint('teacher_portal', __name__)
@@ -57,7 +58,10 @@ def get_teacher_data():
     if is_published and sched_setting and sched_setting.value:
         all_prof_schedules = json.loads(sched_setting.value)
         # 🟢 تعديل 3: استخراج جدول هذا الأستاذ مباشرة بصيغة المصفوفة التي تفهمها الجافاسكريبت
-        my_schedule = all_prof_schedules.get(teacher_name, [])
+        my_schedule = all_prof_schedules.get(teacher_name)
+        if my_schedule is None:  # الاسم تغيّر قليلاً بعد النشر (مسافة، همزة...)
+            my_key = name_key(teacher_name)
+            my_schedule = next((v for k, v in all_prof_schedules.items() if name_key(k) == my_key), [])
 
     assigned_courses = [{"name": c.name, "level": _("، ").join([l.name for l in c.levels])} for c in courses if c.teacher_id == teacher_id]
     
@@ -92,7 +96,10 @@ def get_teacher_data():
             exam_times = sorted(list(times_set))
 
             # معرفة المواد المملوكة للأستاذ
-            exam_teacher = ExamTeacher.query.filter_by(name=teacher_name, tenant_id=tenant_id).first()
+            # الحراسة تحفظ الأستاذ باسمه: مطابقة متسامحة مع اسم حساب التدريس
+            my_key = name_key(teacher_name)
+            exam_teacher = next((t for t in ExamTeacher.query.filter_by(tenant_id=tenant_id).all()
+                                 if name_key(t.name) == my_key), None)
             owned_subjects = []
             # --- 1. في الجزء الخاص بـ (معرفة المواد المملوكة للأستاذ) ---
             if exam_teacher:
@@ -106,7 +113,7 @@ def get_teacher_data():
             for date, time_slots in full_exam_sched.items():
                 for time_slot, exams in time_slots.items():
                     for exam in exams:
-                        is_guard = teacher_name in exam.get('guards', [])
+                        is_guard = any(name_key(g) == my_key for g in exam.get('guards', []))
                         is_owner = (exam.get('subject'), exam.get('level')) in owned_subjects
                         
                         if is_guard or is_owner:
@@ -150,12 +157,13 @@ def get_teacher_data():
             for date, time_slots in full_resit_sched.items():
                 for time_slot, levels in time_slots.items():
                     for level, data in levels.items():
-                        is_owner = teacher_name in data.get('subject_teachers', [])
+                        my_key = name_key(teacher_name)
+                        is_owner = any(name_key(t) == my_key for t in data.get('subject_teachers', []))
                         
                         is_guard = False
                         my_rooms = []
                         for room, guards in data.get('rooms', {}).items():
-                            if teacher_name in guards:
+                            if any(name_key(g) == my_key for g in guards):
                                 is_guard = True
                                 my_rooms.append(room)
                                 

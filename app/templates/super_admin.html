@@ -121,8 +121,10 @@
             <p style="font-size: 13px; color: #7f8c8d; margin-bottom: 15px;">{{ _('أدخل معلومات الدخول الجديدة التي ترغب باستخدامها مستقبلاً.') }}</p>
 
             <!-- ✨ text-align: start -->
-            <input type="text" id="sa-new-username" placeholder="{{ _('اسم المستخدم الجديد...') }}" style="text-align: start;">
-            <input type="password" id="sa-new-password" placeholder="{{ _('كلمة المرور الجديدة...') }}" style="text-align: start;">
+            <input type="text" id="sa-new-username" placeholder="{{ _('اسم المستخدم') }}" autocomplete="username" style="text-align: start;">
+            <input type="password" id="sa-current-password" placeholder="{{ _('كلمة المرور الحالية (إلزامية)') }}" autocomplete="current-password" style="text-align: start;">
+            <input type="password" id="sa-new-password" placeholder="{{ _('كلمة المرور الجديدة (اتركها فارغة لإبقاء الحالية)') }}" autocomplete="new-password" style="text-align: start;">
+            <input type="password" id="sa-confirm-password" placeholder="{{ _('أعد كتابة كلمة المرور الجديدة') }}" autocomplete="new-password" style="text-align: start;">
 
             <div class="modal-actions" style="justify-content: center;">
                 <button class="btn-cancel" onclick="closeSuperAdminSettings()">{{ _('إلغاء') }}</button>
@@ -235,8 +237,8 @@
         }
 
         function openSuperAdminSettings() {
-            document.getElementById('sa-new-username').value = '';
-            document.getElementById('sa-new-password').value = '';
+            document.getElementById('sa-new-username').value = {{ session.get('username', '')|tojson }};
+            ['sa-current-password', 'sa-new-password', 'sa-confirm-password'].forEach(id => document.getElementById(id).value = '');
             document.getElementById('superadmin-settings-modal').style.display = 'flex';
         }
 
@@ -245,15 +247,18 @@
         }
 
         function saveSuperAdminCredentials() {
-            const user = document.getElementById('sa-new-username').value;
+            const user = document.getElementById('sa-new-username').value.trim();
+            const current = document.getElementById('sa-current-password').value;
             const pass = document.getElementById('sa-new-password').value;
+            const confirmPass = document.getElementById('sa-confirm-password').value;
 
-            if(!user || !pass) return alert("{{ _('يرجى ملء جميع الحقول!') }}");
+            if(!user || !current) return alert({{ _('أدخل اسم المستخدم وكلمة المرور الحالية.')|tojson }});
+            if(pass !== confirmPass) return alert({{ _('كلمتا المرور الجديدتان غير متطابقتين.')|tojson }});
 
             fetch('/api/super_admin/change_credentials', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({username: user, password: pass})
+                body: JSON.stringify({username: user, password: pass, current_password: current})
             })
             .then(res => res.json())
             .then(data => {
@@ -284,6 +289,9 @@
         function resetPassword(tenantId, tenantName) {
             const newPassword = prompt(`{{ _('أدخل كلمة المرور الجديدة لحساب رئيس قسم') }} "${tenantName}":`);
             if(!newPassword) return;
+            if(prompt({{ _('أعد كتابة كلمة المرور الجديدة')|tojson }}) !== newPassword) {
+                return alert({{ _('كلمتا المرور الجديدتان غير متطابقتين.')|tojson }});
+            }
 
             fetch(`/api/super_admin/tenant/${tenantId}/reset_password`, {
                 method: 'POST',

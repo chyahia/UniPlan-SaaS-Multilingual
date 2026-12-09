@@ -199,16 +199,18 @@ def change_super_admin_credentials():
     if session.get('role') != 'super_admin':
         return jsonify({"error": _("غير مصرح")}), 403
 
-    data = request.json
-    new_username = data.get('username')
-    new_password = data.get('password')
+    data = request.get_json(silent=True) or {}
+    new_username = (data.get('username') or '').strip()
+    new_password = data.get('password') or ''          # اختيارية: فارغة = إبقاء كلمة المرور الحالية
+    current_password = data.get('current_password') or ''
 
-    if not new_username or not new_password:
-        return jsonify({"error": _("يرجى توفير اسم المستخدم وكلمة المرور الجديدة")}), 400
+    if not new_username:
+        return jsonify({"error": _("اسم المستخدم مطلوب.")}), 400
 
-    pw_err = password_error(new_password, MIN_ADMIN_PASSWORD)
-    if pw_err:
-        return jsonify({"error": pw_err}), 400
+    if new_password:
+        pw_err = password_error(new_password, MIN_ADMIN_PASSWORD)
+        if pw_err:
+            return jsonify({"error": pw_err}), 400
 
     try:
         # البحث عن حساب المدير العام (الذي قام بتسجيل الدخول حالياً)
@@ -216,10 +218,20 @@ def change_super_admin_credentials():
         if not super_admin_user:
             return jsonify({"error": _("حساب المدير العام غير موجود")}), 404
 
-        # تحديث البيانات وتشفير كلمة المرور الجديدة
+        # كلمة المرور الحالية شرط لأي تغيير
+        from werkzeug.security import check_password_hash
+        if not current_password or not check_password_hash(super_admin_user.password_hash, current_password):
+            return jsonify({"error": _("كلمة المرور الحالية غير صحيحة.")}), 400
+
+        clash = User.query.filter(User.username == new_username, User.id != super_admin_user.id).first()
+        if clash:
+            return jsonify({"error": _("اسم المستخدم هذا محجوز لشخص آخر، يرجى اختيار اسم مختلف.")}), 400
+
         super_admin_user.username = new_username
-        super_admin_user.password_hash = generate_password_hash(new_password)
+        if new_password:
+            super_admin_user.password_hash = generate_password_hash(new_password)
         db.session.commit()
+        session['username'] = new_username
 
         return jsonify({"success": True, "message": _("تم تحديث بيانات الدخول الخاصة بك بنجاح!")})
     except Exception as e:

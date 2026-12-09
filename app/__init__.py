@@ -23,6 +23,23 @@ from app.routes.teacher_portal import teacher_portal_bp
 from app.routes.admin_requests import admin_requests_bp
 from app.routes.super_admin_routes import super_admin_bp
 
+def _stamp_new_database(app):
+    """قاعدة جديدة أنشأها create_all كاملة: تُعلَّم بآخر مراجعة ترحيل حتى تعمل
+    «flask db upgrade» عليها لاحقاً. (لا شيء يحدث إن كانت معلَّمة، أو لم يوجد مجلد migrations كما في نسخة exe.)"""
+    import logging
+    from sqlalchemy import inspect
+    migrations_dir = os.path.join(os.path.dirname(app.root_path), 'migrations')
+    if not os.path.isdir(migrations_dir):
+        return
+    try:
+        if 'alembic_version' in inspect(db.engine).get_table_names():
+            return
+        from flask_migrate import stamp
+        stamp(directory=migrations_dir)
+    except Exception:  # لا يمنع التشغيل أبداً
+        logging.getLogger(__name__).exception('Could not stamp the new database with the migration head')
+
+
 def create_app():
     load_dotenv()
     app = Flask(__name__)
@@ -112,6 +129,10 @@ def create_app():
     # 🔒 تفعيل الحماية: الجلسات، CSRF، حارس الصلاحيات، ترويسات الأمان
     init_security(app)
 
+    # أوامر الصيانة (استعادة حساب المدير العام): flask --app run reset-super-admin
+    from app.cli import register_cli
+    register_cli(app)
+
     # 💾 نسخة احتياطية تلقائية من قاعدة البيانات عند كل تشغيل (إن تغيّرت منذ آخر نسخة)
     from app.db_backup import backup_on_startup
     backup_on_startup(app)
@@ -121,6 +142,7 @@ def create_app():
 
     with app.app_context():
         db.create_all()
+        _stamp_new_database(app)
 
     # ==========================================
     # مسار جديد لتغيير لغة النظام ديناميكياً
