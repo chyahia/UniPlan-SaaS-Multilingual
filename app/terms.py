@@ -69,7 +69,7 @@ def label(program, year, term):
 
 
 # ما قد يأتي مع السنة عند النسخ من الصفحة أو الكتابة بلوحة مفاتيح عربية
-_BIDI_MARKS = re.compile('[\u200e\u200f\u202a-\u202e\u2066-\u2069\u061c\s]')
+_BIDI_MARKS = re.compile('[\u200e\u200f\u202a-\u202e\u2066-\u2069\u061c\\s]')
 _DIGITS = str.maketrans('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹', '01234567890123456789')
 _DASHES = re.compile('[\u2010-\u2015\u2212\u0640/]')
 

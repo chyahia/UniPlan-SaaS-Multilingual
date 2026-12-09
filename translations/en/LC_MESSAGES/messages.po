@@ -8493,3 +8493,9 @@ msgstr "These courses were not added because they already exist for the same lev
 
 msgid "تحديد مواد هذا المستوى"
 msgstr "Select this level's courses"
+
+msgid "دليل الاستخدام"
+msgstr "User guide"
+
+msgid "📘 دليل الاستخدام الكامل"
+msgstr "📘 Full user guide"

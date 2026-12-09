@@ -10,6 +10,7 @@ import re
 
 _TASHKEEL = re.compile('[ؐ-ًؚ-ٰٟۖ-ۭـ]')
 _SPACES = re.compile(r'\s+')
+_DIGITS = re.compile(r'[0-9٠-٩۰-۹]+')
 _MAP = str.maketrans({'أ': 'ا', 'إ': 'ا', 'آ': 'ا', 'ٱ': 'ا', 'ى': 'ي', 'ة': 'ه', 'ؤ': 'و', 'ئ': 'ي'})
 
 
@@ -37,12 +38,17 @@ def unlinked_names(tenant_id, names):
     accounts = (Teacher.query.join(User, User.teacher_id == Teacher.id)
                 .filter(Teacher.tenant_id == tenant_id, User.role == 'teacher').all())
     keys = {name_key(t.name): t.name for t in accounts}
+    # لا يُقترح حساب مرتبط أصلاً باسم آخر في القائمة (مثلاً «أستاذ 01» لمن اسمه «أستاذ 02»)
+    linked = {name_key(n) for n in names} & set(keys)
+    free_keys = [k for k in keys if k not in linked]
     result, seen = [], set()
     for n in names:
         k = name_key(n)
         if not k or k in keys or k in seen:
             continue
         seen.add(k)
-        close = get_close_matches(k, list(keys), n=1, cutoff=0.8)
+        # الأرقام تميّز أشخاصاً مختلفين («أستاذ 43» ليس «أستاذ 48»): لا يُقترح إلا اسم بالأرقام نفسها
+        same_digits = [f for f in free_keys if _DIGITS.findall(f) == _DIGITS.findall(k)]
+        close = get_close_matches(k, same_digits, n=1, cutoff=0.8)
         result.append({'name': n, 'suggestion': keys[close[0]] if close else None})
     return result

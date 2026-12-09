@@ -145,7 +145,7 @@
             <div class="dropdown">
                 <button class="dropbtn" onclick="toggleDropdown()" title="{{ _('خيارات إضافية') }}">⋮</button>
                 <div id="myDropdown" class="dropdown-content">
-                    <button id="help-button" class="dropdown-item">{{ _('❓ المساعدة ودليل الاستخدام') }}</button>
+                    <a href="/help#resit" target="_blank" rel="noopener" class="dropdown-item" style="text-decoration: none;">{{ _('📘 دليل الاستخدام الكامل') }}</a>
                     <div style="border-top: 1px solid #ecf0f1; margin: 5px 0;"></div>
                     <button id="about-button" class="dropdown-item">{{ _('ℹ️ عن البرنامج') }}</button>
                 </div>
@@ -162,27 +162,6 @@
             <p style="font-size: 16px; margin-bottom: 5px;">{{ _('تم تصميم وتطوير هذا النظام بواسطة:') }}</p>
             <p style="font-size: 24px; font-weight: bold; color: #2980b9; margin: 0;">{{ _('أ. د. يحيى شعيب') }}</p>
             <p style="font-size: 13px; color: #95a5a6; margin-top: 25px; margin-bottom: 0;">{{ _('جميع الحقوق محفوظة &copy; 2026') }}</p>
-        </div>
-    </div>
-
-    <!-- نافذة المساعدة ودليل الاستخدام -->
-    <div id="helpModal" style="display: none; position: fixed; z-index: 10001; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.6); backdrop-filter: blur(4px);">
-        <div style="background-color: #fff; margin: 5% auto; padding: 30px; width: 90%; max-width: 600px; max-height: 85vh; overflow-y: auto; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); position: relative; color: #333; text-align: start;">
-            <span id="closeHelpBtn" style="position: absolute; top: 10px; left: 15px; font-size: 28px; font-weight: bold; color: #aaa; cursor: pointer;" onmouseover="this.style.color='#e74c3c'" onmouseout="this.style.color='#aaa'">&times;</span>
-            <h3 style="color: #2c3e50; margin-top: 0; margin-bottom: 20px; font-size: 22px; text-align: center; border-bottom: 2px solid #ecf0f1; padding-bottom: 10px;">{{ _('❓ المساعدة ودليل الاستخدام') }}</h3>
-            <p style="font-weight: bold; color: #3498db; margin-top: 0; font-size: 16px;">{{ _('💡 مراحل العمل في نظام الاستدراكي:') }}</p>
-            <ul style="padding-right: 20px; margin-bottom: 20px; list-style-type: none; font-size: 15px; line-height: 1.6;">
-                <li style="margin-bottom: 12px;"><b>{{ _('1️⃣ المرحلة 1 (إدخال البيانات):') }}</b> {{ _('إضافة الأساتذة، القاعات، المستويات والمواد الأساسية.') }}</li>
-                <li style="margin-bottom: 12px;"><b>{{ _('2️⃣ المرحلة 2 (إسناد المواد):') }}</b> {{ _('ربط وتخصيص كل مادة بالأستاذ الذي يدرسها.') }}</li>
-                <li style="margin-bottom: 12px;"><b>{{ _('3️⃣ المرحلة 3 (تخصيص القاعات):') }}</b> {{ _('تحديد القاعات المخصصة لامتحان كل مستوى دراسي.') }}</li>
-                <li style="margin-bottom: 12px;"><b>{{ _('4️⃣ المرحلة 4 (الأيام والأوقات):') }}</b> {{ _('بناء الهيكل الزمني وجدولة أيام وفترات الامتحانات.') }}</li>
-                <li style="margin-bottom: 12px;"><b>{{ _('5️⃣ المرحلة 5 (القيود والشروط):') }}</b> {{ _('إدراج تعارضات المستويات (آلياً)، المرافقة، الإعفاءات، وتجميع الأيام.') }}</li>
-                <li style="margin-bottom: 12px;"><b>{{ _('6️⃣ المرحلة 6 (التوزيع والتصدير):') }}</b> {{ _('إطلاق الخوارزمية الذكية لتوليد الجدول وتصدير مسودات الوورد.') }}</li>
-                <li style="margin-bottom: 12px;"><b>{{ _('7️⃣ المرحلة 7 (الإدارة والنشر):') }}</b> {{ _('التعديل اليدوي الدقيق عبر الإكسل، والنشر الرسمي في بوابة الأساتذة.') }}</li>
-            </ul>
-            <div style="background: #fff3cd; color: #856404; padding: 12px; border-radius: 5px; border: 1px solid #ffeeba; font-size: 14px; text-align: center;">
-                <b>{{ _('⚠️ تلميح هام:') }}</b> {{ _('احرص على احترام تسلسل المراحل، وتأكد من اكتمال البيانات في كل مرحلة قبل الانتقال للتي تليها!') }}
-            </div>
         </div>
     </div>
 

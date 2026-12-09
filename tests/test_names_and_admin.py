@@ -44,10 +44,11 @@ def test_unlinked_names_lists_teachers_without_account(app, hod, make_user):
         t_id = t.id
     make_user('teacher', tenant_id=tid, teacher_id=t_id)
     with app.app_context():
-        res = unlinked_names(tid, ['سعاد  مراد', 'سعاد مرادي', 'كمال'])
+        linked = unlinked_names(tid, ['سعاد  مراد', 'كمال'])
+        res = unlinked_names(tid, ['سعاد مرادي', 'كمال'])
+    assert [r['name'] for r in linked] == ['كمال']   # «سعاد  مراد» يقابله حساب
     names = {r['name']: r['suggestion'] for r in res}
-    assert 'سعاد  مراد' not in names            # يقابله حساب
-    assert names['سعاد مرادي'] == 'سعاد مراد'  # اسم قريب مقترح
+    assert names['سعاد مرادي'] == 'سعاد مراد'  # اسم قريب مقترح (الحساب غير مرتبط باسم آخر)
     assert names['كمال'] is None
 
 
@@ -82,3 +83,28 @@ def test_new_database_is_stamped_with_migration_head(app):
         assert 'alembic_version' in inspect(db.engine).get_table_names()
         rev = db.session.execute(text('select version_num from alembic_version')).scalar()
     assert any(f.startswith(rev) for f in os.listdir(versions))
+
+
+def test_unlinked_names_does_not_suggest_an_already_linked_account(app, hod, make_user):
+    _, _, tid = hod
+    with app.app_context():
+        t = Teacher(name='أستاذ 01', tenant_id=tid)
+        db.session.add(t)
+        db.session.commit()
+        t_id = t.id
+    make_user('teacher', tenant_id=tid, teacher_id=t_id)
+    with app.app_context():
+        res = unlinked_names(tid, ['أستاذ 01', 'أستاذ 02'])
+    assert res == [{'name': 'أستاذ 02', 'suggestion': None}]
+
+
+def test_unlinked_names_never_suggests_a_different_number(app, hod, make_user):
+    _, _, tid = hod
+    with app.app_context():
+        t = Teacher(name='أستاذ 48', tenant_id=tid)
+        db.session.add(t)
+        db.session.commit()
+        t_id = t.id
+    make_user('teacher', tenant_id=tid, teacher_id=t_id)
+    with app.app_context():
+        assert unlinked_names(tid, ['أستاذ 43']) == [{'name': 'أستاذ 43', 'suggestion': None}]

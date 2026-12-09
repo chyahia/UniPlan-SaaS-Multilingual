@@ -7892,3 +7892,9 @@ msgstr "Ces matières n'ont pas été ajoutées car elles existent déjà pour l
 
 msgid "تحديد مواد هذا المستوى"
 msgstr "Sélectionner les matières de ce niveau"
+
+msgid "دليل الاستخدام"
+msgstr "Guide d'utilisation"
+
+msgid "📘 دليل الاستخدام الكامل"
+msgstr "📘 Guide d'utilisation complet"

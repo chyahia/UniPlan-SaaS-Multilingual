@@ -188,6 +188,15 @@ def create_app():
             return redirect(url_for('auth.login'))
         return render_template('super_admin.html')    
 
+    @app.route('/help')
+    def help_guide():
+        # دليل الاستخدام: صفحة عامة لا تحوي بيانات، بلغة الواجهة إن توفرت ترجمته
+        lang = get_locale()
+        name = f'help/guide_{lang}.html'
+        if lang == 'ar' or not os.path.exists(os.path.join(app.root_path, 'templates', name)):
+            name = 'help/guide_ar.html'
+        return render_template(name)
+
     # ==========================================
     # تسجيل المسارات (Blueprints)
     # ==========================================
