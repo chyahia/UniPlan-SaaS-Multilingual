@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- ✨ تحديد لغة واتجاه الصفحة ديناميكياً بناءً على اختيار المستخدم ✨ -->
-<html lang="{{ session.get('lang', 'ar') }}" dir="{{ 'ltr' if session.get('lang') == 'en' else 'rtl' }}">
+<html lang="{{ session.get('lang', 'ar') }}" dir="{{ 'rtl' if session.get('lang', 'ar') == 'ar' else 'ltr' }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -209,6 +209,7 @@
             <div style="display: flex; gap: 10px;">
                 <a href="{{ url_for('set_lang', lang='ar') }}" class="lang-btn {{ 'active' if session.get('lang', 'ar') == 'ar' else 'inactive' }}">العربية</a>
                 <a href="{{ url_for('set_lang', lang='en') }}" class="lang-btn {{ 'active' if session.get('lang') == 'en' else 'inactive' }}">English</a>
+                <a href="{{ url_for('set_lang', lang='fr') }}" class="lang-btn {{ 'active' if session.get('lang') == 'fr' else 'inactive' }}">Français</a>
             </div>
         </div>
 

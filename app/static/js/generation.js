@@ -300,7 +300,7 @@ function renderLevelSchedules(scheduleData, days, slots) {
 function exportFiles(url, defaultFileName, isProfessor = false, isFreeRoom = false) {
     if (!currentGenerationData) { alert(_t('لا توجد بيانات مصدرة. يرجى توليد الجدول أولاً.')); return; }
     
-    const lang = document.querySelector('input[name="export_lang"]:checked')?.value || 'ar';
+    const lang = (document.documentElement.lang || 'ar');
 
     // تحديد اسم الملف برمجياً بناءً على المسار واللغة 
     let finalFileName = defaultFileName;
@@ -343,7 +343,7 @@ function exportFiles(url, defaultFileName, isProfessor = false, isFreeRoom = fal
 }
 
 function exportPedagogicalLoad() {
-    const lang = document.querySelector('input[name="export_lang"]:checked')?.value || 'ar';
+    const lang = (document.documentElement.lang || 'ar');
     
     let finalFileName = lang === 'en' ? 'Teaching_Load.xlsx' : (lang === 'fr' ? 'Charge_Pedagogique.xlsx' : _t('العبء_البيداغوجي.xlsx'));
     
@@ -359,7 +359,7 @@ function exportComprehensiveList() {
         return; 
     }
     
-    const lang = document.querySelector('input[name="export_lang"]:checked')?.value || 'ar';
+    const lang = (document.documentElement.lang || 'ar');
 
     let finalFileName = lang === 'en' ? 'Comprehensive_List.xlsx' : (lang === 'fr' ? 'Liste_Globale.xlsx' : _t('القائمة_الشاملة_للجداول.xlsx'));
 
@@ -534,12 +534,6 @@ function refineSchedule() {
                             <p style="font-size: 14px; color: #7f8c8d; margin-bottom: 15px;">${_t("يمكنك تعديل الجداول برمجياً، أو تصديرها للإكسل وتعديلها خارجياً، ثم العودة لنشرها.")}</p>
                             
                             <div style="background: white; padding: 15px; border-radius: 6px; display: inline-block; border: 1px solid #ddd; margin-bottom: 15px;">
-                                
-                                <!-- 🟢 القائمة المنسدلة لاختيار لغة التصدير -->
-                                <select id="quick-export-lang" style="padding: 9px; border-radius: 4px; border: 1px solid #ccc; font-weight: bold; margin-inline-end: 10px; cursor: pointer; background: #f9f9f9;">
-                                    <option value="ar">العربية (Arabic)</option>
-                                    <option value="en">الإنجليزية (English)</option>
-                                </select>
                                 
                                 <button onclick="exportToExcel()" style="background: #207245; color: white; padding: 10px 15px; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 14px; margin-inline-start: 10px;">${_t("⬇️ تصدير الجداول (Excel)")}</button>
                                 
@@ -1052,8 +1046,7 @@ function exportToExcel() {
     if(!currentGenerationData || !currentGenerationData.schedule) return alert(_t("لا يوجد جدول لتصديره."));
     
     // 🟢 قراءة اللغة من القائمة المنسدلة الجديدة بشكل مباشر وصريح
-    const langSelect = document.getElementById('quick-export-lang');
-    const lang = langSelect ? langSelect.value : 'ar';
+    const lang = (document.documentElement.lang || 'ar');
 
     fetch('/api/export_excel', {
         method: 'POST',
@@ -1072,7 +1065,7 @@ function exportToExcel() {
         a.href = url;
         
         // تسمية الملف بناءً على اللغة
-        a.download = lang === 'en' ? 'University_Schedules.xlsx' : 'الجداول_الجامعية.xlsx';
+        a.download = lang === 'en' ? 'University_Schedules.xlsx' : (lang === 'fr' ? 'Emplois_Universitaires.xlsx' : 'الجداول_الجامعية.xlsx');
         
         a.click();
     });

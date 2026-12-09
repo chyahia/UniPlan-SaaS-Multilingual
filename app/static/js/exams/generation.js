@@ -330,7 +330,7 @@ async function exportScheduleWord() {
     const button = document.getElementById('export-schedule-word-button');
     button.disabled = true; button.textContent = _t('جاري التصدير...');
     
-    const lang = document.querySelector('input[name="export_lang"]:checked')?.value || 'ar';
+    const lang = (document.documentElement.lang || 'ar');
     let fileName = lang === 'en' ? 'Exams_Schedule.docx' : (lang === 'fr' ? 'Emplois_Examens.docx' : 'جداول_الامتحانات.docx');
 
     try {
@@ -356,7 +356,7 @@ async function exportProfScheduleWord() {
     const button = document.getElementById('export-prof-word-button');
     button.disabled = true; button.textContent = _t('جاري التصدير...');
 
-    const lang = document.querySelector('input[name="export_lang"]:checked')?.value || 'ar';
+    const lang = (document.documentElement.lang || 'ar');
     let fileName = lang === 'en' ? 'Profs_Guarding_Schedule.docx' : (lang === 'fr' ? 'Emplois_Surveillance_Profs.docx' : 'جداول_الحراسة_للأساتذة.docx');
 
     try {
@@ -382,7 +382,7 @@ async function exportProfScheduleAnonymous() {
     const button = document.getElementById('export-prof-anonymous-word-button');
     button.disabled = true; button.textContent = _t('جاري التصدير...');
 
-    const lang = document.querySelector('input[name="export_lang"]:checked')?.value || 'ar';
+    const lang = (document.documentElement.lang || 'ar');
     let fileName = lang === 'en' ? 'Profs_Schedule_Simplified.docx' : (lang === 'fr' ? 'Emplois_Surveillance_Simplifie.docx' : 'جداول_الحراسة_المبسطة.docx');
 
     try {

@@ -128,7 +128,7 @@ def create_app():
     @app.route('/set_lang/<lang>')
     def set_lang(lang):
         # نقبل فقط اللغات المدعومة
-        if lang in ['ar', 'en']:
+        if lang in ['ar', 'en', 'fr']:
             session['lang'] = lang
         # نعود بالمستخدم إلى الصفحة التي كان فيها (أو الرئيسية)
         return redirect(request.referrer or url_for('portal'))

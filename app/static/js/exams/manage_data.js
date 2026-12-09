@@ -145,8 +145,16 @@ function editHall(id, oldName, oldType) {
     const newName = prompt(_t('أدخل الاسم الجديد للقاعة:'), oldName);
     if (!newName || newName.trim() === '') return;
     
-    const newType = prompt(_t('أدخل نوع القاعة (صغيرة، متوسطة، كبيرة):'), oldType);
-    if (!['صغيرة', 'متوسطة', 'كبيرة'].includes(newType)) {
+    // يُقبل النوع بالعربية أو بلغة الواجهة، ويُحفظ دائماً بالعربية لأنه قيمة بيانات
+    const typeMap = {};
+    ['صغيرة', 'متوسطة', 'كبيرة'].forEach(t => {
+        typeMap[t] = t;
+        typeMap[String(_t(t)).trim().toLowerCase()] = t;
+    });
+    const typed = prompt(_t('أدخل نوع القاعة (صغيرة، متوسطة، كبيرة):'), _t(oldType));
+    if (typed === null) return;
+    const newType = typeMap[typed.trim()] || typeMap[typed.trim().toLowerCase()];
+    if (!newType) {
         return alert(_t('نوع القاعة غير صالح! يجب أن يكون: صغيرة أو متوسطة أو كبيرة'));
     }
 

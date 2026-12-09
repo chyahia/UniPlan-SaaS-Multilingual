@@ -592,7 +592,7 @@ def export_manual_distribution_template():
             df_level = pd.DataFrame(index=all_times, columns=all_dates)
             
             # ✨ 2. ترجمة ترويسة الفترة ديناميكياً
-            df_level.index.name = "Time Slot" if lang == 'en' else _("الفترة")
+            df_level.index.name = {"en": "Time Slot", "fr": "Créneau"}.get(lang) or _("الفترة")
             c_level_name = clean_string_for_matching(level_name)
             
             for date, slots in initial_schedule.items():
@@ -627,7 +627,9 @@ def export_manual_distribution_template():
 
             if unplaced_subjects:
                 # ✨ ترجمة صف "المواد غير الموزعة" للإنجليزية
-                unplaced_row_name = "--- Unassigned Subjects ---" if lang == 'en' else _("--- مواد غير موزعة ---")
+                # (النص العربي في الصيغة الفرنسية ضروري: عليه يعتمد الاستيراد لتجاهل هذا الصف)
+                unplaced_row_name = {"en": "--- Unassigned Subjects ---",
+                                     "fr": "--- مواد غير موزعة / Matières non réparties ---"}.get(lang) or _("--- مواد غير موزعة ---")
                 df_level.loc[unplaced_row_name] = ''
                 cell_texts = []
                 for s in unplaced_subjects:
@@ -664,7 +666,7 @@ def export_manual_distribution_template():
         writer.close()
         
         # ✨ 5. ترجمة اسم الملف المصدر
-        file_name = "Manual_Distribution_Template.xlsx" if lang == 'en' else _('مخطط_توزيع_المواد_للتعديل.xlsx')
+        file_name = {"en": "Manual_Distribution_Template.xlsx", "fr": "Modele_Repartition_Manuelle.xlsx"}.get(lang) or _('مخطط_توزيع_المواد_للتعديل.xlsx')
         
         return send_file(
             io.BytesIO(output.getvalue()), 
@@ -793,10 +795,16 @@ def export_final_excel():
             "الثلاثاء": "Tuesday", "الأربعاء": "Wednesday",
             "الخميس": "Thursday", "الجمعة": "Friday", "السبت": "Saturday"
         }
+        if lang == 'fr':
+            day_trans = {
+                "الأحد": "Dimanche", "الإثنين": "Lundi", "الاثنين": "Lundi",
+                "الثلاثاء": "Mardi", "الأربعاء": "Mercredi",
+                "الخميس": "Jeudi", "الجمعة": "Vendredi", "السبت": "Samedi"
+            }
 
         display_dates = []
         for d in all_dates:
-            if lang == 'en':
+            if lang in ('en', 'fr'):
                 new_d = d
                 for ar, en in day_trans.items():
                     if ar in new_d:
@@ -806,15 +814,15 @@ def export_final_excel():
                 display_dates.append(d)
 
         # ✨ 2. تجهيز المفاتيح لتوضيح البيانات داخل الخانة
-        subject_lbl = "مادة / Subject:" if lang == 'en' else "مادة:"
-        prof_lbl = "أستاذ / Professor:" if lang == 'en' else "أستاذ:"
-        level_lbl = "مستوى / Level:" if lang == 'en' else "مستوى:"
-        halls_lbl = "قاعات / Halls:" if lang == 'en' else "قاعات:"
-        guards_lbl = "حراس / Guards:" if lang == 'en' else "حراس:"
+        subject_lbl = {"en": "مادة / Subject:", "fr": "مادة / Matière:"}.get(lang, "مادة:")
+        prof_lbl = {"en": "أستاذ / Professor:", "fr": "أستاذ / Enseignant:"}.get(lang, "أستاذ:")
+        level_lbl = {"en": "مستوى / Level:", "fr": "مستوى / Niveau:"}.get(lang, "مستوى:")
+        halls_lbl = {"en": "قاعات / Halls:", "fr": "قاعات / Salles:"}.get(lang, "قاعات:")
+        guards_lbl = {"en": "حراس / Guards:", "fr": "حراس / Surveillants:"}.get(lang, "حراس:")
 
         for level_name in all_levels:
             df_level = pd.DataFrame(index=all_times, columns=display_dates)
-            df_level.index.name = "الوقت / Time" if lang == 'en' else _("الفترة")
+            df_level.index.name = {"en": "الوقت / Time", "fr": "الوقت / Heure"}.get(lang) or _("الفترة")
             
             for date_idx, date in enumerate(all_dates):
                 disp_date = display_dates[date_idx]
@@ -871,6 +879,8 @@ def export_final_excel():
             
             if lang == 'en':
                 note_cell.value = "⚠️ Note: Do not change the keys before the colon (:). Only modify data after it."
+            elif lang == 'fr':
+                note_cell.value = "⚠️ Remarque : ne modifiez pas les mots placés avant les deux-points (:). Modifiez uniquement les données qui les suivent."
             else:
                 note_cell.value = "⚠️ ملاحظة هامة: الرجاء عدم تغيير الكلمات المكتوبة قبل النقطتين الرأسيتين (:). قم بتعديل البيانات بعدها فقط."
                 
@@ -880,7 +890,7 @@ def export_final_excel():
         writer.close()
         
         # تغيير اسم الملف بناءً على اللغة
-        file_name = "Final_Invigilation_Schedule.xlsx" if lang == 'en' else _('الجدول_النهائي_للحراسة.xlsx')
+        file_name = {"en": "Final_Invigilation_Schedule.xlsx", "fr": "Planning_Final_Surveillance.xlsx"}.get(lang) or _('الجدول_النهائي_للحراسة.xlsx')
         return send_file(io.BytesIO(output.getvalue()), as_attachment=True, download_name=file_name, mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
     except Exception as e:
         import traceback; traceback.print_exc()

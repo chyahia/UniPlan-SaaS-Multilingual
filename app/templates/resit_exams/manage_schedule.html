@@ -39,6 +39,8 @@
                     {% set display_day = day %}
                     {% if session.get('lang', 'ar') == 'en' %}
                         {% set display_day = display_day|replace('الأحد', 'Sunday')|replace('الإثنين', 'Monday')|replace('الثلاثاء', 'Tuesday')|replace('الأربعاء', 'Wednesday')|replace('الخميس', 'Thursday')|replace('الجمعة', 'Friday')|replace('السبت', 'Saturday') %}
+                    {% elif session.get('lang') == 'fr' %}
+                        {% set display_day = display_day|replace('الأحد', 'Dimanche')|replace('الإثنين', 'Lundi')|replace('الاثنين', 'Lundi')|replace('الثلاثاء', 'Mardi')|replace('الأربعاء', 'Mercredi')|replace('الاربعاء', 'Mercredi')|replace('الخميس', 'Jeudi')|replace('الجمعة', 'Vendredi')|replace('السبت', 'Samedi')|replace('Sunday', 'Dimanche')|replace('Monday', 'Lundi')|replace('Tuesday', 'Mardi')|replace('Wednesday', 'Mercredi')|replace('Thursday', 'Jeudi')|replace('Friday', 'Vendredi')|replace('Saturday', 'Samedi') %}
                     {% else %}
                         {% set display_day = display_day|replace('Sunday', 'الأحد')|replace('Monday', 'الإثنين')|replace('Tuesday', 'الثلاثاء')|replace('Wednesday', 'الأربعاء')|replace('Thursday', 'الخميس')|replace('Friday', 'الجمعة')|replace('Saturday', 'السبت') %}
                     {% endif %}
@@ -62,6 +64,8 @@
                     {% set display_day = day %}
                     {% if session.get('lang', 'ar') == 'en' %}
                         {% set display_day = display_day|replace('الأحد', 'Sunday')|replace('الإثنين', 'Monday')|replace('الثلاثاء', 'Tuesday')|replace('الأربعاء', 'Wednesday')|replace('الخميس', 'Thursday')|replace('الجمعة', 'Friday')|replace('السبت', 'Saturday') %}
+                    {% elif session.get('lang') == 'fr' %}
+                        {% set display_day = display_day|replace('الأحد', 'Dimanche')|replace('الإثنين', 'Lundi')|replace('الاثنين', 'Lundi')|replace('الثلاثاء', 'Mardi')|replace('الأربعاء', 'Mercredi')|replace('الاربعاء', 'Mercredi')|replace('الخميس', 'Jeudi')|replace('الجمعة', 'Vendredi')|replace('السبت', 'Samedi')|replace('Sunday', 'Dimanche')|replace('Monday', 'Lundi')|replace('Tuesday', 'Mardi')|replace('Wednesday', 'Mercredi')|replace('Thursday', 'Jeudi')|replace('Friday', 'Vendredi')|replace('Saturday', 'Samedi') %}
                     {% else %}
                         {% set display_day = display_day|replace('Sunday', 'الأحد')|replace('Monday', 'الإثنين')|replace('Tuesday', 'الثلاثاء')|replace('Wednesday', 'الأربعاء')|replace('Thursday', 'الخميس')|replace('Friday', 'الجمعة')|replace('Saturday', 'السبت') %}
                     {% endif %}

@@ -30,7 +30,7 @@ if errorlevel 1 (
 
 echo.
 echo [2/4] Translations...
-pybabel compile -d translations -l en
+pybabel compile -d translations
 if errorlevel 1 (
     echo *** Translation compile failed. ***
     pause

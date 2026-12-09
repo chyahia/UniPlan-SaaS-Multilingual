@@ -8357,3 +8357,7 @@ msgstr "An internal error occurred. Reference code: {ref}"
 
 msgid "الملف كبير جداً: الحد الأقصى للرفع {n} ميغابايت."
 msgstr "The file is too large: the upload limit is {n} MB."
+
+#: app/templates/index.html
+msgid "حمّل الجداول لتعديلها ببرنامج الإكسل؛ يكون التصدير بلغة الواجهة الحالية."
+msgstr "Download the timetables to edit them in Excel; the export uses the current interface language."

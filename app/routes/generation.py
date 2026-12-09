@@ -238,9 +238,10 @@ def export_excel():
     lang = data.get('lang', 'ar') 
     
     # 1. تحديد المفاتيح
-    course_key = "مادة / Course:" if lang == 'en' else "مادة:"
-    prof_key = "أستاذ / Professor:" if lang == 'en' else "أستاذ:"
-    room_key = "قاعة / Room:" if lang == 'en' else "قاعة:"
+    # (الجزء العربي من كل مفتاح ضروري: عليه يعتمد الاستيراد من جديد)
+    course_key = {"en": "مادة / Course:", "fr": "مادة / Matière:"}.get(lang, "مادة:")
+    prof_key = {"en": "أستاذ / Professor:", "fr": "أستاذ / Enseignant:"}.get(lang, "أستاذ:")
+    room_key = {"en": "قاعة / Room:", "fr": "قاعة / Salle:"}.get(lang, "قاعة:")
     
     # 2. قاموس ترجمة الأيام
     day_trans = {
@@ -248,6 +249,12 @@ def export_excel():
         "الثلاثاء": "الثلاثاء / Tuesday", "الأربعاء": "الأربعاء / Wednesday",
         "الخميس": "الخميس / Thursday", "الجمعة": "الجمعة / Friday", "السبت": "السبت / Saturday"
     }
+    if lang == 'fr':
+        day_trans = {
+            "الأحد": "الأحد / Dimanche", "الإثنين": "الإثنين / Lundi", "الاثنين": "الإثنين / Lundi",
+            "الثلاثاء": "الثلاثاء / Mardi", "الأربعاء": "الأربعاء / Mercredi",
+            "الخميس": "الخميس / Jeudi", "الجمعة": "الجمعة / Vendredi", "السبت": "السبت / Samedi"
+        }
     
     wb = openpyxl.Workbook()
     wb.remove(wb.active) 
@@ -262,8 +269,8 @@ def export_excel():
         ws['A1'].fill = PatternFill(start_color="34495e", fill_type="solid")
         
         # 3. ترجمة الترويسة والأيام
-        display_days = [day_trans.get(d, d) if lang == 'en' else d for d in days]
-        time_header = "الوقت / Time" if lang == 'en' else _("الوقت")
+        display_days = [day_trans.get(d, d) if lang in ('en', 'fr') else d for d in days]
+        time_header = {"en": "الوقت / Time", "fr": "الوقت / Heure"}.get(lang) or _("الوقت")
         headers = [time_header] + display_days 
         ws.append(headers)
         
@@ -299,6 +306,8 @@ def export_excel():
         
         if lang == 'en':
             note_cell.value = "⚠️ Note: Do not change the text ending with a colon (:). Only modify the data in the lines below them."
+        elif lang == 'fr':
+            note_cell.value = "⚠️ Remarque : ne modifiez pas les lignes qui se terminent par deux-points (:). Modifiez uniquement les données des lignes situées en dessous."
         else:
             note_cell.value = "⚠️ ملاحظة هامة: الرجاء عدم تغيير الأسطر التي تنتهي بنقطتين رأسيتين (:). قم بتعديل البيانات في الأسطر التي تحتها فقط."
             

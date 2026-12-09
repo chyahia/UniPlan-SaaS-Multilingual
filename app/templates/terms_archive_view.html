@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ session.get('lang', 'ar') }}" dir="rtl">
+<html lang="{{ session.get('lang', 'ar') }}" dir="{{ 'rtl' if session.get('lang', 'ar') == 'ar' else 'ltr' }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -62,9 +62,6 @@
 
     <div class="bar">
         <b>{{ _('تصدير:') }}</b>
-        <select id="lang">
-            <option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option>
-        </select>
         {% if program == 'teaching' %}
             <a class="btn b1 exp" data-kind="levels" href="#">📄 {{ _('جداول المستويات (Word)') }}</a>
             <a class="btn b2 exp" data-kind="professors" href="#">👨‍🏫 {{ _('جداول الأساتذة (Word)') }}</a>
@@ -159,7 +156,7 @@
     document.querySelectorAll('a.exp').forEach(a => {
         a.addEventListener('click', e => {
             e.preventDefault();
-            window.location.href = {{ export|tojson }} + a.dataset.kind + '?lang=' + document.getElementById('lang').value;
+            window.location.href = {{ export|tojson }} + a.dataset.kind + '?lang=' + (document.documentElement.lang || 'ar');
         });
     });
 </script>

@@ -925,11 +925,17 @@ def export_excel():
         "الثلاثاء": "Tuesday", "الأربعاء": "Wednesday",
         "الخميس": "Thursday", "الجمعة": "Friday", "السبت": "Saturday"
     }
+    if lang == 'fr':
+        day_trans = {
+            "الأحد": "Dimanche", "الإثنين": "Lundi", "الاثنين": "Lundi",
+            "الثلاثاء": "Mardi", "الأربعاء": "Mercredi",
+            "الخميس": "Jeudi", "الجمعة": "Vendredi", "السبت": "Samedi"
+        }
 
-    # ✨ تجهيز أعمدة العرض (مع إضافة الترجمة في حالة اللغة الإنجليزية)
+    # ✨ تجهيز أعمدة العرض (مع إضافة الترجمة في حالة الإنجليزية أو الفرنسية)
     display_columns = []
     for d in all_days:
-        if lang == 'en':
+        if lang in ('en', 'fr'):
             ar_day = d.split('(')[0].strip()
             en_day = day_trans.get(ar_day, ar_day)
             date_part = d[d.find('('):] if '(' in d else ""
@@ -945,7 +951,7 @@ def export_excel():
         df_level = pd.DataFrame(index=all_times, columns=display_columns)
         
         # ✨ ترجمة عنوان الفترة
-        df_level.index.name = "Time / الفترة" if lang == 'en' else _("الفترة")
+        df_level.index.name = {"en": "Time / الفترة", "fr": "Heure / الفترة"}.get(lang) or _("الفترة")
 
         for idx, day in enumerate(all_days):
             display_day = display_columns[idx]
@@ -1001,7 +1007,7 @@ def export_excel():
     writer.close()
     output.seek(0)
     
-    file_name = "Resit_Schedule_Edit.xlsx" if lang == 'en' else _("الجدول_الاستدراكي_للتعديل.xlsx")
+    file_name = {"en": "Resit_Schedule_Edit.xlsx", "fr": "Rattrapage_Planning_Modifiable.xlsx"}.get(lang) or _("الجدول_الاستدراكي_للتعديل.xlsx")
     
     return send_file(
         output,
