@@ -159,9 +159,14 @@
 
             <div class="data-table-container" style="background: #fff; padding: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
                 <h3 id="title-manage-subjects" style="background-color: #fff3e0; color: #ef6c00; padding: 10px 15px; border-radius: 5px; margin-top: 0; border-right: 5px solid #f57c00;">{{ _('📚 قائمة المواد') }}</h3>
-                <div style="max-height: 300px; overflow-y: auto;">
-                    <table style="width: 100%; border-collapse: collapse; text-align: right;">
-                        <thead style="background: #f1f1f1; position: sticky; top: 0;">
+                <style>
+                    /* عنوان المستوى في جدول المواد (التبويب 2) */
+                    #manage-subjects-tbody tr.exam-level-group-row td { background: #fdebd0; color: #a04000; font-weight: bold;
+                        font-size: 15px; border-top: 2px solid #d35400; padding: 8px 10px; }
+                </style>
+                <div style="max-height: 480px; overflow-y: auto;">
+                    <table style="width: 100%; border-collapse: collapse; text-align: start;">
+                        <thead style="background: #f1f1f1; position: sticky; top: 0; z-index: 1;">
                             <tr><th>{{ _('المادة') }}</th><th>{{ _('المستوى التابعة له') }}</th><th style="width: 120px; text-align: center;">{{ _('إجراءات') }}</th></tr>
                         </thead>
                         <tbody id="manage-subjects-tbody"></tbody>

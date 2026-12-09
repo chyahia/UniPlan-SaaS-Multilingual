@@ -7886,3 +7886,9 @@ msgstr "Le démarrage d'un nouveau semestre et la correction du libellé se trou
 
 msgid "هذا آخر جدول مولَّد في ذلك السداسي؛ لم يُحفظ له جدول منشور."
 msgstr "Il s'agit du dernier emploi du temps généré pour ce semestre ; aucun emploi du temps publié n'a été enregistré."
+
+msgid "لم تُضف هذه المواد لأنها موجودة مسبقاً بالمستويات نفسها:"
+msgstr "Ces matières n'ont pas été ajoutées car elles existent déjà pour les mêmes niveaux :"
+
+msgid "تحديد مواد هذا المستوى"
+msgstr "Sélectionner les matières de ce niveau"

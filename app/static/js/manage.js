@@ -39,24 +39,35 @@ function loadManageTables() {
     });
 
     // 4. جدول المواد 
-    fetch('/api/courses').then(res => res.json()).then(data => {
+    Promise.all([fetch('/api/courses').then(res => res.json()), fetch('/api/levels').then(res => res.json())]).then(([data, levelOrder]) => {
         document.getElementById('title-manage-courses').innerText = `📚 ${_t('قائمة المواد')} (${data.length})`;
         const tbody = document.querySelector('#courses-table tbody');
-        tbody.innerHTML = data.map(c => `<tr id="course-row-${c.id}">
+        manageCoursesById = {};
+        data.forEach(c => { manageCoursesById[c.id] = c; });
+        const esc = typeof escHtmlText === 'function' ? escHtmlText : (v => String(v ?? ''));
+        // المستوى عنواناً بارزاً، وتحته مواده؛ مربع العنوان يحدد مواد هذا المستوى كلها
+        tbody.innerHTML = groupCoursesByLevel(data, levelOrder).map((g, gi) => `
+            <tr class="level-group-row">
+                <td style="text-align: center;">
+                    <input type="checkbox" class="course-group-chk" data-group="${gi}" onchange="toggleCourseGroup(this)" title="${esc(_t('تحديد مواد هذا المستوى'))}" style="transform: scale(1.3); cursor: pointer;">
+                </td>
+                <td colspan="7">🎓 ${esc(g.title)} <span class="level-group-count">(${g.courses.length})</span></td>
+            </tr>
+            ${g.courses.map(c => `<tr id="course-row-${c.id}" data-group="${gi}">
             <td style="text-align: center;">
-                <input type="checkbox" class="course-select-chk" value="${c.id}" onchange="updateBulkEditBar()" style="transform: scale(1.3); cursor: pointer;">
+                <input type="checkbox" class="course-select-chk" data-group="${gi}" value="${c.id}" onchange="updateBulkEditBar()" style="transform: scale(1.3); cursor: pointer;">
             </td>
-            <td>${c.name}</td>
-            <td>${c.levels || _t('غير محدد')}</td>
-            <td>${c.division || ''}</td>
-            <td>${c.specialization || ''}</td>
-            <td>${_t(c.course_nature || 'أعمال موجهة')}</td> 
-            <td>${_t(c.room_type || 'عادية')}</td>
+            <td>${esc(c.name)}</td>
+            <td>${esc(c.levels || _t('غير محدد'))}</td>
+            <td>${esc(c.division || '')}</td>
+            <td>${esc(c.specialization || '')}</td>
+            <td>${esc(_t(c.course_nature || 'أعمال موجهة'))}</td> 
+            <td>${esc(_t(c.room_type || 'عادية'))}</td>
             <td>
-                <button onclick="editCourseInline(${c.id}, '${c.name.replace(/'/g, "\\'")}', '${c.levels || ''}', '${c.room_type || 'عادية'}', '${(c.division || '').replace(/'/g, "\\'")}', '${(c.specialization || '').replace(/'/g, "\\'")}', '${(c.course_nature || 'أعمال موجهة').replace(/'/g, "\\'")}')" class="btn-edit">${_t('تعديل')}</button>
+                <button onclick="editCourseInline(${c.id})" class="btn-edit">${_t('تعديل')}</button>
                 <button onclick="deleteItem('/api/courses/${c.id}')" class="btn-delete">${_t('حذف')}</button>
             </td>
-        </tr>`).join('');
+        </tr>`).join('')}`).join('');
         
         document.getElementById('select-all-courses').checked = false;
         updateBulkEditBar();
@@ -103,10 +114,23 @@ function saveRoomEdit(id) {
     });
 }
 
+let manageCoursesById = {};
+
+function toggleCourseGroup(groupBox) {
+    document.querySelectorAll(`.course-select-chk[data-group="${groupBox.dataset.group}"]`).forEach(chk => chk.checked = groupBox.checked);
+    updateBulkEditBar();
+}
+
 // 2. تحويل سطر المادة إلى وضع التعديل (محدث بالشعبة والتخصص)
-function editCourseInline(id, oldName, oldLevelsStr, oldRoomType, oldDivision, oldSpecialization, oldNature) {
+function editCourseInline(id) {
+    const c = manageCoursesById[id] || {};
+    const esc = typeof escHtmlText === 'function' ? escHtmlText : (v => String(v ?? ''));
     const tr = document.getElementById(`course-row-${id}`);
-    const currentLevels = oldLevelsStr.split(' ، ').map(l => l.trim());
+    // المستويات من القائمة نفسها (تقسيم النص كان يفشل مع مادة مشتركة بين عدة مستويات)
+    const currentLevels = c.level_list || [];
+    const oldName = esc(c.name || ''), oldRoomType = c.room_type || 'عادية';
+    const oldDivision = esc(c.division || ''), oldSpecialization = esc(c.specialization || '');
+    const oldNature = c.course_nature || 'أعمال موجهة';
 
     let levelsCheckboxes = globalLevels.map(l => `
         <label style="display: inline-block; margin: 2px 5px; font-size: 13px; background: #f8f9fa; padding: 3px 6px; border-radius: 4px; border: 1px solid #ddd;">
@@ -255,6 +279,7 @@ function updateBulkEditBar() {
 
 // دالة تحديد / إلغاء تحديد الكل
 function toggleAllCourses(masterCheckbox) {
+    document.querySelectorAll('.course-group-chk').forEach(chk => chk.checked = masterCheckbox.checked);
     const checkboxes = document.querySelectorAll('.course-select-chk');
     checkboxes.forEach(chk => chk.checked = masterCheckbox.checked);
     updateBulkEditBar();

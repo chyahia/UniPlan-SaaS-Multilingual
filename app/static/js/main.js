@@ -1,6 +1,8 @@
 let globalNatures = []; // لتخزين الرموز ديناميكياً
 
 // دالة مساعدة للحصول على الرمز ديناميكياً بدلاً من النص الثابت
+// الرمز البيداغوجي يُكتب داخل اسم المادة ويُبحث عنه في التصدير والخوارزميات،
+// فالقيمة الاحتياطية (حين لا تُضبط الرموز) تبقى بالعربية مهما كانت لغة الواجهة.
 function getNatureSymbol(natureName, fallbackSymbol) {
     const nat = globalNatures.find(n => n.name === natureName);
     return nat ? nat.symbol : fallbackSymbol;
@@ -15,6 +17,35 @@ document.addEventListener('DOMContentLoaded', () => {
 function getLinesFromTextarea(textareaId) {
     return document.getElementById(textareaId).value.split('\n').map(l => l.trim()).filter(l => l.length > 0);
 }
+
+// ==================== تجميع المواد حسب المستوى (معاينة التبويب 1 وجدول التبويب 2) ====================
+function escHtmlText(v) {
+    return String(v ?? '').replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]));
+}
+
+// يعيد [{title, levels, courses}] بترتيب المستويات؛ المادة المشتركة بين عدة مستويات في مجموعة خاصة بها
+function groupCoursesByLevel(courses, levelOrder) {
+    const order = new Map((levelOrder || []).map((l, i) => [l, i]));
+    const groups = new Map();
+    courses.forEach(c => {
+        const lv = (c.level_list && c.level_list.length) ? [...c.level_list] : [];
+        lv.sort((a, b) => (order.has(a) ? order.get(a) : 1e6) - (order.has(b) ? order.get(b) : 1e6));
+        const key = lv.length ? lv.join(' + ') : '';
+        if (!groups.has(key)) groups.set(key, { title: key || _t('بدون مستوى'), levels: lv, courses: [] });
+        groups.get(key).courses.push(c);
+    });
+    const rank = g => {
+        if (!g.levels.length) return [2, 0];
+        const first = order.has(g.levels[0]) ? order.get(g.levels[0]) : 1e6;
+        return [g.levels.length > 1 ? 1 : 0, first];
+    };
+    return [...groups.values()].sort((a, b) => {
+        const ra = rank(a), rb = rank(b);
+        return ra[0] - rb[0] || ra[1] - rb[1] || a.title.localeCompare(b.title, 'ar');
+    }).map(g => { g.courses.sort((x, y) => x.name.localeCompare(y.name, 'ar')); return g; });
+}
+
+let previewLevelOrder = [];
 
 // دالة تحديث كافة صناديق المعاينة والقوائم المنسدلة
 function loadPreviews() {
@@ -36,6 +67,7 @@ function loadPreviews() {
 
     // 3. جلب المستويات وتحديث (صندوق المعاينة الرئيسي + مربعات التأشير للمواد)
     fetch('/api/levels').then(res => res.json()).then(data => {
+        previewLevelOrder = data;
         if(document.getElementById('stat-level-count')) document.getElementById('stat-level-count').innerText = data.length;
         // [أ] تحديث صندوق المعاينة الرئيسي للمستويات
         const levelsPreviewBox = document.getElementById('levels-preview');
@@ -64,17 +96,21 @@ function loadPreviews() {
     });
 
     // 4. جلب المواد
-    fetch('/api/courses').then(res => res.json()).then(data => {
+    Promise.all([fetch('/api/courses').then(res => res.json()), fetch('/api/levels').then(res => res.json())]).then(([data, levelOrder]) => {
+        previewLevelOrder = levelOrder;
         if(document.getElementById('stat-course-count')) document.getElementById('stat-course-count').innerText = data.length;
         const box = document.getElementById('courses-preview');
         if(data.length === 0) { box.innerHTML = _t('<i>لا توجد مواد...</i>'); } 
-        else { 
-            box.innerHTML = data.map(c => `
-                <div class="course-tag">
-                    <strong>${c.name}</strong> <br>
-                    <small>${_t("المستويات: ")}${c.levels || _t('غير محدد')}${_t(" | القاعة: ")}${c.room_type}</small>
-                </div>
-            `).join(''); 
+        else {
+            // المستوى عنواناً بارزاً وتحته مواده (المواد المشتركة بين مستويات في مجموعة خاصة)
+            box.innerHTML = groupCoursesByLevel(data, previewLevelOrder).map(g => `
+                <div class="level-group-title">🎓 ${escHtmlText(g.title)} <span class="level-group-count">(${g.courses.length})</span></div>
+                ${g.courses.map(c => `
+                    <div class="course-tag">
+                        <strong>${escHtmlText(c.name)}</strong>
+                        <small style="color:#555;"> — ${escHtmlText(_t(c.course_nature || 'أعمال موجهة'))} | ${escHtmlText(_t(c.room_type))}${c.specialization ? ' | ' + escHtmlText(c.specialization) : ''}</small>
+                    </div>`).join('')}
+            `).join('');
         }
     });
 
@@ -135,6 +171,23 @@ function addLevels() {
     });
 }
 
+// القاعة الافتراضية تتبع طبيعة المادة في الإضافة المباشرة (يمكن تغييرها بعد ذلك)
+document.addEventListener('DOMContentLoaded', () => {
+    const natureSel = document.getElementById('course-nature-select');
+    const roomSel = document.getElementById('course-room-type-select');
+    if (!natureSel || !roomSel) return;
+    const roomFor = {'محاضرة': 'مدرج', 'أعمال موجهة': 'عادية', 'أعمال تطبيقية': 'مخبر'};
+    natureSel.addEventListener('change', () => { if (roomFor[natureSel.value]) roomSel.value = roomFor[natureSel.value]; });
+});
+
+function addedCoursesMessage(data, okText) {
+    let text = okText;
+    if (data.skipped && data.skipped.length) {
+        text += '\n\n' + _t('لم تُضف هذه المواد لأنها موجودة مسبقاً بالمستويات نفسها:') + '\n- ' + data.skipped.join('\n- ');
+    }
+    return text;
+}
+
 // إضافة المواد (الطريقة المباشرة المحدثة بالشعبة والتخصص والطبيعة)
 function addCourses() {
     const lines = getLinesFromTextarea('courses-input');
@@ -154,9 +207,9 @@ function addCourses() {
         let finalName = name;
         
         // جلب الرمز ولكن يتم تغليف القيمة الافتراضية للترجمة
-        const lecSymbol = getNatureSymbol('محاضرة', _t('[مح]'));
-        const tdSymbol = getNatureSymbol('أعمال موجهة', _t('[أم]'));
-        const tpSymbol = getNatureSymbol('أعمال تطبيقية', _t('[أت]'));
+        const lecSymbol = getNatureSymbol('محاضرة', '[مح]');
+        const tdSymbol = getNatureSymbol('أعمال موجهة', '[أم]');
+        const tpSymbol = getNatureSymbol('أعمال تطبيقية', '[أت]');
 
         if (courseNature === 'محاضرة' && !finalName.includes(lecSymbol)) finalName += ` ${lecSymbol}`;
         if (courseNature === 'أعمال موجهة' && !finalName.includes(tdSymbol)) finalName += ` ${tdSymbol}`;
@@ -181,7 +234,7 @@ function addCourses() {
         if(data.success) {
             document.getElementById('courses-input').value = '';
             loadPreviews(); 
-            alert(_t("✅ تمت الإضافة المباشرة بنجاح!"));
+            alert(addedCoursesMessage(data, _t("✅ تمت الإضافة المباشرة بنجاح!")));
         } else alert(_t('خطأ: ') + data.error);
     });
 }
@@ -267,9 +320,9 @@ function renderWizardTable() {
     thead.innerHTML = '';
     tbody.innerHTML = '';
 
-    const lecSymbol = getNatureSymbol('محاضرة', _t('[مح]'));
-    const tdSymbol = getNatureSymbol('أعمال موجهة', _t('[أم]'));
-    const tpSymbol = getNatureSymbol('أعمال تطبيقية', _t('[أت]'));
+    const lecSymbol = getNatureSymbol('محاضرة', '[مح]');
+    const tdSymbol = getNatureSymbol('أعمال موجهة', '[أم]');
+    const tpSymbol = getNatureSymbol('أعمال تطبيقية', '[أت]');
 
     if (!isShared) {
         // --- الوضع العادي ---
@@ -376,10 +429,10 @@ function confirmCourseWizard() {
     
     let finalCoursesData = [];
 
-    const lecSymbol = getNatureSymbol('محاضرة', _t('[مح]'));
-    const tdSymbol = getNatureSymbol('أعمال موجهة', _t('[أم]'));
-    const tpSymbol = getNatureSymbol('أعمال تطبيقية', _t('[أت]'));
-    const grpSymbol = getNatureSymbol('فوج', _t(' ف')); // 👈 السطر الجديد (مع مسافة كقيمة افتراضية)
+    const lecSymbol = getNatureSymbol('محاضرة', '[مح]');
+    const tdSymbol = getNatureSymbol('أعمال موجهة', '[أم]');
+    const tpSymbol = getNatureSymbol('أعمال تطبيقية', '[أت]');
+    const grpSymbol = getNatureSymbol('فوج', ' ف'); // 👈 السطر الجديد (مع مسافة كقيمة افتراضية)
 
     if (!isShared) {
         // --- معالجة الوضع العادي ---
@@ -477,7 +530,7 @@ function confirmCourseWizard() {
             document.getElementById('courses-input').value = ''; 
             closeCourseWizard();
             loadPreviews(); 
-            alert(_t("✅ تم توليد وإضافة جميع المواد والأفواج بنجاح!"));
+            alert(addedCoursesMessage(data, _t("✅ تم توليد وإضافة جميع المواد والأفواج بنجاح!")));
         } else {
             alert(_t('حدث خطأ: ') + data.error);
         }

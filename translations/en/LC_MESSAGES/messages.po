@@ -8487,3 +8487,9 @@ msgstr "Starting a new semester and correcting the label are on the first screen
 
 msgid "هذا آخر جدول مولَّد في ذلك السداسي؛ لم يُحفظ له جدول منشور."
 msgstr "This is the last timetable generated in that semester; no published timetable was saved for it."
+
+msgid "لم تُضف هذه المواد لأنها موجودة مسبقاً بالمستويات نفسها:"
+msgstr "These courses were not added because they already exist for the same levels:"
+
+msgid "تحديد مواد هذا المستوى"
+msgstr "Select this level's courses"

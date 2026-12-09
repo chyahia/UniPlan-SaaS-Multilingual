@@ -39,7 +39,8 @@ def get_courses():
             "division": c.division,
             "specialization": c.specialization,
             "course_nature": c.course_nature,
-            "levels": levels_str
+            "levels": levels_str,
+            "level_list": [l.name for l in c.levels]   # القائمة نفسها (للتجميع والتعديل دون تقسيم نص)
         })
     return jsonify(result)
 
@@ -101,8 +102,19 @@ def add_courses_bulk():
     tenant_id = session.get('tenant_id')
     if not courses: return jsonify({"error": _("لا توجد بيانات")}), 400 # ✨ ترجمة
     
+    # مادة بالاسم نفسه ولنفس المستويات موجودة مسبقاً لا تُكرَّر (نقرة مزدوجة أو إعادة لصق القائمة)
+    existing = {(c.name.strip(), frozenset(l.name for l in c.levels))
+                for c in Course.query.filter_by(tenant_id=tenant_id).all()}
     added = 0
+    skipped = []
     for c in courses:
+        key = (str(c.get('name', '')).strip(), frozenset(c.get('levels', []) or []))
+        if not key[0]:
+            continue
+        if key in existing:
+            skipped.append(key[0])
+            continue
+        existing.add(key)
         new_course = Course(
             name=c['name'],
             room_type=c['room_type'],
@@ -112,17 +124,17 @@ def add_courses_bulk():
             tenant_id=tenant_id
         )
         
+        db.session.add(new_course)
         # ربط المستويات بالمقرر
         for level_name in c.get('levels', []):
             level_obj = Level.query.filter_by(name=level_name, tenant_id=tenant_id).first()
             if level_obj:
                 new_course.levels.append(level_obj)
-                
-        db.session.add(new_course)
         added += 1
         
     db.session.commit()
-    return jsonify({"success": True, "message": _("تمت إضافة {count} مقررات بنجاح.").format(count=added)})
+    return jsonify({"success": True, "added": added, "skipped": skipped,
+                    "message": _("تمت إضافة {count} مقررات بنجاح.").format(count=added)})
 
 # ====== مسارات الرموز البيداغوجية الديناميكية ======
 @basic_data_bp.route('/api/course_natures', methods=['GET'])

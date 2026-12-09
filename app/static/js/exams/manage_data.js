@@ -68,22 +68,50 @@ function loadManageLevels() {
     });
 }
 
+// المستوى عنواناً بارزاً، وتحته مواده (المادة المشتركة بين مستويات تحت عنوان «م1 + م2» بعد المستويات المفردة)
 function loadManageSubjects() {
-    fetch('/exams/api/get-subjects').then(res => res.json()).then(data => {
+    Promise.all([
+        fetch('/exams/api/get-subjects').then(res => res.json()),
+        fetch('/exams/api/get-levels').then(res => res.json())
+    ]).then(([data, levels]) => {
         document.getElementById('title-manage-subjects').innerText = `${_t('📚 قائمة المواد')} (${data.length})`;
         const tbody = document.getElementById('manage-subjects-tbody');
-        tbody.innerHTML = '';
+        const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]));
+        const jsArg = v => esc(JSON.stringify(String(v ?? '')));   // نص آمن داخل onclick
+        const order = new Map(levels.map((l, i) => [l.name, i]));
+
+        const groups = new Map();
         data.forEach(item => {
-            tbody.innerHTML += `
+            const key = item.level_name || '';
+            if (!groups.has(key)) groups.set(key, []);
+            groups.get(key).push(item);
+        });
+        const rank = key => {
+            const parts = key.split(' + ');
+            const first = order.has(parts[0]) ? order.get(parts[0]) : 1e6;
+            return [parts.length > 1 ? 1 : 0, first];
+        };
+        const keys = [...groups.keys()].sort((a, b) => {
+            const ra = rank(a), rb = rank(b);
+            return ra[0] - rb[0] || ra[1] - rb[1] || a.localeCompare(b, 'ar');
+        });
+
+        tbody.innerHTML = keys.map(key => {
+            const items = groups.get(key).sort((x, y) => x.name.localeCompare(y.name, 'ar'));
+            return `
+                <tr class="exam-level-group-row">
+                    <td colspan="3">🎓 ${esc(key)} <span style="color:#7f8c8d; font-weight: normal; font-size: 13px;">(${items.length})</span></td>
+                </tr>
+                ${items.map(item => `
                 <tr>
-                    <td>${item.name}</td>
-                    <td>${item.level_name}</td>
+                    <td>${esc(item.name)}</td>
+                    <td>${esc(item.level_name)}</td>
                     <td style="text-align: center;">
-                        <button class="btn-edit" onclick="editEntity('subject', ${item.id}, '${item.name}')">${_t('تعديل')}</button>
+                        <button class="btn-edit" onclick="editEntity('subject', ${item.id}, ${jsArg(item.name)})">${_t('تعديل')}</button>
                         <button class="btn-delete" onclick="deleteEntity('subject', ${item.id})">${_t('حذف')}</button>
                     </td>
-                </tr>`;
-        });
+                </tr>`).join('')}`;
+        }).join('');
     });
 }
 
