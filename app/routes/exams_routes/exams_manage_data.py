@@ -2,8 +2,53 @@
 # This software is licensed under the CC BY-NC 4.0 License. Commercial use is strictly prohibited.
 from flask import Blueprint, request, jsonify, session
 from app.errors import public_error  # تسجيل الخطأ ورسالة آمنة للمستخدم
-from app.database import db, ExamTeacher, ExamRoom, ExamLevel, ExamSubject
+import json
+from app.database import db, ExamTeacher, ExamRoom, ExamLevel, ExamSubject, ExamSetting
 from flask_babel import _
+
+
+def _exam_setting(tenant_id, key):
+    s = ExamSetting.query.filter_by(key=key, tenant_id=tenant_id).first()
+    try:
+        return s, (json.loads(s.value) if s and s.value else None)
+    except (ValueError, TypeError):
+        return s, None
+
+
+def _rename_in_pairs(pairs, old, new):
+    return [[new if x == old else x for x in p] if isinstance(p, list) else p for p in pairs]
+
+
+def rename_professor_refs(tenant_id, old, new):
+    """قيود المرحلة 5 تحفظ الأساتذة بأسمائهم، فننقلها إلى الاسم الجديد."""
+    setting, st = _exam_setting(tenant_id, 'main_settings')
+    if not isinstance(st, dict):
+        return
+    for key in ('dutyPatterns', 'unavailableDays'):
+        d = st.get(key)
+        if isinstance(d, dict) and old in d:
+            d[new] = d.pop(old)
+    for key in ('professorPartnerships', 'exclusiveProfessors'):
+        if isinstance(st.get(key), list):
+            st[key] = _rename_in_pairs(st[key], old, new)
+    setting.value = json.dumps(st)
+
+
+def rename_level_refs(tenant_id, old, new):
+    """أيام الامتحانات ومجموعات العزل تحفظ المستويات بأسمائها."""
+    setting, sched = _exam_setting(tenant_id, 'exam_schedule')
+    if isinstance(sched, dict):
+        for slots in sched.values():
+            for slot in slots if isinstance(slots, list) else []:
+                for key in ('primary_levels', 'reserve_levels'):
+                    if isinstance(slot, dict) and isinstance(slot.get(key), list):
+                        slot[key] = [new if l == old else l for l in slot[key]]
+        setting.value = json.dumps(sched)
+    setting, st = _exam_setting(tenant_id, 'main_settings')
+    if isinstance(st, dict) and isinstance(st.get('isolation_groups'), dict):
+        st['isolation_groups'] = {g: [new if l == old else l for l in lv] if isinstance(lv, list) else lv
+                                  for g, lv in st['isolation_groups'].items()}
+        setting.value = json.dumps(st)
 
 exams_manage_data_bp = Blueprint('exams_manage_data', __name__)
 
@@ -72,6 +117,8 @@ def edit_professor(id):
     if duplicate and duplicate.id != id:
         return jsonify({'success': False, 'message': _('هذا الأستاذ موجود مسبقاً')})
         
+    if name and name != item.name:
+        rename_professor_refs(tenant_id, item.name, name)
     item.name = name
     db.session.commit()
     return jsonify({'success': True})
@@ -107,6 +154,8 @@ def edit_level(id):
     if duplicate and duplicate.id != id:
         return jsonify({'success': False, 'message': _('هذا المستوى موجود مسبقاً')})
         
+    if name and name != item.name:
+        rename_level_refs(tenant_id, item.name, name)
     item.name = name
     db.session.commit()
     return jsonify({'success': True})

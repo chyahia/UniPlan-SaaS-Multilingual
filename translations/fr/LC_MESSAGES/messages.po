@@ -7796,3 +7796,12 @@ msgstr "Version 4.0"
 
 msgid "أ. د. يحيى شعيب"
 msgstr "Pr Yahia Chaib"
+
+msgid "استقبال الرغبات مغلق حالياً."
+msgstr "La réception des vœux est actuellement fermée."
+
+msgid "لم تُسند هذه المواد لأنها مسندة لأستاذ آخر: {names}"
+msgstr "Ces matières n'ont pas été attribuées car elles sont déjà attribuées à un autre enseignant : {names}"
+
+msgid "❌ هذا الملف ليس نسخة احتياطية للامتحانات الاستدراكية، ولم يتغير شيء."
+msgstr "❌ Ce fichier n'est pas une sauvegarde des examens de rattrapage ; rien n'a été modifié."

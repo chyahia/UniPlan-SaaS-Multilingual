@@ -2,8 +2,66 @@
 # This software is licensed under the CC BY-NC 4.0 License. Commercial use is strictly prohibited.
 from flask import Blueprint, jsonify, request, session
 from app.errors import public_error  # تسجيل الخطأ ورسالة آمنة للمستخدم
-from app.database import db, Teacher, Room, Level, Course, CourseNature
+import json
+from app.database import db, Teacher, Room, Level, Course, CourseNature, User, TeacherRequest, Setting
 from flask_babel import _  # ✨ استيراد دالة الترجمة
+
+
+def _load_setting(tenant_id, key):
+    s = Setting.query.filter_by(key=key, tenant_id=tenant_id).first()
+    try:
+        return s, (json.loads(s.value) if s and s.value else None)
+    except (ValueError, TypeError):
+        return s, None
+
+
+def purge_teacher_refs(tenant_id, teacher_id):
+    """تنظيف كل ما يشير إلى أستاذ قبل حذفه.
+
+    قاعدة SQLite لا تطبق قيود المفاتيح الأجنبية، وقد تعيد استعمال رقم الأستاذ المحذوف
+    لأستاذ جديد؛ فلو بقيت هذه المراجع لورث الأستاذ الجديد مواد المحذوف وحساب دخوله وقيوده.
+    """
+    Course.query.filter_by(teacher_id=teacher_id, tenant_id=tenant_id).update({'teacher_id': None}, synchronize_session=False)
+    User.query.filter_by(teacher_id=teacher_id, tenant_id=tenant_id, role='teacher').delete(synchronize_session=False)
+    TeacherRequest.query.filter_by(teacher_id=teacher_id, tenant_id=tenant_id).delete(synchronize_session=False)
+
+    setting, cond = _load_setting(tenant_id, 'schedule_conditions')
+    if isinstance(cond, dict):
+        tid = str(teacher_id)
+        for key in ('teacher_rules', 'special_teachers'):
+            if isinstance(cond.get(key), dict):
+                cond[key].pop(tid, None)
+        pairs = cond.get('pairs')
+        if isinstance(pairs, dict):
+            for kind in ('share', 'noshare'):
+                if isinstance(pairs.get(kind), list):
+                    pairs[kind] = [p for p in pairs[kind] if tid not in [str(x) for x in p]]
+        opt = cond.get('optimization')
+        if isinstance(opt, dict) and isinstance(opt.get('teachers'), list):
+            opt['teachers'] = [x for x in opt['teachers'] if str(x) != tid]
+        if isinstance(cond.get('domino_teachers'), list):
+            cond['domino_teachers'] = [x for x in cond['domino_teachers'] if str(x) != tid]
+        setting.value = json.dumps(cond)
+
+
+def rename_level_refs(tenant_id, old, new):
+    """القيود والهيكل يحفظان المستويات بأسمائها، فننقلها إلى الاسم الجديد."""
+    setting, cond = _load_setting(tenant_id, 'schedule_conditions')
+    if isinstance(cond, dict):
+        for key in ('identifiers', 'level_amphis', 'level_small_rooms', 'level_exclusive_rooms'):
+            d = cond.get(key)
+            if isinstance(d, dict) and old in d:
+                d[new] = d.pop(old)
+        setting.value = json.dumps(cond)
+
+    setting, struct = _load_setting(tenant_id, 'schedule_structure')
+    if isinstance(struct, list):
+        for day in struct:
+            for slot in (day or {}).get('slots', []) or []:
+                for c in (slot or {}).get('constraints', []) or []:
+                    if isinstance(c, dict) and isinstance(c.get('levels'), list):
+                        c['levels'] = [new if l == old else l for l in c['levels']]
+        setting.value = json.dumps(struct)
 
 manage_data_bp = Blueprint('manage_data', __name__)
 
@@ -29,6 +87,7 @@ def delete_teacher(id):
     tenant_id = session.get('tenant_id')
     teacher = Teacher.query.filter_by(id=id, tenant_id=tenant_id).first()
     if teacher:
+        purge_teacher_refs(tenant_id, teacher.id)
         db.session.delete(teacher)
         db.session.commit()
     return jsonify({"success": True})
@@ -155,7 +214,11 @@ def edit_teacher(id):
         return jsonify({"success": False, "error": _("الأستاذ غير موجود")}), 404 # ✨ ترجمة
         
     if new_name:
-        teacher.name = new_name.strip()
+        new_name = new_name.strip()
+        dup = Teacher.query.filter_by(name=new_name, tenant_id=tenant_id).first()
+        if dup and dup.id != teacher.id:
+            return jsonify({"success": False, "error": _("هذا الأستاذ موجود مسبقاً")}), 400
+        teacher.name = new_name
         db.session.commit()
         return jsonify({"success": True})
     return jsonify({"success": False, "error": _("الاسم مطلوب")}), 400 # ✨ ترجمة
@@ -172,7 +235,11 @@ def edit_room(id):
         return jsonify({"success": False, "error": _("القاعة غير موجودة")}), 404 # ✨ ترجمة
         
     if new_name:
-        room.name = new_name.strip()
+        new_name = new_name.strip()
+        dup = Room.query.filter_by(name=new_name, tenant_id=tenant_id).first()
+        if dup and dup.id != room.id:
+            return jsonify({"success": False, "error": _("هذه القاعة موجودة مسبقاً")}), 400
+        room.name = new_name
         if new_type:
             room.type = new_type.strip()
         db.session.commit()
@@ -190,7 +257,13 @@ def edit_level(name):
         return jsonify({"success": False, "error": _("المستوى غير موجود")}), 404 # ✨ ترجمة
         
     if new_name:
-        level.name = new_name.strip()
+        new_name = new_name.strip()
+        if new_name != level.name:
+            dup = Level.query.filter_by(name=new_name, tenant_id=tenant_id).first()
+            if dup:
+                return jsonify({"success": False, "error": _("هذا المستوى موجود مسبقاً")}), 400
+            rename_level_refs(tenant_id, level.name, new_name)
+            level.name = new_name
         db.session.commit()
         return jsonify({"success": True})
     return jsonify({"success": False, "error": _("الاسم مطلوب")}), 400 # ✨ ترجمة

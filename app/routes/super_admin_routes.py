@@ -100,7 +100,16 @@ def delete_tenant(tenant_id):
         return jsonify({"error": _("غير مصرح")}), 403
         
     try:
-        # مسح جميع بيانات القسم المعزولة
+        # مسح جميع بيانات القسم المعزولة في البرامج الثلاثة والأرشيف.
+        # (لو بقيت بيانات الامتحانات أو الأرشيف لورثها قسم جديد يأخذ الرقم نفسه في SQLite،
+        #  ولرفضت PostgreSQL حذف القسم بسبب المفاتيح الأجنبية.)
+        from app.database import ExamSetting, ResitExamData, ProgramTerm, TermArchive
+        from app.routes.exams_routes.exams_backup import clear_exams_data
+        clear_exams_data(tenant_id)
+        ExamSetting.query.filter_by(tenant_id=tenant_id).delete()
+        ResitExamData.query.filter_by(tenant_id=tenant_id).delete()
+        ProgramTerm.query.filter_by(tenant_id=tenant_id).delete()
+        TermArchive.query.filter_by(tenant_id=tenant_id).delete()
         User.query.filter_by(tenant_id=tenant_id).delete()
         TeacherRequest.query.filter_by(tenant_id=tenant_id).delete()
         for c in Course.query.filter_by(tenant_id=tenant_id).all():

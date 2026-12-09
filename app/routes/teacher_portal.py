@@ -210,10 +210,27 @@ def submit_request():
     
     teacher_id = session.get('teacher_id')
     tenant_id = session.get('tenant_id')
-    data = request.json
-    
-    courses_json = json.dumps(data.get('courses', []))
-    days_json = json.dumps(data.get('days', []))
+    data = request.get_json(silent=True) or {}
+
+    # القفل يُفرض هنا أيضاً، لا في الواجهة وحدها
+    lock_setting = Setting.query.filter_by(key='requests_locked', tenant_id=tenant_id).first()
+    if lock_setting and lock_setting.value == 'true':
+        return jsonify({"error": _("استقبال الرغبات مغلق حالياً.")}), 403
+
+    # لا تُقبل إلا مواد القسم نفسه وأيام نصية (حتى لا تتعطل صفحة الطلبات عند رئيس القسم)
+    valid_ids = {c.id for c in Course.query.filter_by(tenant_id=tenant_id).all()}
+    courses = []
+    for cid in data.get('courses') or []:
+        try:
+            cid = int(cid)
+        except (ValueError, TypeError):
+            continue
+        if cid in valid_ids and str(cid) not in courses:
+            courses.append(str(cid))
+    days = [d for d in (data.get('days') or []) if isinstance(d, str)]
+
+    courses_json = json.dumps(courses)
+    days_json = json.dumps(days)
     
     req = TeacherRequest.query.filter_by(teacher_id=teacher_id, tenant_id=tenant_id).first()
     if req:

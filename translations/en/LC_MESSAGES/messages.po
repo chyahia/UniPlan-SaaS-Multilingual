@@ -8391,3 +8391,12 @@ msgstr "Version 4.0"
 
 msgid "أ. د. يحيى شعيب"
 msgstr "Prof. Yahia Chaib"
+
+msgid "استقبال الرغبات مغلق حالياً."
+msgstr "Wish submission is currently closed."
+
+msgid "لم تُسند هذه المواد لأنها مسندة لأستاذ آخر: {names}"
+msgstr "These courses were not assigned because they belong to another teacher: {names}"
+
+msgid "❌ هذا الملف ليس نسخة احتياطية للامتحانات الاستدراكية، ولم يتغير شيء."
+msgstr "❌ This file is not a resit exams backup; nothing was changed."

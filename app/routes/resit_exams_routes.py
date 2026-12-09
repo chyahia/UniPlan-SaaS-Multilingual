@@ -656,7 +656,14 @@ def import_smart():
             # قراءة الملف من الذاكرة دون حفظه في السيرفر
             file_content = file.read().decode('utf-8')
             imported_data = json.loads(file_content)
-            
+
+            # التحقق من أن الملف نسخة استدراكي، لا نسخة برنامج آخر رُفعت خطأً
+            expected = {'teachers': list, 'levels': list, 'subjects': list, 'rooms': dict}
+            if not isinstance(imported_data, dict) or any(
+                    not isinstance(imported_data.get(k), t) for k, t in expected.items()):
+                flash(_("❌ هذا الملف ليس نسخة احتياطية للامتحانات الاستدراكية، ولم يتغير شيء."), "danger")
+                return redirect(url_for('resit_exams.manage_data'))
+
             # حفظ البيانات الكاملة في الصندوق الخاص بالقسم
             save_full_db(imported_data)
             flash(_("✅ تم استعادة بيانات الاستدراكي بنجاح!"), "success")

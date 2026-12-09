@@ -56,8 +56,20 @@ def approve_request(teacher_id):
     days = json.loads(req.requested_days) if req.requested_days else []
 
     # أ) تحديث جدول المواد (إسناد المواد للأستاذ)
+    # لا تُنزع مادة من أستاذ آخر أُسندت إليه: تُترك وتُذكر في الرسالة
+    skipped = []
     if course_ids:
-        Course.query.filter(Course.id.in_(course_ids), Course.tenant_id == tenant_id).update({"teacher_id": teacher_id}, synchronize_session=False)
+        ids = []
+        for cid in course_ids:
+            try:
+                ids.append(int(cid))
+            except (ValueError, TypeError):
+                pass
+        for c in Course.query.filter(Course.id.in_(ids), Course.tenant_id == tenant_id).all():
+            if c.teacher_id in (None, teacher_id):
+                c.teacher_id = teacher_id
+            else:
+                skipped.append(c.name)
 
     # ب) تحديث جدول القيود (تحديد أيام العمل)
     setting = Setting.query.filter_by(key='schedule_conditions', tenant_id=tenant_id).first()
@@ -81,7 +93,10 @@ def approve_request(teacher_id):
     req.status = 'معتمد'
     db.session.commit()
     
-    return jsonify({"success": True, "message": _("✅ تم اعتماد الرغبات وتطبيقها على المرحلتين 3 و 5 بنجاح!")})
+    message = _("✅ تم اعتماد الرغبات وتطبيقها على المرحلتين 3 و 5 بنجاح!")
+    if skipped:
+        message += "\n" + _("لم تُسند هذه المواد لأنها مسندة لأستاذ آخر: {names}").format(names=_("، ").join(skipped))
+    return jsonify({"success": True, "message": message, "skipped": skipped})
 
 # 3. حذف الطلب (الرفض)
 @admin_requests_bp.route('/api/admin/requests/reject/<int:teacher_id>', methods=['POST'])

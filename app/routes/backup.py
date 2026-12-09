@@ -99,7 +99,8 @@ def import_db():
         Level.query.filter_by(tenant_id=tenant_id).delete()
         Teacher.query.filter_by(tenant_id=tenant_id).delete()
         Setting.query.filter_by(tenant_id=tenant_id).delete()
-        db.session.commit()
+        # flush لا commit: إن فشلت قراءة الملف أدناه يعيد rollback البيانات القديمة كاملة
+        db.session.flush()
 
         # 3. زراعة البيانات الجديدة مع بناء الروابط (ID Mapping)
         
