@@ -1,0 +1,455 @@
+{%- macro fig(name, caption) -%}
+<figure class="shot"><img src="{{ url_for('static', filename='help/img/en/' ~ name ~ '.webp') }}" alt="{{ caption }}"><figcaption>{{ caption }}</figcaption></figure>
+{%- endmacro -%}
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UniPlan User Guide</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/tajawal.css') }}">
+<style>
+  :root { --blue:#2980b9; --dark:#2c3e50; --green:#27ae60; --orange:#e67e22; --red:#c0392b; --muted:#7f8c8d; --line:#e3e8ee; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:'Segoe UI',Tahoma,'Tajawal',sans-serif; color:#2d3436; background:#f4f6f9; line-height:1.7; font-size:16px; }
+  .topbar { position:sticky; top:0; z-index:10; background:var(--dark); color:#fff; padding:10px 22px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .topbar b { font-size:18px; margin-inline-end:auto; }
+  .topbar a { color:#fff; text-decoration:none; background:rgba(255,255,255,.12); padding:6px 14px; border-radius:6px; font-size:14px; font-weight:bold; }
+  .topbar a.pdf { background:var(--red); }
+  .wrap { max-width:1020px; margin:0 auto; padding:26px 22px 60px; }
+  .cover { background:#fff; border-radius:14px; padding:38px 34px; text-align:center; box-shadow:0 2px 10px rgba(0,0,0,.05); border-top:6px solid var(--blue); }
+  .cover h1 { margin:0 0 6px; font-size:34px; color:var(--dark); }
+  .cover .sub { color:var(--muted); font-size:18px; margin:0; }
+  .cover .meta { margin-top:22px; font-size:15px; color:#555; }
+  nav.toc { background:#fff; border-radius:12px; padding:20px 28px; margin:22px 0; box-shadow:0 2px 10px rgba(0,0,0,.05); }
+  nav.toc h2 { margin:0 0 8px; font-size:21px; color:var(--dark); border:0; padding:0; }
+  nav.toc ol { margin:0; padding-inline-start:22px; columns:2; column-gap:40px; }
+  nav.toc li { break-inside:avoid; }
+  nav.toc a { color:var(--blue); text-decoration:none; }
+  section.chap { background:#fff; border-radius:12px; padding:26px 32px; margin:22px 0; box-shadow:0 2px 10px rgba(0,0,0,.05); }
+  h2 { font-size:26px; color:var(--dark); margin:0 0 14px; padding-bottom:8px; border-bottom:3px solid var(--blue); }
+  h3 { font-size:20px; color:var(--blue); margin:28px 0 8px; }
+  h4 { font-size:17px; color:var(--dark); margin:18px 0 4px; }
+  p { margin:8px 0; }
+  ul, ol { margin:6px 0; padding-inline-start:24px; }
+  li { margin:3px 0; }
+  .shot { margin:16px auto; text-align:center; }
+  .shot img { max-width:100%; border:1px solid var(--line); border-radius:8px; box-shadow:0 3px 12px rgba(0,0,0,.08); }
+  .shot figcaption { font-size:14px; color:var(--muted); margin-top:4px; }
+  .note, .warn, .tip { border-radius:8px; padding:10px 16px; margin:12px 0; font-size:15.5px; }
+  .note { background:#eaf4fb; border-inline-start:5px solid var(--blue); }
+  .tip  { background:#eafaf1; border-inline-start:5px solid var(--green); }
+  .warn { background:#fdf0ed; border-inline-start:5px solid var(--red); }
+  .steps { counter-reset:s; list-style:none; padding:0; }
+  .steps > li { counter-increment:s; position:relative; padding:8px 0 8px 52px; margin:6px 0; background:#f8fafc; border-radius:8px; }
+  .steps > li::before { content:counter(s); position:absolute; left:10px; top:8px; width:30px; height:30px; border-radius:50%; background:var(--blue); color:#fff; font-weight:bold; text-align:center; line-height:30px; }
+  table.t { width:100%; border-collapse:collapse; margin:12px 0; font-size:15px; }
+  table.t th, table.t td { border:1px solid var(--line); padding:7px 10px; vertical-align:top; text-align:start; }
+  table.t th { background:#f1f5f9; color:var(--dark); }
+  .kbd { display:inline-block; background:#f1f2f6; border:1px solid #dcdde1; border-radius:5px; padding:0 7px; font-size:14px; font-weight:bold; white-space:nowrap; }
+  .tab { display:inline-block; background:var(--dark); color:#fff; border-radius:5px; padding:0 9px; font-size:14px; white-space:nowrap; }
+  .foot { text-align:center; color:var(--muted); font-size:14px; margin-top:30px; }
+  @media (max-width:700px) { nav.toc ol { columns:1; } section.chap { padding:20px 16px; } }
+  @media print {
+    @page { size:A4; margin:16mm 14mm 16mm 14mm;
+            @bottom-center { content: counter(page) " / " counter(pages); font-family:'Tajawal',sans-serif; font-size:9pt; color:#888; } }
+    @page :first { @bottom-center { content: none; } }
+    body { background:#fff; font-size:12.5pt; line-height:1.7; }
+    .topbar, .noprint { display:none; }
+    .wrap { max-width:none; padding:0; }
+    .cover, nav.toc, section.chap { box-shadow:none; border-radius:0; padding:0; margin:0; }
+    .cover { border:0; padding-top:70mm; min-height:250mm; page-break-after:always; }
+    .cover h1 { font-size:34pt; }
+    nav.toc { page-break-after:always; }
+    nav.toc ol { columns:1; font-size:13pt; line-height:2.1; }
+    section.chap { page-break-before:always; }
+    h2 { font-size:21pt; } h3 { font-size:15pt; page-break-after:avoid; } h4 { page-break-after:avoid; }
+    .shot { page-break-inside:avoid; }
+    .shot img { box-shadow:none; max-height:205mm; width:auto; }
+    .note, .warn, .tip, .steps > li, table.t tr { page-break-inside:avoid; }
+    a { color:inherit; text-decoration:none; }
+  }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <b>📘 UniPlan User Guide</b>
+  <a class="pdf" href="#" onclick="window.print(); return false;" title="In the print window, choose “Save as PDF”">⬇️ Download the guide (PDF)</a>
+  <a href="/">🏠 Back to the platform</a>
+</div>
+
+<div class="wrap">
+
+<div class="cover">
+  <h1>📘 UniPlan User Guide</h1>
+  <p class="sub">Timetables • Semester exam invigilation • Resit exams</p>
+  <p class="meta">Version 4.0<br>Designed and developed by Pr. Yahia Chaib</p>
+</div>
+
+<nav class="toc">
+  <h2>Contents</h2>
+  <ol>
+    <li><a href="#intro">About the platform</a></li>
+    <li><a href="#quick">Quick start</a></li>
+    <li><a href="#roles">Roles and accounts</a></li>
+    <li><a href="#portal">The Head of Department portal and shared elements</a></li>
+    <li><a href="#teaching">Timetable System</a></li>
+    <li><a href="#exams">Exam Invigilation (Semester)</a></li>
+    <li><a href="#resit">Resit Exams</a></li>
+    <li><a href="#cycle">The semester cycle and the archive</a></li>
+    <li><a href="#teacher">The Teacher Portal</a></li>
+    <li><a href="#superadmin">The Super Admin</a></li>
+    <li><a href="#faq">Frequently asked questions</a></li>
+  </ol>
+  <p class="noprint" style="margin:14px 0 0; font-size:14px; color:#7f8c8d;">📄 To get a PDF copy, click “Download the guide (PDF)” at the top of the page, then choose “Save as PDF” in the print window.</p>
+</nav>
+
+<!-- ======================================================== -->
+<section class="chap" id="intro">
+<h2>1. About the platform</h2>
+<p>UniPlan manages the teaching organisation of a university department. It brings together three independent systems under a single Head of Department account:</p>
+<table class="t">
+  <tr><th>System</th><th>What it produces</th></tr>
+  <tr><td>🗓️ <b>Timetable System</b></td><td>Weekly class timetables for levels, teachers and rooms, and the collection of teachers' preferences before distribution.</td></tr>
+  <tr><td>🎓 <b>Exam Invigilation (Semester)</b></td><td>The semester exam calendar and a balanced allocation of invigilation duties among teachers.</td></tr>
+  <tr><td>♻️ <b>Resit Exams</b></td><td>The resit exam timetable and its invigilation, with a quick import of the semester data.</td></tr>
+</table>
+<p>Each system works through <b>seven successive stages</b>, shown as tabs at the top of the page: data entry, review, assignment, time structure, constraints, automatic generation by the algorithm, and finally publishing and archiving. Following this order is the key to a sound result.</p>
+<div class="note">💡 The platform works in three languages (العربية, English, Français). Switch with the language buttons; Word and Excel files are exported in the language currently selected.</div>
+</section>
+
+<!-- ======================================================== -->
+<section class="chap" id="quick">
+<h2>2. Quick start</h2>
+<p>These steps are enough to produce a first timetable. Details follow in the later chapters.</p>
+<ol class="steps">
+  <li>Log in with the Head of Department account given to you by the Super Admin, then change the password with the <span class="kbd">Admin Account</span> button in the portal.</li>
+  <li>Open the <b>Timetable System</b> and check the academic year and semester on its home page (for example: Semester 1 – 2026/2027).</li>
+  <li>In <span class="tab">1. Basic Data</span>, enter teachers, rooms, levels and subjects (one item per line).</li>
+  <li>Review the lists in <span class="tab">2. Data Management</span> and, if needed, create teacher accounts with the <span class="kbd">🔑 Account</span> button.</li>
+  <li>Assign subjects to their teachers in <span class="tab">3. Subject Assignment</span> until the list of unassigned subjects is empty.</li>
+  <li>Build the days and time slots in <span class="tab">4. Timetable Structure</span> and click <span class="kbd">Save Structure</span>.</li>
+  <li>Set the constraints in <span class="tab">5. Constraints and Conditions</span> and click <span class="kbd">💾 Save All Constraints</span>.</li>
+  <li>In <span class="tab">6. Generate Timetables</span>, click <span class="kbd">Start Generating Timetables</span>, follow the progress until the result appears, then export the timetables.</li>
+  <li>In <span class="tab">7. Backup</span>, publish the timetables with <span class="kbd">📢 Send to Teachers</span> and save a copy to the archive.</li>
+</ol>
+<div class="tip">✅ Once the timetables are done, the invigilation system can import teachers, levels and subjects with one click, and the resit system can in turn import the invigilation data, so data is entered only once.</div>
+</section>
+
+<!-- ======================================================== -->
+<section class="chap" id="roles">
+<h2>3. Roles and accounts</h2>
+<table class="t">
+  <tr><th>Role</th><th>Who creates the account</th><th>Permissions</th></tr>
+  <tr><td>👑 <b>Super Admin</b></td><td>Created on the platform's first run (initial setup page).</td><td>Creates departments and their heads' accounts, enables or locks each system per department, resets a Head of Department's password. Does not see departments' timetables.</td></tr>
+  <tr><td>🏛️ <b>Head of Department</b></td><td>The Super Admin, when creating the department.</td><td>All work inside the department: data, timetables, invigilation, publishing, archive, teacher accounts.</td></tr>
+  <tr><td>👨‍🏫 <b>Teacher</b></td><td>The Head of Department, from the teachers list (🔑 Account button).</td><td>Submits preferences, and views their timetable and invigilation duties once published.</td></tr>
+</table>
+<p>Each department's data is fully isolated from other departments. After login, each role is taken to its own interface automatically.</p>
+{{ fig('00_login', 'The login page') }}
+<h3>Passwords</h3>
+<ul>
+  <li>The Head of Department changes their password with the <span class="kbd">Admin Account</span> button in the portal, by entering the current password and then the new one twice.</li>
+  <li>If the Head of Department forgets the password, the Super Admin resets it from the admin panel (<span class="kbd">Change Password</span> in the department's row).</li>
+  <li>If a teacher forgets the password, the Head of Department sets a new one with the <span class="kbd">🔑 Account</span> button (at least 6 characters).</li>
+  <li>After several failed login attempts the account is locked temporarily; resetting the password unlocks it.</li>
+</ul>
+</section>
+
+<!-- ======================================================== -->
+<section class="chap" id="portal">
+<h2>4. The Head of Department portal and shared elements</h2>
+<p>The portal is the first screen after login. It shows the three systems as cards, each with its current semester. A locked card means the Super Admin has not enabled that system for your department.</p>
+{{ fig('01_portal', 'The Head of Department portal') }}
+<ul>
+  <li><span class="kbd">Admin Account</span>: change the username and password.</li>
+  <li><span class="kbd">📘 User guide</span>: opens this guide.</li>
+  <li><span class="kbd">Stop System</span> (desktop edition): stops the server; the window can then be closed safely.</li>
+</ul>
+
+<h3>The top bar inside the systems</h3>
+<table class="t">
+  <tr><th>Button</th><th>What it does</th></tr>
+  <tr><td><span class="kbd">💾 Save Settings</span></td><td>Saves the stage settings (time structure, constraints, algorithm settings) as the department's defaults.</td></tr>
+  <tr><td><span class="kbd">🏠 Return to Portal</span></td><td>Goes back to the Head of Department portal.</td></tr>
+  <tr><td><span class="kbd">Logout</span></td><td>Logs out.</td></tr>
+  <tr><td><span class="kbd">⋮</span></td><td>More options: <b>Save As</b> (save the settings under a name, such as “Semester 1 settings”), <b>Restore</b> saved settings, <b>Delete Settings</b>, <b>Full user guide</b>, <b>About Software</b>.</td></tr>
+</table>
+
+<h3>The system home page: academic year and semester</h3>
+<p>Each system's home page shows quick figures (numbers of teachers, rooms, levels and subjects) and the <b>📅 Academic year and semester</b> panel, which shows the “current workspace”.</p>
+<ul>
+  <li><span class="kbd">Correct the label</span>: fixes the name of the semester or the year if it was entered wrongly, without touching the data. The year can be typed in either order (2026/2027) and is normalised automatically.</li>
+  <li><span class="kbd">➡️ Start a new semester</span>: moves the department to a new semester after archiving the current one (see <a href="#cycle">the semester cycle chapter</a>).</li>
+</ul>
+{{ fig('t0_home', 'Home page of the Timetable System') }}
+</section>
+
+<!-- ======================================================== -->
+<section class="chap" id="teaching">
+<h2>5. Timetable System</h2>
+<p>This system builds the weekly class timetable for each level, from which the teacher, room and teaching-load timetables are derived.</p>
+
+<h3 id="teaching-1">Stage 1: Basic Data</h3>
+<p>Four boxes: <b>Teachers</b>, <b>Rooms</b>, <b>Levels</b> and <b>Subjects</b>. Type one item per line, then click <span class="kbd">Add</span>. Under each box is a preview of what has been entered; subjects are grouped by level.</p>
+<h4>Two ways to add subjects</h4>
+<ul>
+  <li><b>Direct addition</b>: choose the target level or levels (hold Ctrl to choose more than one), set the nature of the subject, type the subject names, then click <span class="kbd">Direct Addition</span>.</li>
+  <li><b>Generate groups or specializations</b> <span class="kbd">⚙️</span>: for a subject taught as a shared lecture <b>[مح]</b> with tutorials <b>[أم]</b> split into groups or specializations. Set the shared lecture, add the specializations and their groups, then click <span class="kbd">✅ Confirm and generate subjects</span>; the lecture session and the group sessions are created automatically.</li>
+</ul>
+{{ fig('t1', 'Stage 1: entering the basic data') }}
+<div class="note">💡 A session name is usually made of the subject, its type and the group, for example “بلاغة عربية [أم] ف2”. These codes (مح for a lecture, أم for a tutorial, ف1, ف2… for groups) are what the “IDs constraint” in stage 5 relies on.</div>
+
+<h3 id="teaching-2">Stage 2: Data Management</h3>
+<p>Tables for reviewing teachers, rooms, levels and subjects, with editing and deletion. Several subjects can be selected and edited at once.</p>
+<p>The teachers list has an <span class="kbd">🔑 Account</span> button to create or edit a teacher's login (username and password).</p>
+{{ fig('t2', 'Stage 2: reviewing data and creating teacher accounts') }}
+
+<h3 id="teaching-3">Stage 3: Subject Assignment</h3>
+<p>Choose a teacher from the list, select the subjects, and click <span class="kbd">Assign</span>. Double-clicking an assigned subject cancels the assignment. At the bottom is the <b>⚠️ Unassigned Subjects List</b>; a subject disappears from it as soon as it is assigned.</p>
+{{ fig('t3', 'Stage 3: assigning subjects to teachers') }}
+
+<h3 id="teaching-4">Stage 4: Timetable Structure</h3>
+<p>Build the days of the week and the time slots of each day (such as 08:00–09:30). Add a day with <span class="kbd">➕ Add New Day</span>, edit its slots, then save everything with <span class="kbd">💾 Save Structure</span>.</p>
+{{ fig('t4', 'Stage 4: days and time slots') }}
+
+<h3 id="teaching-5">Stage 5: Constraints and Conditions</h3>
+<p>This is where the department's rules become conditions the algorithm respects. At the top is the table of <b>constraint weights</b>:</p>
+<ul>
+  <li><b>🔒 Hard constraints (always fixed)</b>: cannot be changed, such as forbidding a teacher, a room or a level from being in two sessions at the same time.</li>
+  <li><b>⚙️ Controllable constraints</b>: for each one choose “soft” (a preference respected as far as possible) or “hard” (a mandatory condition).</li>
+</ul>
+<p>Then come the detailed constraint cards:</p>
+<table class="t">
+  <tr><th>Constraint</th><th>Meaning</th></tr>
+  <tr><td>IDs constraint</td><td>For each level, IDs that must not repeat in the same time slot (such as ف1, ف2). Matching is exact: “ف1” does not match “ف10”.</td></tr>
+  <tr><td>Teachers' working days (most important)</td><td>Allowed or forbidden days for each teacher, the number of days they attend, and grouping or spreading their sessions.</td></tr>
+  <tr><td>General time and space constraints</td><td>Maximum sessions per day, consecutive large rooms, maximum consecutive lectures for a level, rest periods (such as Tuesday afternoon).</td></tr>
+  <tr><td>Permanent halls and rooms</td><td>A fixed lecture hall for a level's lectures, permanent rooms for tutorials (wings system), with the option of locking them to their levels.</td></tr>
+  <tr><td>Restricted day and last sessions</td><td>Choose a day with a lighter load, and forbid the last session or the last two sessions.</td></tr>
+  <tr><td>Sharing working days</td><td>Force two teachers to work on the same days, or prevent it.</td></tr>
+  <tr><td>Optimization algorithm (gap filling)</td><td>The teachers whose timetables are compacted after distribution to reduce gaps.</td></tr>
+  <tr><td>Flexible distribution teachers (Domino)</td><td>Spreads a teacher's timetable over 3 days with one session that can later be compacted into 2 days.</td></tr>
+</table>
+<p>Remember to click <span class="kbd">💾 Save All Constraints</span> before leaving the stage.</p>
+{{ fig('t5', 'Stage 5: constraint weights and condition cards') }}
+{{ fig('t5_ident', 'The IDs constraint: each level\'s IDs on separate lines') }}
+
+<h3 id="teaching-6">Stage 6: Generate Timetables</h3>
+<ol>
+  <li>Choose the algorithm settings. The defaults suit most departments; the helper optimisation algorithms can also be enabled: Large Neighbourhood Search (LNS) and Variable Neighbourhood Search (VNS).</li>
+  <li>Click <span class="kbd">🚀 Start Generating Timetables</span>. <b>Live monitoring</b> and the penalty analysis appear during the search. The search can be stopped at any moment with <span class="kbd">🛑 Stop Search</span>, but stopping does not save any result.</li>
+  <li>On success, the timetables appear by level, with the export buttons.</li>
+</ol>
+{{ fig('t6', 'Stage 6: algorithm settings and live monitoring') }}
+<h4>Optimisation tools after generation</h4>
+<ul>
+  <li><span class="kbd">✨ Compress and optimize teacher timetables (Gap filling)</span>, with five depths: simple restricted to the same day (the safest), simple open, balanced (recommended), deep, and deep with load balancing.</li>
+  <li><span class="kbd">💾 Save Result 1 / 2</span> and <span class="kbd">📂 Restore</span>: keep two results, compare them and return to the better one.</li>
+  <li>The timetable can be edited by hand: move or add a session from within the grid.</li>
+</ul>
+<h4>Exports</h4>
+<p>Level timetables (Word), teacher timetables (Word), empty rooms (Excel), room timetables (Excel), pedagogical load (Excel), comprehensive list (Excel).</p>
+{{ fig('t6_results', 'Scheduling result and export buttons') }}
+
+<h3 id="teaching-7">Stage 7: Backup and publishing</h3>
+<ul>
+  <li><b>🗂️ Semester archive</b>: <span class="kbd">Save a copy to the archive now</span>, and view earlier copies.</li>
+  <li><b>Comprehensive database (.json)</b>: download a full copy of the department's data, or upload a copy to restore it. Uploading erases the current data and replaces it.</li>
+  <li><b>🔒 Control Preferences Reception</b>: open or close the period in which teachers can submit preferences, and <span class="kbd">🗑️ Clear all current preferences</span> to prepare for a new semester.</li>
+  <li><b>Editing through Excel</b>: <span class="kbd">⬇️ Export Timetables (Excel)</span> for manual editing, then <span class="kbd">Import Timetables (Excel)</span>. An edited “comprehensive list” can also be imported to rebuild the timetables from it automatically.</li>
+  <li><b>Publishing</b>: <span class="kbd">📢 Send to Teachers</span> shows the timetables in the Teacher Portal; <span class="kbd">🔕 Withdraw Timetables</span> hides them.</li>
+  <li><b>⚠️ Danger Zone</b>: <span class="kbd">Factory Reset (Complete Erase)</span> erases all the system's data (the admin account is kept). Use it only to restart the department from scratch.</li>
+</ul>
+{{ fig('t7', 'Stage 7: archive, backup and publishing') }}
+
+<h3 id="wishes">Teachers' preferences</h3>
+<p>From their portal, teachers submit the working days available to them and the subjects they would like to teach. The Head of Department reviews them with the <span class="kbd">📥 Review Preferences</span> button in the tab bar:</p>
+<ul>
+  <li>The <b>Preferences List</b> and the conflicts report (a subject requested by more than one teacher).</li>
+  <li><span class="kbd">⚡ Automatically approve (new) requests</span>: turns approved preferences into assignments and working days.</li>
+  <li><b>Subject Visibility Permissions</b>: which subjects each teacher sees on the preferences card.</li>
+  <li><span class="kbd">📊 Export Preferences (Excel)</span>.</li>
+</ul>
+{{ fig('t_requests', 'The teachers\' preferences window') }}
+<div class="note">💡 Preferences are advisory; the final decision rests with the Head of Department according to pedagogical needs.</div>
+</section>
+
+<!-- ======================================================== -->
+<section class="chap" id="exams">
+<h2>6. Exam Invigilation (Semester)</h2>
+<p>This system sets the semester exam calendar and distributes invigilation among teachers so that the load is as even as possible.</p>
+{{ fig('e0_home', 'Home page of the invigilation system') }}
+
+<h3 id="exams-1">Stage 1: Basic Data</h3>
+<p>The <span class="kbd">🔄 Import teachers, levels, and subjects from teaching schedules</span> button brings in the data from the Timetable System for the same semester. Data can also be entered by hand: teachers, rooms with their <b>type</b> (small, medium, large), levels, and subjects after ticking their levels.</p>
+{{ fig('e1', 'Stage 1: entering exam data') }}
+
+<h3 id="exams-2">Stage 2: Data Management</h3>
+<p>Review the four lists and edit or delete their items. Subjects are grouped by level.</p>
+{{ fig('e2', 'Stage 2: reviewing the data') }}
+
+<h3 id="exams-3">Stage 3: Assignment and Room Allocation</h3>
+<ul>
+  <li><b>A. Assign subjects to teachers</b>: used later by the constraint “the subject's teacher invigilates its exam”.</li>
+  <li><b>B. Exam rooms for each level</b>: choose the rooms in which each level sits its exams, then click <span class="kbd">💾 Save Rooms for All Levels</span>.</li>
+</ul>
+{{ fig('e3', 'Stage 3: assignment and rooms per level') }}
+
+<h3 id="exams-4">Stage 4: Exam days and times</h3>
+<p>Add the exam days with their dates; each day has time periods, and each period has the levels sitting in it. A period is either <b>main</b> or <b>reserve</b> (to absorb the remaining subjects). Save with <span class="kbd">💾 Save Timetable Structure</span>.</p>
+{{ fig('e4', 'Stage 4: days, periods and levels') }}
+
+<h3 id="exams-5">Stage 5: Constraints and Conditions</h3>
+<p>The stage opens with a guide to the constraints the algorithm applies. The most important: no teacher has two duties in the same period, teachers' days off are respected, the maximum number of duties is not exceeded, filling missing invigilators comes first, and then the load is balanced among teachers.</p>
+<table class="t">
+  <tr><th>Card</th><th>Contents</th></tr>
+  <tr><td>A. General and organisational constraints</td><td>The subject's teacher invigilates its exam, grouping a teacher's subjects into as few days as possible (stage 1.5), the number of invigilators per room type (large, medium, small), and the load points of each type.</td></tr>
+  <tr><td>B. Teachers' constraints</td><td>Each teacher's invigilation pattern (one day, two days, consecutive…) and unavailable days; the dates from stage 4 appear here.</td></tr>
+  <tr><td>C. Teachers working together</td><td>Two teachers who work on the same days.</td></tr>
+  <tr><td>D. Teachers kept apart</td><td>Two teachers who never share a day.</td></tr>
+  <tr><td>E. Isolation groups</td><td>Each level inside a group reserves its reserve period for its own group; free levels (the “joker”) may enter any group's reserve period.</td></tr>
+  <tr><td>F. Fair distribution calculator</td><td>Simulates the number of large and other duties per teacher, with the option of imposing distribution patterns by hand.</td></tr>
+</table>
+{{ fig('e5', 'Stage 5: invigilation constraints') }}
+
+<h3 id="exams-6">Stage 6: Generation and timetable view</h3>
+<ul>
+  <li>Choose one algorithm or a sequence of them: <b>Unified Engine (Unified LNS)</b>, <b>LNS</b> and <b>VNS</b>.</li>
+  <li><b>Manual subjects distribution</b> (optional): export the subjects layout to Excel, edit it, then import it to fix it before invigilation is generated.</li>
+  <li><span class="kbd">🚀 Start Generation and Sequencing</span>, with a live monitoring screen and a stop button.</li>
+  <li>After generation: the <b>errors report</b> (🔴 hard errors and shortages, 🟠 soft remarks), then the final results and export buttons: exam timetables (Word), teacher timetables (Word), teacher timetables (simplified), and publishing or withdrawing.</li>
+  <li>The <b>statistical dashboard</b> and a chart of the invigilation load per teacher, with the distribution balance report.</li>
+</ul>
+{{ fig('e6', 'Stage 6: algorithms and monitoring screen') }}
+{{ fig('e6_results', 'Final results and balance report') }}
+
+<h3 id="exams-7">Stage 7: Backup and publishing</h3>
+<p>The semester archive, downloading or restoring the department database (.json), exporting the final timetable to Excel for manual editing and importing it back, and sending to teachers or withdrawing. A notice lists the teachers who have no portal account and therefore cannot see their duties. Finally, the danger zone (factory reset of the exam data).</p>
+{{ fig('e7', 'Stage 7 of the invigilation system') }}
+</section>
+
+<!-- ======================================================== -->
+<section class="chap" id="resit">
+<h2>7. Resit Exams</h2>
+<p>A lighter version of the invigilation system, made for the resit session, with its own priority rules for teachers.</p>
+{{ fig('r0_home', 'Home page of the resit system') }}
+
+<h3 id="resit-1">Stage 1: Data entry and modification</h3>
+<p>The <span class="kbd">📥 Import and prepare data now</span> button brings in teachers, rooms, levels, subjects and assignments from the semester invigilation system. Items can also be added by hand, and edited or deleted directly in the preview tables.</p>
+{{ fig('r1', 'Stage 1: import and preview') }}
+
+<h3 id="resit-2">Stage 2: Subject assignment</h3>
+{{ fig('r2', 'Stage 2: assigning subjects to teachers') }}
+
+<h3 id="resit-3">Stage 3: Room allocation</h3>
+<p>The rooms assigned to each level, then <span class="kbd">💾 Save rooms assignment for all levels</span>.</p>
+{{ fig('r3', 'Stage 3: rooms per level') }}
+
+<h3 id="resit-4">Stage 4: Exam days and times</h3>
+<p>Add days, copy one day onto another, add or delete periods, then distribute the levels over each day's periods (including reserve levels) and click <span class="kbd">💾 Save levels distribution</span> for each day.</p>
+{{ fig('r4', 'Stage 4: days and periods') }}
+
+<h3 id="resit-5">Stage 5: Constraints and Conditions</h3>
+<ul>
+  <li><b>❌ Levels conflict</b> (hard): two levels that may not sit in the same period. <span class="kbd">🤖 Automatic Extraction of Shared Levels</span> detects levels linked by the (+) sign.</li>
+  <li><b>🌟 Priority teachers</b>: their days are grouped into as few as possible, with a flexible, consecutive or separated pattern.</li>
+  <li><b>🚗 Carpooling</b>: two teachers who come together (one car).</li>
+  <li><b>⚡ Separation</b>: two teachers who do not share a day.</li>
+  <li><b>😴 Exemption from the first slot</b> on all days.</li>
+  <li><b>🛡️ Isolation groups</b>: the same rule as in the invigilation system.</li>
+</ul>
+{{ fig('r5', 'Stage 5: resit constraints') }}
+
+<h3 id="resit-6">Stage 6: Smart distribution and export</h3>
+<p>Set the maximum search duration, the ruin percentage and the grouping preferences, then click <span class="kbd">🚀 Start distribution and live tracking log</span>. When it finishes, any unmet constraints are listed, with buttons to export level timetables and teacher timetables.</p>
+{{ fig('r6', 'Stage 6: distribution settings') }}
+{{ fig('r6_results', 'End of distribution and export') }}
+
+<h3 id="resit-7">Stage 7: Outputs management and communication</h3>
+<p>The archive, manual editing through Excel (download the timetable, edit it, upload it and click <span class="kbd">🔄 Approve Modifications and Update System</span>), and publishing the timetable to teachers or hiding it.</p>
+{{ fig('r7', 'Stage 7 of the resit system') }}
+</section>
+
+<!-- ======================================================== -->
+<section class="chap" id="cycle">
+<h2>8. The semester cycle and the archive</h2>
+<p>Each system has a “workspace” named after the semester and the year. The usual course of an academic year:</p>
+<ol class="steps">
+  <li><b>Before the semester</b>: open preference submission, then close it, review and approve the preferences, then build and publish the timetables.</li>
+  <li><b>End of the semester</b>: in the invigilation system, start the matching semester and import the data from the Timetable System, then build and publish the invigilation calendar.</li>
+  <li><b>Resits</b>: import the data from the invigilation system, then build and publish the resit timetable.</li>
+  <li><b>Archiving</b>: in stage 7 of each system, <span class="kbd">🗂️ Save a copy to the archive now</span>. The archive keeps the published timetable as teachers saw it.</li>
+  <li><b>New semester</b>: from the home page, <span class="kbd">➡️ Start a new semester</span>.</li>
+</ol>
+<h3>Options when starting a new semester</h3>
+<table class="t">
+  <tr><th>System</th><th>Options</th></tr>
+  <tr><td>Timetables</td><td>Subjects: copy the subjects of the same semester last year (from the archive), keep the current subjects, or start without subjects; with the choice to keep subject assignments and constraints.<br><small>Always kept: teachers and their accounts, rooms, levels, timetable structure. Always erased: the generated and published timetable and teachers' preferences.</small></td></tr>
+  <tr><td>Invigilation</td><td>Import teachers, levels and subjects from the timetables of the same semester.<br><small>Kept: teachers, rooms, levels and their rooms, general settings. Erased: subjects and assignments, exam days, the generated and published timetable.</small></td></tr>
+  <tr><td>Resits</td><td>Import the data from the semester invigilation of the same semester.<br><small>Kept: teachers, rooms, levels and their rooms, constraints. Erased: subjects and assignments, days and times, the generated and published timetable.</small></td></tr>
+</table>
+<div class="warn">⚠️ The whole current workspace is archived automatically before a new semester starts, and can be restored at any time. Still, it is good practice to save a manual copy after final publishing. Do not use “Factory Reset” to move between semesters: it erases everything.</div>
+<h3>The archive table</h3>
+<p>Stage 7 of each system lists the archived copies: semester, reason for saving (end of semester, manual save, before a restore), date and size. Each copy has four actions:</p>
+<ul>
+  <li><b>View</b>: opens that semester's published timetable in a read-only page.</li>
+  <li><b>Download</b>: the copy's file.</li>
+  <li><b>Restore</b>: the copy replaces the current workspace, after the current one is archived.</li>
+  <li><b>Delete</b>: permanent, cannot be undone.</li>
+</ul>
+</section>
+
+<!-- ======================================================== -->
+<section class="chap" id="teacher">
+<h2>9. The Teacher Portal</h2>
+<p>Teachers log in with the username and password given to them by the Head of Department, and find:</p>
+<ul>
+  <li><b>The subjects officially assigned</b> to them so far.</li>
+  <li><b>The preferences card</b> (when the period is open): choose the available working days (at least two), then the preferred subjects, then <span class="kbd">Submit Preferences to Administration</span>. A message appears when the period is closed.</li>
+  <li><b>The class timetable</b> once published, with a <span class="kbd">Print Timetable</span> button.</li>
+  <li><b>Invigilation duties</b> for the semester and <b>resit</b> exams once published.</li>
+</ul>
+{{ fig('teacher', 'The Teacher Portal') }}
+<div class="note">💡 A teacher's account is linked to their name in the teachers list. If the name differs between the timetable and invigilation systems (an extra space or a hamza), stage 7 lists the teachers without a matching account and suggests the closest name if there is one. Make the names identical so the teacher can see the timetable.</div>
+</section>
+
+<!-- ======================================================== -->
+<section class="chap" id="superadmin">
+<h2>10. The Super Admin</h2>
+<p>The central admin panel shows general figures and the table of subscribed departments:</p>
+<ul>
+  <li><span class="kbd">Add New University Department</span>: department name, its head's username, and an initial password.</li>
+  <li><b>Systems Permissions</b>: clicking the “Teaching” or “Exams” badge enables or locks that system for the department.</li>
+  <li><b>Actions</b>: edit the name, change the Head of Department's password, delete the department.</li>
+  <li><span class="kbd">My Account Settings</span>: change the Super Admin's own login.</li>
+</ul>
+{{ fig('sa', 'The Super Admin panel') }}
+<div class="warn">⚠️ A forgotten Super Admin password cannot be recovered from inside the platform. It is reset by whoever operates the platform (the technical administrator) using the maintenance tool supplied with it.</div>
+</section>
+
+<!-- ======================================================== -->
+<section class="chap" id="faq">
+<h2>11. Frequently asked questions</h2>
+<h4>The algorithm finished with errors or shortages. What should I do?</h4>
+<p>Read the errors report. The cause is usually a hard constraint that cannot be met: a teacher with fewer days than sessions, too few rooms, or a conflicting IDs constraint. Relax the constraint or make it “soft”, then generate again. Increasing the number of iterations or the search duration can also help.</p>
+<h4>I stopped the search before it finished. Is the result lost?</h4>
+<p>Yes. No result is saved when the search is stopped; click the generation or distribution button again.</p>
+<h4>A teacher cannot see their timetable.</h4>
+<p>Check three things: the timetable is published (📢 Send to Teachers), the teacher has an account (🔑 Account), and the name on the account matches the name in the system (see the notice in stage 7).</p>
+<h4>I edited the timetable in Excel. How do I bring it back?</h4>
+<p>In stage 7, Import Timetables (Excel). Keep the structure of the exported file and do not change its column headings.</p>
+<h4>What is the difference between “Save Settings” and the “.json backup”?</h4>
+<p>“Save Settings” saves only the structure, the constraints and the algorithm settings. The .json file is a full copy of the department's data: teachers, subjects, timetables and accounts.</p>
+<h4>Why does the year look reversed (2027/2026) in the Arabic interface?</h4>
+<p>That is the right-to-left Arabic display order; the year is correct. The English and French interfaces show 2026/2027.</p>
+<h4>Can a “Factory Reset” be undone?</h4>
+<p>Only by uploading an earlier .json copy, so download a backup before any erase.</p>
+<h4>Where is the data kept in the desktop edition?</h4>
+<p>In the database file inside the <code>instance</code> folder next to the program, or in the user's data folder if the program is installed under Program Files. Copy this file regularly as a backup.</p>
+</section>
+
+<p class="foot">UniPlan platform — Version 4.0 — Designed and developed by Pr. Yahia Chaib © 2026<br>The screenshots in this guide use demo data with fictitious names.</p>
+</div>
+</body>
+</html>

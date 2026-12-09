@@ -21,9 +21,16 @@ def test_help_page_is_public_and_complete(app):
         assert client.get('/static/' + rel).status_code == 200
 
 
-def test_help_falls_back_to_arabic_for_other_languages(app):
+def test_help_follows_the_interface_language(app):
     client = app.test_client()
     client.get('/set_lang/en')
+    page = client.get('/help').get_data(as_text=True)
+    assert 'UniPlan User Guide' in page and 'dir="ltr"' in page
+    images = re.findall(r'/static/(help/img/en/[^"]+\.webp)', page)
+    assert len(images) >= 30
+    for rel in images:
+        assert client.get('/static/' + rel).status_code == 200
+    client.get('/set_lang/fr')   # لا دليل فرنسي بعد: يُعرض العربي
     assert 'دليل استخدام منصة UniPlan' in client.get('/help').get_data(as_text=True)
 
 
