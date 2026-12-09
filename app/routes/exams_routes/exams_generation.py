@@ -243,6 +243,40 @@ def unpublish_exam_schedule():
 # ==============================================================
 
 # 👈 4. استقبال المتغير الجديد (lang_code)
+LAST_GENERATION_KEY = 'last_exam_generation'
+
+
+def save_last_generation(tenant_id, result_json, saved_at=None):
+    """يحفظ نتيجة التوليد كاملة (الجدول، الإحصائيات، تقرير الأخطاء) مع تاريخ الحفظ."""
+    from datetime import datetime
+    try:
+        data = json.loads(result_json) if isinstance(result_json, str) else dict(result_json)
+        data['saved_at'] = saved_at or datetime.now().strftime('%Y-%m-%d %H:%M')
+        value = json.dumps(data)
+        row = ExamSetting.query.filter_by(key=LAST_GENERATION_KEY, tenant_id=tenant_id).first()
+        if row:
+            row.value = value
+        else:
+            db.session.add(ExamSetting(key=LAST_GENERATION_KEY, value=value, tenant_id=tenant_id))
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+
+
+@exams_generation_bp.route('/exams/api/last-generation', methods=['GET'])
+def last_generation():
+    """آخر جدول مولَّد (قد يكون غير منشور)، لعرضه عند فتح الصفحة."""
+    tenant_id = session.get('tenant_id')
+    if not tenant_id: return jsonify({'error': _('غير مصرح')}), 403
+    row = ExamSetting.query.filter_by(key=LAST_GENERATION_KEY, tenant_id=tenant_id).first()
+    if not row or not row.value:
+        return jsonify({'success': False})
+    try:
+        return jsonify(json.loads(row.value))
+    except ValueError:
+        return jsonify({'success': False})
+
+
 @celery_app.task
 def background_exam_generation_task(tenant_id, algorithm_choices, algo_params, lang_code='ar'):
     
@@ -517,6 +551,8 @@ def background_exam_generation_task(tenant_id, algorithm_choices, algo_params, l
                 "stats": stats_dashboard,
                 "violations": violations_report 
             })
+            # 💾 حفظ آخر نتيجة توليد في قاعدة البيانات، حتى لا تضيع بإغلاق الصفحة قبل النشر
+            save_last_generation(tenant_id, result_json)
             log_queue.put(f"DONE:{result_json}")
         else:
             log_queue.put("DONE:{\"success\": false, \"message\": \"" + _("فشل إيجاد حل أو تم الإيقاف بواسطة المستخدم.") + "\"}")

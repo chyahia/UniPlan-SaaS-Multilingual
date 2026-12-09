@@ -959,6 +959,16 @@ def import_final_excel():
         if setting_sched: setting_sched.value = value_str
         else: db.session.add(ExamSetting(key='published_exam_schedule', value=value_str, tenant_id=tenant_id))
 
+        # تحديث النسخة المحفوظة من آخر جدول مولَّد بالتعديلات اليدوية المستوردة
+        last = ExamSetting.query.filter_by(key='last_exam_generation', tenant_id=tenant_id).first()
+        if last and last.value:
+            try:
+                last_data = json.loads(last.value)
+                last_data['schedule'] = final_schedule
+                last.value = json.dumps(last_data)
+            except ValueError:
+                pass
+
         setting_pub = ExamSetting.query.filter_by(key='is_exam_published', tenant_id=tenant_id).first()
         if setting_pub: setting_pub.value = '1'
         else: db.session.add(ExamSetting(key='is_exam_published', value='1', tenant_id=tenant_id))

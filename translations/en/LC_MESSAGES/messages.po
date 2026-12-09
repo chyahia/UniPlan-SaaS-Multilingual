@@ -8342,3 +8342,12 @@ msgstr "Rooms and invigilators"
 
 msgid "عرض"
 msgstr "View"
+
+msgid "📂 عُرض آخر جدول مولَّد محفوظ"
+msgstr "📂 Showing the last saved generated schedule"
+
+msgid "لا يوجد جدول حراسة في هذا السداسي المؤرشف."
+msgstr "There is no invigilation schedule in this archived semester."
+
+msgid "هذا آخر جدول حراسة مولَّد في ذلك السداسي، ولم يُنشر للأساتذة."
+msgstr "This is the last invigilation schedule generated in that semester; it was not published to teachers."

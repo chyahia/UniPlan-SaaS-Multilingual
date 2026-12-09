@@ -127,7 +127,7 @@ def test_exams_archive_without_published_schedule(hod):
     c, token, _ = hod
     a = _archive(c, token, 'exams')
     page = c.get(f"/terms/exams/archives/{a['id']}/view")
-    assert page.status_code == 200 and 'لا يوجد جدول حراسة منشور' in page.get_data(as_text=True)
+    assert page.status_code == 200 and 'لا يوجد جدول حراسة في هذا السداسي' in page.get_data(as_text=True)
     assert c.get(f"/api/terms/exams/archives/{a['id']}/export/exams").status_code == 404
 
 
@@ -174,3 +174,53 @@ def test_view_requires_head_of_department(app, hod, make_user):
     login(other, make_user('teacher', tenant_id=tid, teacher_id=teacher_id))
     assert other.get(f"/terms/resit/archives/{a['id']}/view").status_code in (302, 403)
     assert other.get(f"/api/terms/resit/archives/{a['id']}/export/levels").status_code == 403
+
+
+# ---------- حفظ آخر جدول حراسة مولَّد (قبل النشر) ----------
+def test_generated_exam_schedule_is_saved_and_archived(app, hod):
+    from app.database import ExamSetting
+    from app.routes.exams_routes.exams_generation import background_exam_generation_task, get_log_queue
+    c, token, tid = hod
+    assert c.post('/exams/api/restore', json=load_fixture('exams.json'), headers={'X-CSRFToken': token}).json['success']
+    assert c.get('/exams/api/last-generation').json['success'] is False
+
+    with app.app_context():
+        q = get_log_queue(tid)
+        q.clear_logs(); q.set_running(True); q.set_stop_flag(False)
+        background_exam_generation_task(tid, ['lns'], {'lnsIter': '20', 'lnsDestroy': '20'}, 'ar')
+        done = json.loads(next(x for x in q.get_logs(0) if str(x).startswith('DONE:'))[5:])
+
+    saved = c.get('/exams/api/last-generation').json        # ما تطلبه الصفحة عند فتحها
+    assert saved['success'] and saved['saved_at']
+    assert saved['schedule'] == done['schedule'] and saved['stats'] and 'violations' in saved
+
+    # أرشيف دون نشر: يُعرض الجدول المولَّد مع التنبيه، ويُصدَّر
+    a = _archive(c, token, 'exams')
+    html = c.get(f"/terms/exams/archives/{a['id']}/view").get_data(as_text=True)
+    exam = next(e for times in done['schedule'].values() for exams in times.values() for e in exams)
+    assert 'ولم يُنشر للأساتذة' in html and exam['subject'] in html
+    _check_file(c.get(f"/api/terms/exams/archives/{a['id']}/export/exams?lang=ar"), exam['subject'])
+
+    # السداسي الجديد يبدأ دون جدول قديم
+    assert _post(c, token, '/api/terms/exams/start',
+                 {'year': '2026-2027', 'term': 'S2', 'options': {'auto_import': False}}).status_code == 200
+    assert c.get('/exams/api/last-generation').json['success'] is False
+
+
+def test_final_excel_import_updates_saved_schedule(app, hod):
+    from app.routes.exams_routes.exams_generation import background_exam_generation_task, get_log_queue
+    c, token, tid = hod
+    assert c.post('/exams/api/restore', json=load_fixture('exams.json'), headers={'X-CSRFToken': token}).json['success']
+    with app.app_context():
+        q = get_log_queue(tid)
+        q.clear_logs(); q.set_running(True); q.set_stop_flag(False)
+        background_exam_generation_task(tid, ['lns'], {'lnsIter': '20', 'lnsDestroy': '20'}, 'ar')
+    schedule = c.get('/exams/api/last-generation').json['schedule']
+
+    xlsx = c.post('/exams/api/export-final-excel', json=schedule, headers={'X-CSRFToken': token})
+    assert xlsx.status_code == 200
+    r = c.post('/exams/api/import-final-excel', headers={'X-CSRFToken': token}, content_type='multipart/form-data',
+               data={'file': (io.BytesIO(xlsx.data), 'final.xlsx')})
+    assert r.status_code == 200 and r.json.get('success'), r.get_data(as_text=True)[:300]
+    after = c.get('/exams/api/last-generation').json['schedule']
+    assert after == json.loads(json.dumps(r.json['schedule']))   # النسخة المحفوظة = ما استُورد ونُشر

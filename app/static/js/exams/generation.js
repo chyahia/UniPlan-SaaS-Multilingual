@@ -57,47 +57,8 @@ function startGeneration() {
                 try {
                     const data = JSON.parse(jsonStr);
                     if (data.success) {
-                        lastGeneratedSchedule = data.schedule;
                         logBox.innerHTML += `<br><span style="color:#28a745; font-weight:bold;">${_t('[System] تم استلام الجدول النهائي ورسمه بنجاح!')}</span><br>`;
-                        resultsArea.style.display = 'block';
-                        displayStatsDashboard(data.stats);
-                        displayBalanceReport(data.stats.balance_report_data);
-                        if (data.stats.chart_data) {
-                            displayWorkloadChart(data.stats.chart_data);
-                        }
-                        renderScheduleTables(data.schedule); 
-                        
-                        // --- عرض تقرير الأخطاء والملاحظات ---
-                        if (data.violations) {
-                            const repContainer = document.getElementById('violation-report-container');
-                            const strictList = document.getElementById('strict-errors-list');
-                            const softList = document.getElementById('soft-warnings-list');
-                            
-                            if (repContainer && strictList && softList) {
-                                strictList.innerHTML = '';
-                                softList.innerHTML = '';
-
-                                // تعبئة الأخطاء الصارمة
-                                if (data.violations.strict.length === 0) {
-                                    strictList.innerHTML = `<li>${_t('✅ ممتاز! لا توجد أي أخطاء صارمة أو نقص في الحراس. الجدول سليم أساسياً.')}</li>`;
-                                } else {
-                                    data.violations.strict.forEach(err => {
-                                        strictList.innerHTML += `<li style="margin-bottom: 5px;">${err}</li>`;
-                                    });
-                                }
-
-                                // تعبئة الملاحظات المرنة
-                                if (data.violations.soft.length === 0) {
-                                    softList.innerHTML = `<li>${_t('✅ رائع! جميع القيود المرنة والحدود القصوى محترمة 100%.')}</li>`;
-                                } else {
-                                    data.violations.soft.forEach(warn => {
-                                        softList.innerHTML += `<li style="margin-bottom: 5px;">${warn}</li>`;
-                                    });
-                                }
-                                
-                                repContainer.style.display = 'block';
-                            }
-                        }
+                        showGenerationResult(data);
                     } else {
                         logBox.innerHTML += `<br><span style="color:red;">[Error] ${data.message}</span><br>`;
                     }
@@ -692,3 +653,60 @@ function unpublishExamSchedule() {
         btn.textContent = originalText;
     });
 }
+
+// رسم نتيجة التوليد (تُستعمل بعد انتهاء التوليد، وعند فتح الصفحة لعرض آخر جدول محفوظ)
+function showGenerationResult(data) {
+        lastGeneratedSchedule = data.schedule;
+        document.getElementById('generation-results-area').style.display = 'block';
+        displayStatsDashboard(data.stats);
+        displayBalanceReport(data.stats.balance_report_data);
+        if (data.stats.chart_data) {
+            displayWorkloadChart(data.stats.chart_data);
+        }
+        renderScheduleTables(data.schedule); 
+        
+        // --- عرض تقرير الأخطاء والملاحظات ---
+        if (data.violations) {
+            const repContainer = document.getElementById('violation-report-container');
+            const strictList = document.getElementById('strict-errors-list');
+            const softList = document.getElementById('soft-warnings-list');
+            
+            if (repContainer && strictList && softList) {
+                strictList.innerHTML = '';
+                softList.innerHTML = '';
+
+                // تعبئة الأخطاء الصارمة
+                if (data.violations.strict.length === 0) {
+                    strictList.innerHTML = `<li>${_t('✅ ممتاز! لا توجد أي أخطاء صارمة أو نقص في الحراس. الجدول سليم أساسياً.')}</li>`;
+                } else {
+                    data.violations.strict.forEach(err => {
+                        strictList.innerHTML += `<li style="margin-bottom: 5px;">${err}</li>`;
+                    });
+                }
+
+                // تعبئة الملاحظات المرنة
+                if (data.violations.soft.length === 0) {
+                    softList.innerHTML = `<li>${_t('✅ رائع! جميع القيود المرنة والحدود القصوى محترمة 100%.')}</li>`;
+                } else {
+                    data.violations.soft.forEach(warn => {
+                        softList.innerHTML += `<li style="margin-bottom: 5px;">${warn}</li>`;
+                    });
+                }
+                
+                repContainer.style.display = 'block';
+            }
+        }
+}
+
+// عند فتح الصفحة: عرض آخر جدول مولَّد محفوظ (حتى لو لم يُنشر بعد)
+document.addEventListener('DOMContentLoaded', () => {
+    fetch('/exams/api/last-generation')
+        .then(res => res.ok ? res.json() : null)
+        .then(data => {
+            if (!data || !data.success || !data.schedule || lastGeneratedSchedule) return;
+            showGenerationResult(data);
+            const logBox = document.getElementById('live-log-box');
+            if (logBox) logBox.innerHTML = `<span style="color:#2471a3; font-weight:bold;">${_t('📂 عُرض آخر جدول مولَّد محفوظ')} (${data.saved_at || ''})</span><br>`;
+        })
+        .catch(() => {});
+});

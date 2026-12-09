@@ -103,6 +103,10 @@ def create_app():
     # 🔒 تفعيل الحماية: الجلسات، CSRF، حارس الصلاحيات، ترويسات الأمان
     init_security(app)
 
+    # 💾 نسخة احتياطية تلقائية من قاعدة البيانات عند كل تشغيل (إن تغيّرت منذ آخر نسخة)
+    from app.db_backup import backup_on_startup
+    backup_on_startup(app)
+
     db.init_app(app)
     migrate = Migrate(app, db, render_as_batch=True)
 

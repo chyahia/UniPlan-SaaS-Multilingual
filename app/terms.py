@@ -28,7 +28,7 @@ TERMS = ('S1', 'S2')
 
 # إعدادات الجداول الدراسية التي تخص السداسي المنتهي ولا تنتقل إلى السداسي الجديد
 TEACHING_TERM_SETTINGS = {'schedule_result', 'published_schedule', 'is_published', 'requests_locked'}
-EXAMS_TERM_SETTINGS = {'exam_schedule', 'published_exam_schedule', 'is_exam_published'}
+EXAMS_TERM_SETTINGS = {'exam_schedule', 'published_exam_schedule', 'is_exam_published', 'last_exam_generation'}
 RESIT_TERM_KEYS = ('subjects', 'teacher_subjects', 'schedule', 'final_schedule', 'final_violations')
 
 
@@ -605,9 +605,20 @@ def teaching_archive_schedule(data):
             'free_rooms': free, 'days': days, 'slots': slots}
 
 
+def exams_archive_source(data):
+    """'published' إن نُشر جدول في ذلك السداسي، وإلا 'generated' إن حُفظ جدول مولَّد، وإلا None."""
+    if _setting_value(data, 'published_exam_schedule'):
+        return 'published'
+    last = _setting_value(data, 'last_exam_generation') or {}
+    return 'generated' if last.get('schedule') else None
+
+
 def exams_archive_schedule(data):
-    """جدول الحراسة المنشور في ذلك السداسي (هو وحده ما يُحفظ في قاعدة البيانات)."""
-    return _setting_value(data, 'published_exam_schedule') or None
+    """جدول الحراسة المنشور في ذلك السداسي، وإلا آخر جدول مولَّد لم يُنشر."""
+    published = _setting_value(data, 'published_exam_schedule')
+    if published:
+        return published
+    return (_setting_value(data, 'last_exam_generation') or {}).get('schedule') or None
 
 
 def resit_archive_schedule(data):

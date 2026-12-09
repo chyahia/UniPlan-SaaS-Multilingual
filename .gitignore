@@ -13,3 +13,8 @@ __pycache__/
 *.pyc
 # ملفات pytest المؤقتة
 .pytest_cache/
+
+# مخرجات بناء نسخة exe
+build/
+dist/
+_instance_backup_before_build/
