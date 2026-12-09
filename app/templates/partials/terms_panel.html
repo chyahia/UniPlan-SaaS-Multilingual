@@ -1,6 +1,8 @@
 {# ===================================================================
-   لوحة السنة الجامعية والسداسي والأرشيف (مشتركة بين البرامج الثلاثة)
-   الاستعمال: {% set terms_program = 'teaching' %}{% include 'partials/terms_panel.html' %}
+   لوحة السنة الجامعية والسداسي والأرشيف (مشتركة بين البرامج الثلاثة)، في جزأين:
+     - terms_section = 'term'    : السداسي الحالي، تصحيح التسمية، بدء سداسٍ جديد  (الواجهة الأولى)
+     - terms_section = 'archive' : الأرشيف وحفظ نسخة الآن                        (التبويب 7)
+   الاستعمال: {% set terms_program = 'teaching' %}{% set terms_section = 'term' %}{% include 'partials/terms_panel.html' %}
    =================================================================== #}
 <style>
     .up-terms { background: #f8fbff; border: 2px solid #2e86c1; border-radius: 10px; padding: 20px 22px; margin: 0 0 25px 0;
@@ -25,9 +27,12 @@
     .up-terms th { background: #ebf5fb; color: #1b4f72; }
     .up-terms td .up-btn { padding: 4px 10px; font-size: 13px; margin: 2px; }
 </style>
+{% set up_section = terms_section or 'term' %}
+{% set up_id = 'up-terms-' ~ up_section %}
 
-<div class="up-terms" id="up-terms" data-program="{{ terms_program }}">
-    <h3>📅 {{ _('السنة الجامعية والسداسي، والأرشيف') }}</h3>
+<div class="up-terms" id="{{ up_id }}" data-program="{{ terms_program }}" data-section="{{ up_section }}">
+{% if up_section == 'term' %}
+    <h3>📅 {{ _('السنة الجامعية والسداسي') }}</h3>
 
     <div class="up-row">
         <span>{{ _('فضاء العمل الحالي:') }}</span>
@@ -39,7 +44,7 @@
     <div class="up-box" id="up-label-box">
         <div class="up-hint">{{ _('حدّد السنة الجامعية والسداسي اللذين يحتوي فضاء العمل الحالي على بياناتهما. هذه التسمية لا تغيّر أي بيانات.') }}</div>
         <div class="up-row">
-            <input type="text" id="up-label-year" placeholder="2026-2027">
+            <input type="text" id="up-label-year" placeholder="2026-2027" dir="ltr">
             <select id="up-label-term"></select>
             <button type="button" class="up-btn up-green" id="up-label-save">{{ _('حفظ') }}</button>
         </div>
@@ -47,7 +52,6 @@
 
     <div class="up-row" id="up-actions" style="display:none">
         <button type="button" class="up-btn up-blue" id="up-start-btn">➡️ {{ _('بدء سداسٍ جديد') }}</button>
-        <button type="button" class="up-btn up-gray" id="up-archive-btn">🗂️ {{ _('حفظ نسخة في الأرشيف الآن') }}</button>
     </div>
 
     {# ---- بدء سداسٍ جديد ---- #}
@@ -55,7 +59,7 @@
         <div class="up-hint">🛡️ {{ _('سيُحفظ فضاء العمل الحالي كاملاً في الأرشيف قبل أي تغيير، ويمكن استعادته في أي وقت.') }}</div>
         <div class="up-row">
             <span>{{ _('السداسي الجديد:') }}</span>
-            <input type="text" id="up-new-year" placeholder="2026-2027">
+            <input type="text" id="up-new-year" placeholder="2026-2027" dir="ltr">
             <select id="up-new-term"></select>
         </div>
 
@@ -83,16 +87,25 @@
     </div>
 
     <div class="up-msg" id="up-msg"></div>
-
+{% else %}
     {# ---- الأرشيف ---- #}
-    <h4 style="margin: 15px 0 8px 0; color: #1b4f72;">🗂️ {{ _('الأرشيف') }}</h4>
+    <h3>🗂️ {{ _('أرشيف السداسيات') }}</h3>
+    <div class="up-row">
+        <span>{{ _('فضاء العمل الحالي:') }}</span>
+        <span class="up-current" id="up-current">…</span>
+        <button type="button" class="up-btn up-gray" id="up-archive-btn">🗂️ {{ _('حفظ نسخة في الأرشيف الآن') }}</button>
+    </div>
+    <div class="up-hint">{{ _('بدء سداسٍ جديد وتصحيح التسمية في الواجهة الأولى (لوحة المعلومات).') }}</div>
+    <div class="up-msg" id="up-msg"></div>
     <div id="up-archives"></div>
+{% endif %}
 </div>
 
 <script>
 (function () {
-    const root = document.getElementById('up-terms');
+    const root = document.getElementById({{ up_id|tojson }});
     if (!root) return;
+    const section = root.dataset.section;
     const program = root.dataset.program;
     const api = '/api/terms/' + program;
     const T = {
@@ -110,10 +123,12 @@
         S2: {{ (_('السداسي الثاني') if terms_program != 'resit' else _('استدراكي السداسي الثاني'))|tojson }},
         noPrevious: {{ _('اختر «إبقاء المواد الحالية» أو «البدء دون مواد» ثم أكّد من جديد.')|tojson }}
     };
-    const $ = (id) => document.getElementById(id);
+    // العناصر تُطلب داخل هذا الجزء فقط (قد يكون الجزء الآخر في الصفحة نفسها)
+    const $ = (id) => root.querySelector('#' + id) || { style: {}, classList: { add() {}, remove() {} }, set onclick(f) {}, addEventListener() {} };
     let state = null;
 
     ['up-label-term', 'up-new-term'].forEach(id => {
+        if (!root.querySelector('#' + id)) return;
         $(id).innerHTML = '<option value="S1">' + T.S1 + '</option><option value="S2">' + T.S2 + '</option>';
     });
 
@@ -151,6 +166,9 @@
             $('up-edit-label-btn').style.display = 'none';
             $('up-label-box').style.display = 'block';
         }
+        const archiveBtn = root.querySelector('#up-archive-btn');
+        if (archiveBtn) archiveBtn.style.display = data.current ? '' : 'none';
+        if (section !== 'archive') return;
         const list = data.archives || [];
         if (!list.length) { $('up-archives').innerHTML = '<div class="up-hint">' + T.empty + '</div>'; return; }
         let html = '<table><tr><th>' + T.thLabel + '</th><th>' + T.thKind + '</th><th>' + T.thDate + '</th><th>' + T.thSize +
@@ -209,7 +227,7 @@
         if (!confirm(T.confirmStart)) return;
         const options = {};
         if (program === 'teaching') {
-            options.courses = (document.querySelector('#up-terms input[name="up-courses"]:checked') || {}).value || 'previous_year';
+            options.courses = (root.querySelector('input[name="up-courses"]:checked') || {}).value || 'previous_year';
             options.keep_assignments = $('up-keep-assign').checked;
             options.keep_constraints = $('up-keep-constraints').checked;
         } else {
@@ -218,7 +236,7 @@
         const data = await call('POST', api + '/start', { year: $('up-new-year').value.trim(), term: $('up-new-term').value, options: options });
         if (!data.success && data.code === 'no_previous') {
             msg(data.error + '\n' + T.noPrevious, false);
-            const keep = document.querySelector('#up-terms input[name="up-courses"][value="keep"]');
+            const keep = root.querySelector('input[name="up-courses"][value="keep"]');
             if (keep) keep.checked = true;
             return;
         }

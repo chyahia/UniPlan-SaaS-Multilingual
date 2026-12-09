@@ -202,7 +202,7 @@ def test_exams_import_uses_same_term(app, hod):
 
     _post(c, token, '/api/terms/exams/label', {'year': '2030-2031', 'term': 'S1'})
     r = _post(c, token, '/exams/api/sync-from-teaching')
-    assert r.json['success'] is False and '2030-2031' in r.json['error']
+    assert r.json['success'] is False and ('2030/2031' in r.json['error'] or '2031/2030' in r.json['error'])
 
 
 def test_exams_new_term_auto_imports_and_keeps_resit_publication(app, hod):
@@ -247,7 +247,7 @@ def test_resit_import_and_new_term(app, hod):
     # استدراكي السداسي الثاني: الحراسة ما تزال على السداسي الأول ولا أرشيف للثاني
     r = _post(c, token, '/api/terms/resit/start', {'year': '2026-2027', 'term': 'S2'})
     assert r.status_code == 200, r.json
-    assert any('2026-2027' in n for n in r.json['notes'])                     # رسالة: لا مصدر
+    assert any('2026/2027' in n or '2027/2026' in n for n in r.json['notes'])                     # رسالة: لا مصدر
     with app.app_context():
         d = ResitExamData.query.filter_by(tenant_id=tid).first().db_dict
     assert d['subjects'] == [] and d['teachers']                               # الأساتذة باقون
@@ -255,7 +255,7 @@ def test_resit_import_and_new_term(app, hod):
 
 
 # ---------- الواجهة ----------
-@pytest.mark.parametrize('lang,expected', [('ar', '2026-2027 / السداسي الأول'), ('en', '2026-2027 / Semester 1')])
+@pytest.mark.parametrize('lang,expected', [('ar', 'السداسي الأول — 2027/2026'), ('en', 'Semester 1 — 2026/2027')])
 def test_panel_and_portal_badges_render(hod, lang, expected):
     c, token, _ = hod
     _post(c, token, '/api/terms/teaching/label', {'year': '2026-2027', 'term': 'S1'})
@@ -267,3 +267,29 @@ def test_panel_and_portal_badges_render(hod, lang, expected):
     portal = c.get('/').get_data(as_text=True)
     assert portal.count('term-badge') >= 3 and expected in portal
     assert c.get('/api/terms/teaching').json['label'] == expected
+
+
+@pytest.mark.parametrize('typed', [
+    '⁦2026-2027⁩',      # منسوخة من الصفحة مع علامات الاتجاه
+    '2027-2026',                  # معكوسة
+    '٢٠٢٦-٢٠٢٧',                  # أرقام عربية
+    '2026 – 2027',                # شرطة أخرى ومسافات
+    '2026/2027',
+])
+def test_year_label_accepts_pasted_or_reversed_forms(hod, typed):
+    c, token, _ = hod
+    r = _post(c, token, '/api/terms/teaching/label', {'year': typed, 'term': 'S1'})
+    assert r.status_code == 200 and r.json['current']['year'] == '2026-2027'
+
+
+def test_term_panel_on_home_and_archive_in_tab7(hod):
+    """السداسي وبدء سداسٍ جديد في الواجهة الأولى، والأرشيف في التبويب 7 (البرامج الثلاثة)."""
+    c, _, _ = hod
+    for url in ['/teaching', '/exams/']:
+        html = c.get(url).get_data(as_text=True)
+        assert html.count('data-section="term"') == 1 and html.count('data-section="archive"') == 1, url
+        assert html.index('data-section="term"') < html.index('data-section="archive"'), url
+    home = c.get('/resit_exams/').get_data(as_text=True)
+    assert 'data-section="term"' in home and 'id="up-start-btn"' in home
+    phase7 = c.get('/resit_exams/phase7').get_data(as_text=True)
+    assert 'data-section="archive"' in phase7 and 'id="up-start-btn"' not in phase7

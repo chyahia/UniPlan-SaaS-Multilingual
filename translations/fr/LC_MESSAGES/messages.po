@@ -7874,3 +7874,12 @@ msgstr "Vouliez-vous dire :"
 
 msgid "وحّد الاسم هنا أو في التدريس ليظهر للأستاذ."
 msgstr "Harmonisez le nom ici ou dans l'enseignement pour que l'enseignant le voie."
+
+msgid "السنة الجامعية والسداسي"
+msgstr "Année universitaire et semestre"
+
+msgid "أرشيف السداسيات"
+msgstr "Archives des semestres"
+
+msgid "بدء سداسٍ جديد وتصحيح التسمية في الواجهة الأولى (لوحة المعلومات)."
+msgstr "Le démarrage d'un nouveau semestre et la correction du libellé se trouvent sur le premier écran (tableau de bord)."

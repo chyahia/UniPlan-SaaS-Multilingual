@@ -48,12 +48,47 @@ def term_name(program, term):
     return _("السداسي الأول") if term == 'S1' else _("السداسي الثاني")
 
 
+def _ui_lang():
+    try:
+        from flask_babel import get_locale
+        return str(get_locale() or 'ar')[:2]
+    except Exception:
+        return 'ar'
+
+
 def label(program, year, term):
-    return f"{year} / {term_name(program, term)}"
+    # الخط المائل يُبقي الرقمين كما كُتبا داخل النص العربي في كل المتصفحات (الشرطة قد تقلبهما).
+    # بالعربية تُكتب السنة الأحدث أولاً «2027/2026» فتُقرأ من اليمين: 2026 ثم 2027،
+    # وبالفرنسية والإنجليزية «2026/2027». (السنة المخزّنة تبقى 2026-2027.)
+    parts = str(year).split('-')
+    if len(parts) == 2 and _ui_lang() == 'ar':
+        shown = f"{parts[1]}/{parts[0]}"
+    else:
+        shown = str(year).replace('-', '/')
+    return f"{term_name(program, term)} — {shown}"
+
+
+# ما قد يأتي مع السنة عند النسخ من الصفحة أو الكتابة بلوحة مفاتيح عربية
+_BIDI_MARKS = re.compile('[\u200e\u200f\u202a-\u202e\u2066-\u2069\u061c\s]')
+_DIGITS = str.maketrans('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹', '01234567890123456789')
+_DASHES = re.compile('[\u2010-\u2015\u2212\u0640/]')
+
+
+def normalize_year(year):
+    """«2026-2027» مهما كُتبت: أرقام عربية، شرطة أخرى، علامات اتجاه خفية، أو بترتيب معكوس."""
+    y = _BIDI_MARKS.sub('', str(year or '')).translate(_DIGITS)
+    y = _DASHES.sub('-', y)
+    m = re.fullmatch(r'(\d{4})-(\d{4})', y)
+    if not m:
+        return y
+    a, b = int(m.group(1)), int(m.group(2))
+    if a == b + 1:          # كُتبت أو لُصقت معكوسة: 2027-2026
+        a, b = b, a
+    return f"{a}-{b}"
 
 
 def validate_label(year, term):
-    year = (year or '').strip()
+    year = normalize_year(year)
     m = re.fullmatch(r'(\d{4})-(\d{4})', year)
     if not m or int(m.group(2)) != int(m.group(1)) + 1:
         raise TermError(_("صيغة السنة الجامعية غير صحيحة. مثال: 2026-2027"))

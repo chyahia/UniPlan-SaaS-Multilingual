@@ -61,6 +61,6 @@ def test_teacher_portal_shows_terms(app, hod, make_user):
     tc = app.test_client()
     login(tc, make_user('teacher', tenant_id=tid, teacher_id=teacher_id))
     html = tc.get('/teacher').get_data(as_text=True)
-    assert '2026-2027 / السداسي الثاني' in html          # الجداول الدراسية والرغبات
-    assert '2026-2027 / السداسي الأول' in html           # الحراسة
-    assert '2026-2027 / استدراكي السداسي الأول' in html
+    assert 'السداسي الثاني — 2027/2026' in html          # الجداول الدراسية والرغبات
+    assert 'السداسي الأول — 2027/2026' in html           # الحراسة
+    assert 'استدراكي السداسي الأول — 2027/2026' in html

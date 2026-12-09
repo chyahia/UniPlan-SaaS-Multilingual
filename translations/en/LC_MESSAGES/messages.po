@@ -8475,3 +8475,12 @@ msgstr "Did you mean:"
 
 msgid "وحّد الاسم هنا أو في التدريس ليظهر للأستاذ."
 msgstr "Make the name identical here or in teaching so the teacher can see it."
+
+msgid "السنة الجامعية والسداسي"
+msgstr "Academic year and semester"
+
+msgid "أرشيف السداسيات"
+msgstr "Semester archive"
+
+msgid "بدء سداسٍ جديد وتصحيح التسمية في الواجهة الأولى (لوحة المعلومات)."
+msgstr "Starting a new semester and correcting the label are on the first screen (dashboard)."

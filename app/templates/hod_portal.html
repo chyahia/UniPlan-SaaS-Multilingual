@@ -34,17 +34,18 @@
             text-align: center;
             max-width: 1200px; /* تم التوسيع ليتسع لـ 3 بطاقات بأريحية */
             width: 100%;
-            padding: 20px;
+            padding: 12px 20px;
         }
 
+        /* تصميم مضغوط: تظهر البطاقات وأزرارها كاملة دون نزول في الشاشة */
         .header {
-            margin-bottom: 50px;
+            margin-bottom: 22px;
         }
 
         .header h1 {
             color: var(--text-main);
-            font-size: 36px;
-            margin-bottom: 10px;
+            font-size: 28px;
+            margin: 0 0 6px 0;
         }
 
         .header p {
@@ -63,7 +64,7 @@
         .system-card {
             background: #fff;
             border-radius: 16px;
-            padding: 40px 30px;
+            padding: 24px 26px;
             width: 320px; /* تم تصغير العرض قليلاً ليتناسق مع 3 بطاقات */
             box-shadow: 0 10px 30px rgba(0,0,0,0.08);
             transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.4s ease;
@@ -78,7 +79,7 @@
         }
 
         .system-card:hover {
-            transform: translateY(-15px);
+            transform: translateY(-8px);
             box-shadow: 0 20px 40px rgba(0,0,0,0.15);
         }
 
@@ -101,21 +102,21 @@
         .system-card.resit:hover .card-btn { background: var(--hover-resit); transform: scale(1.05); }
 
         .card-icon {
-            width: 80px;
-            height: 80px;
+            width: 62px;
+            height: 62px;
             border-radius: 50%;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 40px;
-            margin-bottom: 20px;
+            font-size: 32px;
+            margin-bottom: 12px;
             transition: all 0.3s ease;
         }
 
         .card-title {
-            font-size: 22px;
+            font-size: 21px;
             font-weight: bold;
-            margin-bottom: 15px;
+            margin-bottom: 10px;
             color: var(--text-main);
         }
 
@@ -125,8 +126,8 @@
         .card-desc {
             font-size: 14px;
             color: var(--text-muted);
-            line-height: 1.6;
-            margin-bottom: 30px;
+            line-height: 1.5;
+            margin-bottom: 18px;
             flex-grow: 1;
         }
 
@@ -191,7 +192,7 @@
     <div class="portal-container">
 
         <!-- ✨ الشريط العلوي المدمج: أزرار النظام واللغة ✨ -->
-        <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 20px; border-bottom: 1px solid #e0e0e0; margin-bottom: 30px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; border-bottom: 1px solid #e0e0e0; margin-bottom: 18px;">
             
             <!-- أزرار النظام (الخروج والإيقاف) -->
             <div style="display: flex; gap: 10px; align-items: center;">
@@ -217,7 +218,7 @@
         </div>
 
         <div class="header">
-            <div style="font-size: 60px; margin-bottom: 10px;">🏛️</div>
+            <div style="font-size: 42px; margin-bottom: 4px;">🏛️</div>
             <h1>{{ _('مرحباً بك في منصة UniPlan السحابية') }}</h1>
             <p>{{ _('بوابة رئيس القسم - يرجى اختيار النظام لإدارة العمليات الأكاديمية') }}</p>
         </div>

@@ -7,7 +7,7 @@
         {{ _('المرحلة 7: إدارة المخرجات والتواصل مع الأساتذة') }}
     </h2>
 
-    {% set terms_program = 'resit' %}{% include 'partials/terms_panel.html' %}
+    {% set terms_program = 'resit' %}{% set terms_section = 'archive' %}{% include 'partials/terms_panel.html' %}
 
     {% if not has_schedule %}
         <div class="alert alert-warning text-center fs-5 fw-bold shadow-sm">
