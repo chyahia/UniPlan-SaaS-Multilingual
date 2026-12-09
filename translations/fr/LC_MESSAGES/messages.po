@@ -7805,3 +7805,63 @@ msgstr "Ces matières n'ont pas été attribuées car elles sont déjà attribu�
 
 msgid "❌ هذا الملف ليس نسخة احتياطية للامتحانات الاستدراكية، ولم يتغير شيء."
 msgstr "❌ Ce fichier n'est pas une sauvegarde des examens de rattrapage ; rien n'a été modifié."
+
+msgid "كلمة المرور الحالية غير صحيحة."
+msgstr "Le mot de passe actuel est incorrect."
+
+msgid "اسم المستخدم مطلوب."
+msgstr "Le nom d'utilisateur est obligatoire."
+
+msgid "تم تغيير كلمة المرور بنجاح. اسم المستخدم: {username}"
+msgstr "Mot de passe modifié avec succès. Nom d'utilisateur : {username}"
+
+msgid "اسم المستخدم"
+msgstr "Nom d'utilisateur"
+
+msgid "كلمة المرور الحالية (إلزامية)"
+msgstr "Mot de passe actuel (obligatoire)"
+
+msgid "كلمة المرور الجديدة (اتركها فارغة لإبقاء الحالية)"
+msgstr "Nouveau mot de passe (laisser vide pour garder l’actuel)"
+
+msgid "أعد كتابة كلمة المرور الجديدة"
+msgstr "Ressaisissez le nouveau mot de passe"
+
+msgid "إن نسيت معلومات الدخول، يستطيع المدير العام إعادة تعيين كلمة المرور من لوحته."
+msgstr "En cas d'oubli des identifiants, l'administrateur principal peut réinitialiser le mot de passe depuis son tableau de bord."
+
+msgid "أدخل اسم المستخدم وكلمة المرور الحالية."
+msgstr "Saisissez le nom d'utilisateur et le mot de passe actuel."
+
+msgid "كلمتا المرور الجديدتان غير متطابقتين."
+msgstr "Les deux nouveaux mots de passe ne correspondent pas."
+
+msgid "مسندة إلى"
+msgstr "attribuée à"
+
+msgid "يطلبها أيضاً"
+msgstr "également demandée par"
+
+msgid "متاحة"
+msgstr "Disponible"
+
+msgid "يطلبها أكثر من أستاذ"
+msgstr "Demandée par plusieurs enseignants"
+
+msgid "مسندة لأستاذ آخر (لن تُسند)"
+msgstr "Attribuée à un autre enseignant (ne sera pas attribuée)"
+
+msgid "مسندة إليه"
+msgstr "Déjà attribuée à cet enseignant"
+
+msgid "اعتماد هذه الرغبة"
+msgstr "Valider cette demande"
+
+msgid "أيام العمل في الرغبة ستحل محل أيام الأستاذ في القيود (المرحلة 5)، وتُسند المواد المتاحة فقط."
+msgstr "Les jours de travail de la demande remplaceront ceux de l'enseignant dans les contraintes (étape 5), et seules les matières disponibles seront attribuées."
+
+msgid "اعتماد رغبة هذا الأستاذ؟"
+msgstr "Valider la demande de cet enseignant ?"
+
+msgid "اعتماد كل الرغبات الجديدة دفعة واحدة؟"
+msgstr "Valider toutes les nouvelles demandes en une seule fois ?"

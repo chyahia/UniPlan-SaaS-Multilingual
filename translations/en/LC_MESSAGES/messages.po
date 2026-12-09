@@ -8400,3 +8400,69 @@ msgstr "These courses were not assigned because they belong to another teacher: 
 
 msgid "❌ هذا الملف ليس نسخة احتياطية للامتحانات الاستدراكية، ولم يتغير شيء."
 msgstr "❌ This file is not a resit exams backup; nothing was changed."
+
+msgid "كلمة المرور الحالية غير صحيحة."
+msgstr "The current password is incorrect."
+
+msgid "اسم المستخدم مطلوب."
+msgstr "Username is required."
+
+msgid "تم تغيير كلمة المرور بنجاح. اسم المستخدم: {username}"
+msgstr "Password changed successfully. Username: {username}"
+
+msgid "اسم المستخدم"
+msgstr "Username"
+
+msgid "كلمة المرور الحالية (إلزامية)"
+msgstr "Current password (required)"
+
+msgid "كلمة المرور الجديدة (اتركها فارغة لإبقاء الحالية)"
+msgstr "New password (leave empty to keep the current one)"
+
+msgid "أعد كتابة كلمة المرور الجديدة"
+msgstr "Retype the new password"
+
+msgid "إن نسيت معلومات الدخول، يستطيع المدير العام إعادة تعيين كلمة المرور من لوحته."
+msgstr "If you forget your login details, the super administrator can reset the password from his panel."
+
+msgid "أدخل اسم المستخدم وكلمة المرور الحالية."
+msgstr "Enter the username and the current password."
+
+msgid "كلمتا المرور الجديدتان غير متطابقتين."
+msgstr "The two new passwords do not match."
+
+msgid "مسندة إلى"
+msgstr "assigned to"
+
+msgid "يطلبها أيضاً"
+msgstr "also requested by"
+
+msgid "متاحة"
+msgstr "Available"
+
+msgid "يطلبها أكثر من أستاذ"
+msgstr "Requested by more than one teacher"
+
+msgid "مسندة لأستاذ آخر (لن تُسند)"
+msgstr "Assigned to another teacher (will not be assigned)"
+
+msgid "مسندة إليه"
+msgstr "Assigned to him"
+
+msgid "اعتماد هذه الرغبة"
+msgstr "Approve this request"
+
+msgid "أيام العمل في الرغبة ستحل محل أيام الأستاذ في القيود (المرحلة 5)، وتُسند المواد المتاحة فقط."
+msgstr "The working days in the request will replace the teacher's days in the constraints (stage 5), and only available courses will be assigned."
+
+msgid "اعتماد رغبة هذا الأستاذ؟"
+msgstr "Approve this teacher's request?"
+
+msgid "اعتماد كل الرغبات الجديدة دفعة واحدة؟"
+msgstr "Approve all new requests at once?"
+
+msgid "رمز الفوج:"
+msgstr "Group code:"
+
+msgid "ضع مسافة قبل الحرف إذا أردت فصله عن الرمز البيداغوجي"
+msgstr "Put a space before the letter if you want to separate it from the pedagogical symbol"

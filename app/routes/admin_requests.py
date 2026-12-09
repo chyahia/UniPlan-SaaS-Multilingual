@@ -20,18 +20,38 @@ def get_requests():
     
     # جلب الرغبات، المواد، والأساتذة للقسم الحالي فقط (SaaS)
     reqs = TeacherRequest.query.filter_by(tenant_id=tenant_id).all()
-    courses_dict = {c.id: c.name for c in Course.query.filter_by(tenant_id=tenant_id).all()}
+    courses = {c.id: c for c in Course.query.filter_by(tenant_id=tenant_id).all()}
     teachers_dict = {t.id: t.name for t in Teacher.query.filter_by(tenant_id=tenant_id).all()}
+
+    # من يطلب كل مادة (لكشف التنافس قبل الاعتماد)
+    wanted_by = {}
+    for r in reqs:
+        for cid in _request_course_ids(r):
+            wanted_by.setdefault(cid, set()).add(r.teacher_id)
     
     result = []
     for r in reqs:
-        course_ids = json.loads(r.requested_courses) if r.requested_courses else []
-        course_names = [courses_dict.get(int(cid), _("مادة محذوفة")) for cid in course_ids] # ✨ ترجمة
+        course_items = []
+        for cid in _request_course_ids(r):
+            c = courses.get(cid)
+            if not c:
+                course_items.append({"name": _("مادة محذوفة"), "state": "deleted"})
+                continue
+            item = {"name": c.name, "state": "free"}
+            if c.teacher_id == r.teacher_id:
+                item["state"] = "mine"
+            elif c.teacher_id is not None:
+                item["state"] = "taken"
+                item["other"] = teachers_dict.get(c.teacher_id, _("أستاذ آخر"))
+            elif len(wanted_by.get(cid, ())) > 1:
+                item["state"] = "contested"
+                item["others"] = [teachers_dict.get(t, _("مجهول")) for t in wanted_by[cid] if t != r.teacher_id]
+            course_items.append(item)
         result.append({
             "teacher_id": r.teacher_id,
             "teacher_name": teachers_dict.get(r.teacher_id, _("مجهول")), # ✨ ترجمة
-            "courses": course_names,
-            "days": json.loads(r.requested_days) if r.requested_days else [],
+            "courses": course_items,
+            "days": _request_days(r),
             "status": r.status # تبقى بدون ترجمة هنا لأنها ترسل للـ Frontend كما هي
         })
 
@@ -39,7 +59,83 @@ def get_requests():
     report_setting = Setting.query.filter_by(key='conflict_report', tenant_id=tenant_id).first()
     report = json.loads(report_setting.value) if report_setting and report_setting.value else []
 
-    return jsonify({"requests": result, "report": report})
+    new_count = sum(1 for r in reqs if r.status == 'قيد المراجعة')
+    return jsonify({"requests": result, "report": report, "new_count": new_count})
+
+def _request_course_ids(req):
+    try:
+        raw = json.loads(req.requested_courses) if req.requested_courses else []
+    except (ValueError, TypeError):
+        return []
+    ids = []
+    for cid in raw if isinstance(raw, list) else []:
+        try:
+            ids.append(int(cid))
+        except (ValueError, TypeError):
+            pass
+    return ids
+
+
+def _request_days(req):
+    try:
+        days = json.loads(req.requested_days) if req.requested_days else []
+    except (ValueError, TypeError):
+        return []
+    return [d for d in days if isinstance(d, str)] if isinstance(days, list) else []
+
+
+def apply_requests(tenant_id, reqs):
+    """اعتماد مجموعة رغبات: تُسند المواد غير المسندة، وتُسجَّل المحجوزة في سجل التضاربات،
+    وتُكتب أيام الأستاذ في القيود. يعيد سجل التضاربات بعد التحديث (دون commit)."""
+    courses = Course.query.filter_by(tenant_id=tenant_id).all()
+    course_status = {c.id: {'name': c.name, 'teacher_id': c.teacher_id, 'obj': c} for c in courses}
+    teachers_dict = {t.id: t.name for t in Teacher.query.filter_by(tenant_id=tenant_id).all()}
+
+    report_setting = Setting.query.filter_by(key='conflict_report', tenant_id=tenant_id).first()
+    report = json.loads(report_setting.value) if report_setting and report_setting.value else []
+
+    setting = Setting.query.filter_by(key='schedule_conditions', tenant_id=tenant_id).first()
+    conditions = json.loads(setting.value) if setting and setting.value else {}
+    conditions.setdefault('teacher_rules', {})
+
+    for req in reqs:
+        t_id = req.teacher_id
+        t_name = teachers_dict.get(t_id, _("مجهول"))
+        t_id_str = str(t_id)
+        days = _request_days(req)
+        if t_id_str not in conditions['teacher_rules']:
+            conditions['teacher_rules'][t_id_str] = {"days": days, "limits": [], "rule": "unspecified"}
+        else:
+            conditions['teacher_rules'][t_id_str]['days'] = days
+
+        for cid in _request_course_ids(req):
+            c_info = course_status.get(cid)
+            if not c_info:
+                continue
+            if c_info['teacher_id'] is None:
+                c_info['obj'].teacher_id = t_id
+                c_info['teacher_id'] = t_id
+            elif c_info['teacher_id'] != t_id:
+                assigned_to_name = teachers_dict.get(c_info['teacher_id'], _("أستاذ آخر"))
+                entry = next((r for r in report if r.get('course_name') == c_info['name']), None)
+                if entry:
+                    if t_name not in entry['requested_by']:
+                        entry['requested_by'] += f" {_('،')} {t_name}"
+                else:
+                    report.append({"course_name": c_info['name'], "requested_by": t_name,
+                                   "assigned_to": assigned_to_name})
+        req.status = 'معتمد'
+
+    if report_setting:
+        report_setting.value = json.dumps(report)
+    else:
+        db.session.add(Setting(key='conflict_report', value=json.dumps(report), tenant_id=tenant_id))
+    if setting:
+        setting.value = json.dumps(conditions)
+    else:
+        db.session.add(Setting(key='schedule_conditions', value=json.dumps(conditions), tenant_id=tenant_id))
+    return report
+
 
 # 2. اعتماد طلب الأستاذ وتطبيق البيانات
 @admin_requests_bp.route('/api/admin/requests/approve/<int:teacher_id>', methods=['POST'])
@@ -48,55 +144,14 @@ def approve_request(teacher_id):
     
     tenant_id = session.get('tenant_id')
     req = TeacherRequest.query.filter_by(teacher_id=teacher_id, tenant_id=tenant_id).first()
-    
     if not req:
         return jsonify({"error": _("الطلب غير موجود")}), 404
 
-    course_ids = json.loads(req.requested_courses) if req.requested_courses else []
-    days = json.loads(req.requested_days) if req.requested_days else []
-
-    # أ) تحديث جدول المواد (إسناد المواد للأستاذ)
-    # لا تُنزع مادة من أستاذ آخر أُسندت إليه: تُترك وتُذكر في الرسالة
-    skipped = []
-    if course_ids:
-        ids = []
-        for cid in course_ids:
-            try:
-                ids.append(int(cid))
-            except (ValueError, TypeError):
-                pass
-        for c in Course.query.filter(Course.id.in_(ids), Course.tenant_id == tenant_id).all():
-            if c.teacher_id in (None, teacher_id):
-                c.teacher_id = teacher_id
-            else:
-                skipped.append(c.name)
-
-    # ب) تحديث جدول القيود (تحديد أيام العمل)
-    setting = Setting.query.filter_by(key='schedule_conditions', tenant_id=tenant_id).first()
-    conditions = json.loads(setting.value) if setting and setting.value else {}
-
-    if 'teacher_rules' not in conditions: conditions['teacher_rules'] = {}
-    
-    t_id_str = str(teacher_id)
-    if t_id_str not in conditions['teacher_rules']:
-        conditions['teacher_rules'][t_id_str] = {"days": days, "limits": [], "rule": "unspecified"}
-    else:
-        conditions['teacher_rules'][t_id_str]['days'] = days
-
-    if setting:
-        setting.value = json.dumps(conditions)
-    else:
-        new_setting = Setting(key='schedule_conditions', value=json.dumps(conditions), tenant_id=tenant_id)
-        db.session.add(new_setting)
-
-    # ج) تغيير حالة الطلب إلى "معتمد" (قيمة داتا بيز، لا تترجم)
-    req.status = 'معتمد'
+    before = len(json.loads((Setting.query.filter_by(key='conflict_report', tenant_id=tenant_id).first() or Setting(value='[]')).value or '[]'))
+    report = apply_requests(tenant_id, [req])
     db.session.commit()
-    
-    message = _("✅ تم اعتماد الرغبات وتطبيقها على المرحلتين 3 و 5 بنجاح!")
-    if skipped:
-        message += "\n" + _("لم تُسند هذه المواد لأنها مسندة لأستاذ آخر: {names}").format(names=_("، ").join(skipped))
-    return jsonify({"success": True, "message": message, "skipped": skipped})
+    return jsonify({"success": True, "report": report, "new_conflicts": len(report) > before,
+                    "message": _("✅ تم اعتماد الرغبات وتطبيقها على المرحلتين 3 و 5 بنجاح!")})
 
 # 3. حذف الطلب (الرفض)
 @admin_requests_bp.route('/api/admin/requests/reject/<int:teacher_id>', methods=['POST'])
@@ -113,80 +168,11 @@ def bulk_approve_requests():
     if session.get('role') not in ['super_admin', 'tenant_admin']: return jsonify({"error": _("غير مصرح")}), 403
     
     tenant_id = session.get('tenant_id')
-    
-    # جلب الطلبات (الجديدة أو المعدلة فقط) (حالة داتابيز، لا تترجم)
+    # الطلبات الجديدة أو المعدلة فقط (حالة داتابيز، لا تترجم)
     reqs = TeacherRequest.query.filter_by(status='قيد المراجعة', tenant_id=tenant_id).all()
-    
-    courses = Course.query.filter_by(tenant_id=tenant_id).all()
-    course_status = {c.id: {'name': c.name, 'teacher_id': c.teacher_id, 'obj': c} for c in courses}
-    teachers_dict = {t.id: t.name for t in Teacher.query.filter_by(tenant_id=tenant_id).all()}
-    
-    # جلب التقرير القديم
-    report_setting = Setting.query.filter_by(key='conflict_report', tenant_id=tenant_id).first()
-    report = json.loads(report_setting.value) if report_setting and report_setting.value else []
-    
-    # جلب القيود
-    setting = Setting.query.filter_by(key='schedule_conditions', tenant_id=tenant_id).first()
-    conditions = json.loads(setting.value) if setting and setting.value else {}
-    if 'teacher_rules' not in conditions: conditions['teacher_rules'] = {}
-
-    for req in reqs:
-        t_id = req.teacher_id
-        t_name = teachers_dict.get(t_id, _("مجهول"))
-        requested_cids = json.loads(req.requested_courses) if req.requested_courses else []
-        requested_days = json.loads(req.requested_days) if req.requested_days else []
-        
-        t_id_str = str(t_id)
-        if t_id_str not in conditions['teacher_rules']:
-            conditions['teacher_rules'][t_id_str] = {"days": requested_days, "limits": [], "rule": "unspecified"}
-        else:
-            conditions['teacher_rules'][t_id_str]['days'] = requested_days
-
-        for cid_str in requested_cids:
-            cid = int(cid_str)
-            if cid in course_status:
-                c_info = course_status[cid]
-                if c_info['teacher_id'] is None:
-                    # إسناد المادة
-                    c_info['obj'].teacher_id = t_id
-                    c_info['teacher_id'] = t_id
-                else:
-                    # تسجيل التضارب
-                    assigned_to_id = c_info['teacher_id']
-                    assigned_to_name = teachers_dict.get(assigned_to_id, _("أستاذ آخر"))
-                    if assigned_to_id != t_id:
-                        course_exists = False
-                        for r in report:
-                            if r['course_name'] == c_info['name']:
-                                if t_name not in r['requested_by']:
-                                    r['requested_by'] += f" {_('،')} {t_name}" # ✨ ترجمة الفاصلة
-                                course_exists = True
-                                break
-                        
-                        if not course_exists:
-                            report.append({
-                                "course_name": c_info['name'],
-                                "requested_by": t_name,
-                                "assigned_to": assigned_to_name
-                            })
-                    
-        # تغيير حالة الطلب
-        req.status = 'معتمد'
-        
-    # حفظ الإعدادات
-    if report_setting: 
-        report_setting.value = json.dumps(report)
-    else: 
-        db.session.add(Setting(key='conflict_report', value=json.dumps(report), tenant_id=tenant_id))
-
-    if setting: 
-        setting.value = json.dumps(conditions)
-    else: 
-        db.session.add(Setting(key='schedule_conditions', value=json.dumps(conditions), tenant_id=tenant_id))
-        
+    report = apply_requests(tenant_id, reqs)
     db.session.commit()
-    
-    return jsonify({"success": True, "report": report})
+    return jsonify({"success": True, "report": report, "approved": len(reqs)})
 
 # 5. نشر الجداول النهائية للأساتذة في بواباتهم
 @admin_requests_bp.route('/api/admin/publish_schedule', methods=['POST'])

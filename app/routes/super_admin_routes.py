@@ -151,8 +151,11 @@ def reset_tenant_password(tenant_id):
             
         admin_user.password_hash = generate_password_hash(new_password)
         db.session.commit()
+        # فك قفل الدخول إن كان رئيس القسم قد أخطأ مرات متتالية
+        from app.security import unlock_user_everywhere
+        unlock_user_everywhere(admin_user.username)
         
-        return jsonify({"success": True, "message": _("تم تغيير كلمة المرور بنجاح.")})
+        return jsonify({"success": True, "message": _("تم تغيير كلمة المرور بنجاح. اسم المستخدم: {username}").format(username=admin_user.username)})
     except Exception as e:
         db.session.rollback()
         return jsonify({"error": _("حدث خطأ: {error}").format(error=public_error(e))}), 500

@@ -1133,50 +1133,102 @@
             }
         }
 
+        // نصوص الأساتذة تُعرض نصاً لا شيفرة (أسماء الأيام والمواد تأتي من مدخلات المستخدمين)
+        function escHtml(v) {
+            return String(v ?? '').replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]));
+        }
+
+        const uiLang = document.documentElement.lang || 'ar';
+        const DAY_NAMES = {
+            en: {"الأحد": "Sunday", "الإثنين": "Monday", "الاثنين": "Monday", "الثلاثاء": "Tuesday", "الأربعاء": "Wednesday", "الاربعاء": "Wednesday", "الخميس": "Thursday", "الجمعة": "Friday", "السبت": "Saturday"},
+            fr: {"الأحد": "Dimanche", "الإثنين": "Lundi", "الاثنين": "Lundi", "الثلاثاء": "Mardi", "الأربعاء": "Mercredi", "الاربعاء": "Mercredi", "الخميس": "Jeudi", "الجمعة": "Vendredi", "السبت": "Samedi"}
+        };
+        function dayLabel(d) {
+            const dict = DAY_NAMES[uiLang];
+            if (!dict) return d;
+            let out = d;
+            for (const [ar, tr] of Object.entries(dict)) out = out.split(ar).join(tr);
+            return out;
+        }
+
+        function updateRequestsBadge(count) {
+            const badge = document.getElementById('new-requests-badge');
+            if (!badge) return;
+            badge.textContent = count > 0 ? count : '';
+            badge.style.display = count > 0 ? 'inline-block' : 'none';
+        }
+
         function openRequestsModal() {
             document.getElementById('requests-modal').style.display = 'flex';
             showRequestTab('requests');
             fetchAdminRequests();
         }
 
+        function courseTag(c) {
+            const styles = {
+                free:      'background: #fdf2e9; border: 1px solid #fad7a1;',
+                mine:      'background: #eafaf1; border: 1px solid #a9dfbf;',
+                taken:     'background: #fdedec; border: 1px solid #e6b0aa; text-decoration: line-through;',
+                contested: 'background: #fef9e7; border: 1px dashed #d4ac0d;',
+                deleted:   'background: #eee; border: 1px solid #ccc; color: #888;'
+            };
+            let note = '';
+            if (c.state === 'taken') note = ` <small style="color:#c0392b;">(${escHtml({{ _('مسندة إلى')|tojson }})} ${escHtml(c.other)})</small>`;
+            if (c.state === 'contested') note = ` <small style="color:#9a7d0a;">(${escHtml({{ _('يطلبها أيضاً')|tojson }})} ${(c.others || []).map(escHtml).join({{ _('، ')|tojson }})})</small>`;
+            if (c.state === 'mine') note = ` <small style="color:#1e8449;">✓</small>`;
+            return `<span style="padding: 3px 8px; border-radius: 4px; font-size: 13px; ${styles[c.state] || styles.free}">${escHtml(c.name)}${note}</span>`;
+        }
+
         function fetchAdminRequests() {
             fetch('/api/admin/requests')
             .then(res => res.json())
             .then(data => {
+                updateRequestsBadge(data.new_count || 0);
                 const container = document.getElementById('requests-container');
                 
                 if(data.requests.length === 0) {
                     container.innerHTML = `<div style="padding: 20px; text-align: center; color: #7f8c8d;">{{ _('لا توجد أي رغبات مسجلة حالياً.') }}</div>`;
                 } else {
-                    container.innerHTML = data.requests.map(req => {
+                    const legend = `<div style="font-size: 12px; color: #555; margin-bottom: 12px; display: flex; gap: 12px; flex-wrap: wrap;">
+                        <span><span style="display:inline-block;width:12px;height:12px;background:#fdf2e9;border:1px solid #fad7a1;"></span> {{ _('متاحة') }}</span>
+                        <span><span style="display:inline-block;width:12px;height:12px;background:#fef9e7;border:1px dashed #d4ac0d;"></span> {{ _('يطلبها أكثر من أستاذ') }}</span>
+                        <span><span style="display:inline-block;width:12px;height:12px;background:#fdedec;border:1px solid #e6b0aa;"></span> {{ _('مسندة لأستاذ آخر (لن تُسند)') }}</span>
+                        <span><span style="display:inline-block;width:12px;height:12px;background:#eafaf1;border:1px solid #a9dfbf;"></span> {{ _('مسندة إليه') }}</span>
+                    </div>`;
+                    container.innerHTML = legend + data.requests.map(req => {
                         const isNew = req.status === 'قيد المراجعة';
                         const cardStyle = isNew 
                             ? 'background: #fffdf5; border: 2px solid #f39c12; box-shadow: 0 4px 10px rgba(243, 156, 18, 0.15);' 
                             : 'background: #f9f9f9; border: 1px solid #ddd; opacity: 0.8;';
                         const badgeTag = isNew 
-                            ? `<span style="background: #e74c3c; color: white; padding: 3px 8px; border-radius: 12px; font-size: 12px; margin-inline-end: 10px;">✨ {{ _('جديد / مُعدّل') }}</span>`
-                            : `<span style="background: #95a5a6; color: white; padding: 3px 8px; border-radius: 12px; font-size: 12px; margin-inline-end: 10px;">✅ {{ _('تمت معالجته مسبقاً') }}</span>`;
+                            ? `<span style="background: #e74c3c; color: white; padding: 3px 8px; border-radius: 12px; font-size: 12px; margin-inline-start: 10px;">✨ {{ _('جديد / مُعدّل') }}</span>`
+                            : `<span style="background: #95a5a6; color: white; padding: 3px 8px; border-radius: 12px; font-size: 12px; margin-inline-start: 10px;">✅ {{ _('تمت معالجته مسبقاً') }}</span>`;
+                        const tid = Number(req.teacher_id);
+                        const approveBtn = isNew
+                            ? `<button onclick="approveRequest(${tid})" style="background: #27ae60; color: white; border: none; padding: 5px 12px; border-radius: 4px; cursor: pointer; font-size: 13px; font-weight: bold; margin-inline-end: 8px;">✅ {{ _('اعتماد هذه الرغبة') }}</button>`
+                            : '';
 
                         return `
                         <div style="padding: 15px; margin-bottom: 15px; border-radius: 8px; ${cardStyle} transition: 0.3s;">
                             <h4 style="margin-top: 0; color: #2980b9; display: flex; align-items: center;">
-                                👨‍🏫 ${req.teacher_name} 
+                                👨‍🏫 ${escHtml(req.teacher_name)} 
                                 ${badgeTag}
                             </h4>
                             <div style="margin-bottom: 10px;">
                                 <strong>{{ _('أيام العمل المطلوبة:') }}</strong> 
                                 <div style="display: flex; gap: 5px; flex-wrap: wrap; margin-top: 5px;">
-                                    ${req.days.map(d => `<span style="background: #e8f4f8; padding: 3px 8px; border-radius: 4px; font-size: 13px;">${d}</span>`).join('')}
+                                    ${req.days.map(d => `<span style="background: #e8f4f8; padding: 3px 8px; border-radius: 4px; font-size: 13px;">${escHtml(dayLabel(d))}</span>`).join('')}
                                 </div>
                             </div>
                             <div style="margin-bottom: 15px;">
                                 <strong>{{ _('المواد المطلوبة:') }}</strong>
                                 <div style="display: flex; gap: 5px; flex-wrap: wrap; margin-top: 5px;">
-                                    ${req.courses.map(c => `<span style="background: #fdf2e9; padding: 3px 8px; border-radius: 4px; font-size: 13px; border: 1px solid #fad7a1;">${c}</span>`).join('')}
+                                    ${req.courses.map(courseTag).join('')}
                                 </div>
                             </div>
                             <div style="border-top: 1px solid #eee; padding-top: 10px; text-align: start;">
-                                <button onclick="rejectRequest(${req.teacher_id})" style="background: none; color: #e74c3c; border: 1px solid #e74c3c; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-size: 13px;">🗑️ {{ _('مسح الرغبة') }}</button>
+                                ${approveBtn}
+                                <button onclick="rejectRequest(${tid})" style="background: none; color: #e74c3c; border: 1px solid #e74c3c; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-size: 13px;">🗑️ {{ _('مسح الرغبة') }}</button>
                             </div>
                         </div>
                         `;
@@ -1187,14 +1239,38 @@
                 if(data.report && data.report.length > 0) {
                     tbody.innerHTML = data.report.map(r => `
                         <tr>
-                            <td style="padding: 8px; border: 1px solid #f5d67b; font-weight: bold;">${r.course_name}</td>
-                            <td style="padding: 8px; border: 1px solid #f5d67b; color: #c0392b;">${r.requested_by}</td>
-                            <td style="padding: 8px; border: 1px solid #f5d67b; color: #27ae60;">${r.assigned_to}</td>
+                            <td style="padding: 8px; border: 1px solid #f5d67b; font-weight: bold;">${escHtml(r.course_name)}</td>
+                            <td style="padding: 8px; border: 1px solid #f5d67b; color: #c0392b;">${escHtml(r.requested_by)}</td>
+                            <td style="padding: 8px; border: 1px solid #f5d67b; color: #27ae60;">${escHtml(r.assigned_to)}</td>
                         </tr>
                     `).join('');
                 } else {
                     tbody.innerHTML = `<tr><td colspan="3" style="text-align:center; padding: 10px;">{{ _('لا توجد تضاربات مسجلة حتى الآن.') }}</td></tr>`;
                 }
+            });
+        }
+
+        function afterApproval(data, single) {
+            fetchAdminRequests(); 
+            if(typeof loadAssignmentsData === 'function') loadAssignmentsData();
+            if(typeof initConditionsData === 'function') initConditionsData();
+            const hasConflicts = single ? data.new_conflicts : (data.report && data.report.length > 0);
+            if(hasConflicts) {
+                alert({{ _('تمت معالجة الطلبات الجديدة بنجاح! تم العثور على بعض التضاربات، يمكنك رؤيتها في تبويبة تقرير التضاربات.')|tojson }});
+                showRequestTab('report'); 
+            } else {
+                alert({{ _('تمت معالجة الطلبات الجديدة بنجاح، ولم تُسجل أي تضاربات!')|tojson }});
+            }
+        }
+
+        const APPROVE_NOTE = {{ _('أيام العمل في الرغبة ستحل محل أيام الأستاذ في القيود (المرحلة 5)، وتُسند المواد المتاحة فقط.')|tojson }};
+
+        function approveRequest(teacherId) {
+            if(!confirm(APPROVE_NOTE + "\n\n" + {{ _('اعتماد رغبة هذا الأستاذ؟')|tojson }})) return;
+            fetch(`/api/admin/requests/approve/${teacherId}`, {method: 'POST'})
+            .then(res => res.json()).then(data => {
+                if(data.success) afterApproval(data, true);
+                else alert({{ _('خطأ: ')|tojson }} + data.error);
             });
         }
 
@@ -1205,22 +1281,18 @@
         }
 
         function bulkApproveRequests() {
+            if(!confirm(APPROVE_NOTE + "\n\n" + {{ _('اعتماد كل الرغبات الجديدة دفعة واحدة؟')|tojson }})) return;
             fetch('/api/admin/requests/bulk_approve', {method: 'POST'})
             .then(res => res.json()).then(data => {
-                if(data.success) {
-                    fetchAdminRequests(); 
-                    if(typeof loadAssignmentsData === 'function') loadAssignmentsData();
-                    if(typeof initConditionsData === 'function') initConditionsData();
-                    
-                    if(data.report && data.report.length > 0) {
-                        alert("{{ _('تمت معالجة الطلبات الجديدة بنجاح! تم العثور على بعض التضاربات، يمكنك رؤيتها في تبويبة تقرير التضاربات.') }}");
-                        showRequestTab('report'); 
-                    } else {
-                        alert("{{ _('تمت معالجة الطلبات الجديدة بنجاح، ولم تُسجل أي تضاربات!') }}");
-                    }
-                } else alert("{{ _('خطأ: ') }}" + data.error);
+                if(data.success) afterApproval(data, false);
+                else alert("{{ _('خطأ: ') }}" + data.error);
             });
         }
+
+        // عدد الرغبات الجديدة على زر «مراجعة الرغبات» عند فتح الصفحة
+        document.addEventListener('DOMContentLoaded', () => {
+            fetch('/api/admin/requests').then(r => r.json()).then(d => updateRequestsBadge(d.new_count || 0)).catch(() => {});
+        });
 
         function deleteAllRequests() {
             if(!confirm("{{ _('⚠️ تحذير: هل أنت متأكد أنك تريد مسح جميع رغبات الأساتذة دفعة واحدة؟\\nسيؤدي هذا الإجراء إلى تصفير جميع الطلبات ولا يمكن التراجع عنه!') }}")) return;
@@ -1269,7 +1341,7 @@
                     return `
                         <div style="display: flex; align-items: center; gap: 12px; background: white; padding: 12px; border: 1px solid #e2e8f0; border-radius: 6px; box-shadow: 0 1px 3px rgba(0,0,0,0.02); transition: 0.2s;" onmouseover="this.style.borderColor='#3498db'">
                             <input type="checkbox" id="vis-chk-${t.id}" onchange="updateSingleTeacherVisibility(${t.id}, this.checked)" ${t.show_assigned ? 'checked' : ''} style="width: 16px; height: 16px; cursor: pointer;">
-                            <label for="vis-chk-${t.id}" style="cursor: pointer; font-size: 14px; color: #2d3748; font-weight: 500; user-select: none;">👨‍🏫 ${t.name}</label>
+                            <label for="vis-chk-${t.id}" style="cursor: pointer; font-size: 14px; color: #2d3748; font-weight: 500; user-select: none;">👨‍🏫 ${escHtml(t.name)}</label>
                         </div>
                     `;
                 }).join('');

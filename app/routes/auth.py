@@ -146,24 +146,34 @@ def update_admin_credentials():
     if session.get('role') not in ['tenant_admin', 'super_admin']: 
         return jsonify({"error": _("غير مصرح")}), 403
     
-    data = request.json
-    new_username = data.get('username')
-    new_password = data.get('password')
-    
-    if not new_username or not new_password:
-        return jsonify({"error": _("يرجى ملء جميع الحقول")}), 400
+    data = request.get_json(silent=True) or {}
+    new_username = (data.get('username') or '').strip()
+    new_password = data.get('password') or ''          # اختيارية: فارغة = إبقاء كلمة المرور الحالية
+    current_password = data.get('current_password') or ''
 
-    pw_err = password_error(new_password, MIN_ADMIN_PASSWORD)
-    if pw_err:
-        return jsonify({"error": pw_err}), 400
+    user = User.query.get(session.get('user_id'))
+    if not user:
+        return jsonify({"error": _("غير مصرح")}), 403
+
+    # كلمة المرور الحالية شرط لأي تغيير، حتى لا يغيّرها من وجد الجهاز مفتوحاً
+    if not current_password or not check_password_hash(user.password_hash, current_password):
+        return jsonify({"error": _("كلمة المرور الحالية غير صحيحة.")}), 400
+
+    if not new_username:
+        return jsonify({"error": _("اسم المستخدم مطلوب.")}), 400
+
+    if new_password:
+        pw_err = password_error(new_password, MIN_ADMIN_PASSWORD)
+        if pw_err:
+            return jsonify({"error": pw_err}), 400
         
-    existing = User.query.filter(User.username == new_username, User.id != session.get('user_id')).first()
+    existing = User.query.filter(User.username == new_username, User.id != user.id).first()
     if existing:
         return jsonify({"error": _("اسم المستخدم هذا محجوز لشخص آخر، يرجى اختيار اسم مختلف.")}), 400
         
-    user = User.query.get(session.get('user_id'))
     user.username = new_username
-    user.password_hash = generate_password_hash(new_password)
+    if new_password:
+        user.password_hash = generate_password_hash(new_password)
     db.session.commit()
     
     session['username'] = new_username

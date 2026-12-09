@@ -267,6 +267,14 @@ def reset_login_failures(username):
         _attempts.pop(_attempt_key(username), None)
 
 
+def unlock_user_everywhere(username):
+    """فك قفل الدخول لاسم مستخدم من كل العناوين (حين يعيد المدير العام تعيين كلمة المرور)."""
+    name = (username or '').strip().lower()
+    with _attempts_lock:
+        for k in [k for k in _attempts if k[1] == name]:
+            _attempts.pop(k, None)
+
+
 # ==========================================
 # 6. كلمات المرور
 # ==========================================

@@ -180,10 +180,7 @@
 
         <div class="tabs-extra-btns" style="margin-inline-end: auto; display: flex;">
             <button onclick="openRequestsModal()" style="background-color: #e67e22; color: white; padding: 0 20px; border: none; cursor: pointer; font-weight: bold; font-family: inherit; font-size: 16px; transition: 0.2s;" onmouseover="this.style.backgroundColor='#d35400'" onmouseout="this.style.backgroundColor='#e67e22'">
-                📥 {{ _('مراجعة الرغبات') }}
-            </button>
-            <button onclick="openAdminSettingsModal()" style="background-color: #f39c12; color: white; padding: 0 20px; border: none; cursor: pointer; font-weight: bold; font-family: inherit; font-size: 16px; transition: 0.2s; border-inline-end: 1px solid rgba(255,255,255,0.2);" onmouseover="this.style.backgroundColor='#f1c40f'" onmouseout="this.style.backgroundColor='#f39c12'">
-                ⚙️ {{ _('حساب المدير') }}
+                📥 {{ _('مراجعة الرغبات') }} <span id="new-requests-badge" style="display: none; background: #c0392b; color: #fff; border-radius: 10px; padding: 0 7px; font-size: 13px; margin-inline-start: 4px;"></span>
             </button>
         </div>
     </nav>
@@ -559,50 +556,6 @@
     <script src="{{ url_for('static', filename='js/backup.js') }}"></script>
     <script src="{{ url_for('static', filename='js/chart.js') }}"></script>
 
-    <div id="admin-settings-modal" style="display: none; position: fixed; top: 0; inset-inline-start: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 9999; justify-content: center; align-items: center;">
-        <div style="background: white; padding: 25px; border-radius: 8px; width: 350px; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.2);">
-            <h3 style="margin-top: 0; color: #2c3e50; border-bottom: 2px solid #f39c12; padding-bottom: 10px;">⚙️ {{ _('إعدادات حساب المدير') }}</h3>
-            <p style="font-size: 13px; color: #7f8c8d; margin-bottom: 15px;">{{ _('أدخل معلومات الدخول الجديدة التي ترغب باستخدامها مستقبلاً.') }}</p>
-
-            <!-- ✨ ترجمة Placeholder ✨ -->
-            <input type="text" id="admin-new-username" placeholder="{{ _('اسم المستخدم الجديد...') }}" style="width: 90%; padding: 10px; margin-bottom: 15px; border: 1px solid #ccc; border-radius: 4px; font-family: inherit; font-size: 14px;">
-            <input type="password" id="admin-new-password" placeholder="{{ _('كلمة المرور الجديدة...') }}" style="width: 90%; padding: 10px; margin-bottom: 20px; border: 1px solid #ccc; border-radius: 4px; font-family: inherit; font-size: 14px;">
-
-            <div style="display: flex; gap: 10px; justify-content: center;">
-                <button onclick="document.getElementById('admin-settings-modal').style.display='none'" style="padding: 8px 15px; background: #95a5a6; color: white; border: none; border-radius: 4px; cursor: pointer; font-family: inherit;">{{ _('إلغاء') }}</button>
-                <button onclick="saveAdminCredentials()" style="padding: 8px 15px; background: #27ae60; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; font-family: inherit;">💾 {{ _('حفظ التغييرات') }}</button>
-            </div>
-        </div>
-    </div>
-
-    <script>
-        function openAdminSettingsModal() {
-            document.getElementById('admin-new-username').value = '';
-            document.getElementById('admin-new-password').value = '';
-            document.getElementById('admin-settings-modal').style.display = 'flex';
-        }
-
-        function saveAdminCredentials() {
-            const user = document.getElementById('admin-new-username').value;
-            const pass = document.getElementById('admin-new-password').value;
-            if(!user || !pass) return alert("{{ _('يرجى ملء جميع الحقول!') }}");
-
-            fetch('/api/admin/credentials', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({username: user, password: pass})
-            })
-            .then(res => res.json())
-            .then(data => {
-                if(data.success) {
-                    alert(data.message); // هذه الرسالة تأتي من الباك إند مسبقاً مترجمة
-                    document.getElementById('admin-settings-modal').style.display = 'none';
-                } else {
-                    alert("{{ _('خطأ:') }} " + data.error);
-                }
-            });
-        }
-    </script>
 
 </body>
 </html>

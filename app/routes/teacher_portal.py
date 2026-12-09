@@ -227,7 +227,16 @@ def submit_request():
             continue
         if cid in valid_ids and str(cid) not in courses:
             courses.append(str(cid))
-    days = [d for d in (data.get('days') or []) if isinstance(d, str)]
+    # الأيام المقبولة هي أيام هيكل الجدول فقط (تُعرض لاحقاً في نافذة رئيس القسم)
+    struct_setting = Setting.query.filter_by(key='schedule_structure', tenant_id=tenant_id).first()
+    try:
+        valid_days = [d.get('name') for d in json.loads(struct_setting.value)] if struct_setting and struct_setting.value else []
+    except (ValueError, TypeError, AttributeError):
+        valid_days = []
+    days = []
+    for d in data.get('days') or []:
+        if isinstance(d, str) and d in valid_days and d not in days:
+            days.append(d)
 
     courses_json = json.dumps(courses)
     days_json = json.dumps(days)

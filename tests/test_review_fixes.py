@@ -135,12 +135,13 @@ def test_teacher_requests_respect_lock_and_are_cleaned(app, hod, make_user):
         db.session.add(co)
         db.session.commit()
         t_id, c_id = t.id, co.id
+    _set(app, tid, 'schedule_structure', [{'id': 'd1', 'name': 'الأحد', 'slots': []}])
     user = make_user('teacher', tenant_id=tid, teacher_id=t_id)
     tc = app.test_client()
     tok = login(tc, user)
 
     r = tc.post('/api/teacher/submit', headers={'X-CSRFToken': tok},
-                json={'courses': [c_id, 'x', 999999, c_id], 'days': ['الأحد', 5]})
+                json={'courses': [c_id, 'x', 999999, c_id], 'days': ['الأحد', 5, '<img src=x onerror=alert(1)>']})
     assert r.json['success']
     with app.app_context():
         req = TeacherRequest.query.filter_by(teacher_id=t_id).first()
