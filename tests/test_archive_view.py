@@ -224,3 +224,43 @@ def test_final_excel_import_updates_saved_schedule(app, hod):
     assert r.status_code == 200 and r.json.get('success'), r.get_data(as_text=True)[:300]
     after = c.get('/exams/api/last-generation').json['schedule']
     assert after == json.loads(json.dumps(r.json['schedule']))   # النسخة المحفوظة = ما استُورد ونُشر
+
+
+def test_teaching_archive_shows_published_version_not_last_generation(app, hod):
+    """المحاولة المنشورة (مستعادة من الذاكرة أو معدّلة في Excel) هي التي تُعرض في الأرشيف."""
+    from app.routes.generation import background_generation_task, get_log_queue
+    c, token, tid = hod
+    data = load_fixture('teaching.json')
+    c.post('/api/backup/import', headers={'X-CSRFToken': token}, content_type='multipart/form-data',
+           data={'file': (io.BytesIO(json.dumps(data, ensure_ascii=False).encode('utf-8')), 'b.json')})
+    with app.app_context():
+        q = get_log_queue(tid)
+        q.clear_logs(); q.set_running(True); q.set_stop_flag(False)
+        background_generation_task(tid, False, [], {}, 'ar')
+        result = json.loads(next(x for x in q.get_logs(0) if str(x).startswith('DONE'))[4:])
+
+    # الجدول الذي اختاره رئيس القسم ونشره: نسخة معدّلة من المولَّد
+    chosen = json.loads(json.dumps(result['schedule']))
+    lec = next(l for grid in chosen.values() for day in grid for slot in day for l in slot)
+    lec['name'] = 'مادة النسخة المنشورة'
+    r = _post(c, token, '/api/admin/publish_schedule', {'prof_schedules': {}, 'schedule': chosen,
+                                                         'days': result.get('days'), 'slots': result.get('slots')})
+    assert r.json['success']
+
+    a = _archive(c, token, 'teaching')
+    html = c.get(f"/terms/teaching/archives/{a['id']}/view").get_data(as_text=True)
+    assert 'مادة النسخة المنشورة' in html
+    assert 'لم يُحفظ له جدول منشور' not in html
+    _check_file(c.get(f"/api/terms/teaching/archives/{a['id']}/export/levels?lang=ar"), 'مادة النسخة المنشورة')
+
+
+def test_teaching_archive_without_publication_uses_last_generation(app, hod):
+    from app.database import db, Setting
+    c, token, tid = hod
+    grid = [[[{'name': 'مادة مولدة', 'teacher_name': 'أستاذ', 'room': 'R1'}]]]
+    with app.app_context():
+        db.session.add(Setting(key='schedule_result', value=json.dumps({'L1': grid}), tenant_id=tid))
+        db.session.commit()
+    a = _archive(c, token, 'teaching')
+    html = c.get(f"/terms/teaching/archives/{a['id']}/view").get_data(as_text=True)
+    assert 'مادة مولدة' in html and 'لم يُحفظ له جدول منشور' in html

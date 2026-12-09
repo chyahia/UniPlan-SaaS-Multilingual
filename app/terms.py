@@ -27,7 +27,7 @@ PROGRAMS = ('teaching', 'exams', 'resit')
 TERMS = ('S1', 'S2')
 
 # إعدادات الجداول الدراسية التي تخص السداسي المنتهي ولا تنتقل إلى السداسي الجديد
-TEACHING_TERM_SETTINGS = {'schedule_result', 'published_schedule', 'is_published', 'requests_locked'}
+TEACHING_TERM_SETTINGS = {'schedule_result', 'published_schedule', 'published_levels', 'is_published', 'requests_locked'}
 EXAMS_TERM_SETTINGS = {'exam_schedule', 'published_exam_schedule', 'is_exam_published', 'last_exam_generation'}
 RESIT_TERM_KEYS = ('subjects', 'teacher_subjects', 'schedule', 'final_schedule', 'final_violations')
 
@@ -603,12 +603,19 @@ def teaching_archive_schedule(data):
     schedule (المستويات)، prof_schedules (الأساتذة)، free_rooms (القاعات الشاغرة)، days، slots.
     يعيد None إن لم يُولَّد جدول في ذلك السداسي.
     """
-    schedule = _setting_value(data, 'schedule_result')
-    if not schedule:
-        return None
+    # الجدول المنشور أولاً (كما وصل إلى الأساتذة)، وإلا آخر جدول مولَّد
+    published = _setting_value(data, 'published_levels') or {}
+    if published.get('schedule'):
+        schedule = published['schedule']
+        days, slots = list(published.get('days') or []), list(published.get('slots') or [])
+    else:
+        schedule = _setting_value(data, 'schedule_result')
+        if not schedule:
+            return None
+        days, slots = [], []
     structure = _setting_value(data, 'schedule_structure') or []
-    days = [d['name'] for d in structure]
-    slots = [f"{s['start']}-{s['end']}" for s in structure[0].get('slots', [])] if structure else []
+    days = days or [d['name'] for d in structure]
+    slots = slots or ([f"{s['start']}-{s['end']}" for s in structure[0].get('slots', [])] if structure else [])
     if not days or not slots:  # احتياط: استنتاج الأبعاد من الجدول نفسه
         grid = next(iter(schedule.values()), [])
         days = days or [str(i + 1) for i in range(len(grid))]
@@ -638,6 +645,13 @@ def teaching_archive_schedule(data):
 
     return {'schedule': schedule, 'prof_schedules': dict(sorted(prof.items())),
             'free_rooms': free, 'days': days, 'slots': slots}
+
+
+def teaching_archive_source(data):
+    """'published' إن حُفظ جدول منشور في ذلك السداسي، وإلا 'generated' إن وُجد جدول مولَّد، وإلا None."""
+    if (_setting_value(data, 'published_levels') or {}).get('schedule'):
+        return 'published'
+    return 'generated' if _setting_value(data, 'schedule_result') else None
 
 
 def exams_archive_source(data):

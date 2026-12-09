@@ -180,7 +180,8 @@ def view_archive(program, archive_id):
     data = json.loads(a.data)
     return render_template('terms_archive_view.html', program=program, archive=terms.archive_meta(a),
                            sched=terms.archive_schedule(program, data),
-                           exam_source=terms.exams_archive_source(data) if program == 'exams' else None)
+                           exam_source=(terms.exams_archive_source(data) if program == 'exams'
+                                        else terms.teaching_archive_source(data) if program == 'teaching' else None))
 
 
 @terms_bp.route('/api/terms/<program>/archives/<int:archive_id>/export/<kind>', methods=['GET'])

@@ -7883,3 +7883,6 @@ msgstr "Archives des semestres"
 
 msgid "بدء سداسٍ جديد وتصحيح التسمية في الواجهة الأولى (لوحة المعلومات)."
 msgstr "Le démarrage d'un nouveau semestre et la correction du libellé se trouvent sur le premier écran (tableau de bord)."
+
+msgid "هذا آخر جدول مولَّد في ذلك السداسي؛ لم يُحفظ له جدول منشور."
+msgstr "Il s'agit du dernier emploi du temps généré pour ce semestre ; aucun emploi du temps publié n'a été enregistré."

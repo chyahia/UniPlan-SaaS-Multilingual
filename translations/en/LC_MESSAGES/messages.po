@@ -8484,3 +8484,6 @@ msgstr "Semester archive"
 
 msgid "بدء سداسٍ جديد وتصحيح التسمية في الواجهة الأولى (لوحة المعلومات)."
 msgstr "Starting a new semester and correcting the label are on the first screen (dashboard)."
+
+msgid "هذا آخر جدول مولَّد في ذلك السداسي؛ لم يُحفظ له جدول منشور."
+msgstr "This is the last timetable generated in that semester; no published timetable was saved for it."

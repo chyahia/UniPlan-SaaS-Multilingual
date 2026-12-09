@@ -188,6 +188,15 @@ def publish_schedule():
     if pub_sched_setting: pub_sched_setting.value = json.dumps(prof_schedules)
     else: db.session.add(Setting(key='published_schedule', value=json.dumps(prof_schedules), tenant_id=tenant_id))
     
+    # 1.ب حفظ جداول المستويات المنشورة كما هي على الشاشة لحظة النشر
+    #      (قد تكون محاولة مستعادة من الذاكرة أو جدولاً معدّلاً في Excel، لا آخر توليد)
+    levels = data.get('schedule')
+    if isinstance(levels, dict) and levels:
+        payload = json.dumps({'schedule': levels, 'days': data.get('days') or [], 'slots': data.get('slots') or []})
+        lv = Setting.query.filter_by(key='published_levels', tenant_id=tenant_id).first()
+        if lv: lv.value = payload
+        else: db.session.add(Setting(key='published_levels', value=payload, tenant_id=tenant_id))
+
     # 2. تفعيل مفتاح النشر
     is_pub_setting = Setting.query.filter_by(key='is_published', tenant_id=tenant_id).first()
     if is_pub_setting: is_pub_setting.value = 'true'

@@ -1325,7 +1325,13 @@ function publishSchedule() {
     fetch('/api/admin/publish_schedule', { 
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({prof_schedules: finalProfSchedules})
+        // الجدول المنشور كاملاً (المستويات والأيام والحصص) يُحفظ أيضاً، ليعرضه الأرشيف كما وصل إلى الأساتذة
+        body: JSON.stringify({
+            prof_schedules: finalProfSchedules,
+            schedule: currentGenerationData.schedule,
+            days: currentGenerationData.days,
+            slots: currentGenerationData.slots
+        })
     })
     .then(res => res.json())
     .then(data => {

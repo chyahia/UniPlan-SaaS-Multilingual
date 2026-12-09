@@ -57,7 +57,11 @@
     {% else %}
 
     {% if exam_source == 'generated' %}
+        {% if program == 'teaching' %}
+        <div class="ro">📝 {{ _('هذا آخر جدول مولَّد في ذلك السداسي؛ لم يُحفظ له جدول منشور.') }}</div>
+        {% else %}
         <div class="ro">📝 {{ _('هذا آخر جدول حراسة مولَّد في ذلك السداسي، ولم يُنشر للأساتذة.') }}</div>
+        {% endif %}
     {% endif %}
 
     <div class="bar">
