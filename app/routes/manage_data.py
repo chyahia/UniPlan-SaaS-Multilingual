@@ -1,6 +1,7 @@
 # Copyright (c) 2026 Chaib Yahia. All rights reserved.
 # This software is licensed under the CC BY-NC 4.0 License. Commercial use is strictly prohibited.
 from flask import Blueprint, jsonify, request, session
+from app.errors import public_error  # تسجيل الخطأ ورسالة آمنة للمستخدم
 from app.database import db, Teacher, Room, Level, Course, CourseNature
 from flask_babel import _  # ✨ استيراد دالة الترجمة
 
@@ -137,7 +138,7 @@ def update_course_properties_bulk():
     except Exception as e:
         db.session.rollback()
         # ✨ تغليف رسالة الخطأ لتتوافق مع الترجمة
-        return jsonify({"success": False, "error": _("حدث خطأ: {error}").format(error=str(e))}), 500
+        return jsonify({"success": False, "error": _("حدث خطأ: {error}").format(error=public_error(e))}), 500
     
 # ==============================================================
 # ✏️ مسارات التعديل المباشر (PUT) الفردية (معزولة بـ tenant_id)
@@ -226,4 +227,4 @@ def edit_course(id):
     except Exception as e:
         db.session.rollback()
         # ✨ تغليف رسالة الخطأ المتغيرة
-        return jsonify({"success": False, "error": _("حدث خطأ: {error}").format(error=str(e))}), 500
+        return jsonify({"success": False, "error": _("حدث خطأ: {error}").format(error=public_error(e))}), 500

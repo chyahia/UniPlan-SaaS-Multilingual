@@ -8351,3 +8351,9 @@ msgstr "There is no invigilation schedule in this archived semester."
 
 msgid "هذا آخر جدول حراسة مولَّد في ذلك السداسي، ولم يُنشر للأساتذة."
 msgstr "This is the last invigilation schedule generated in that semester; it was not published to teachers."
+
+msgid "حدث خطأ داخلي. الرمز المرجعي: {ref}"
+msgstr "An internal error occurred. Reference code: {ref}"
+
+msgid "الملف كبير جداً: الحد الأقصى للرفع {n} ميغابايت."
+msgstr "The file is too large: the upload limit is {n} MB."

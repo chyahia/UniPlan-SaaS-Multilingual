@@ -1,6 +1,7 @@
 # Copyright (c) 2026 Chaib Yahia. All rights reserved.
 # This software is licensed under the CC BY-NC 4.0 License. Commercial use is strictly prohibited.
 from flask import Blueprint, request, jsonify, send_file, session
+from app.errors import public_error  # تسجيل الخطأ ورسالة آمنة للمستخدم
 import json
 import io
 from datetime import datetime
@@ -673,7 +674,7 @@ def export_manual_distribution_template():
         )
     except Exception as e:
         import traceback; traceback.print_exc()
-        return jsonify({"error": str(e)}), 500
+        return jsonify({"error": public_error(e)}), 500
 
 # ==============================================================
 # 5. استيراد المخطط اليدوي المُعدل
@@ -739,7 +740,7 @@ def import_manual_distribution():
         return jsonify({"success": True, "message": _("تم استيراد وتثبيت {pinned_count} مادة بنجاح.").format(pinned_count=pinned_count)})
     except Exception as e: 
         import traceback; traceback.print_exc()
-        return jsonify({"error": str(e)}), 500
+        return jsonify({"error": public_error(e)}), 500
 
 # ==============================================================
 # 6. مسح المخطط اليدوي
@@ -755,7 +756,7 @@ def clear_manual_distribution():
             db.session.delete(setting)
             db.session.commit()
         return jsonify({"success": True, "message": _("تم مسح الجدول اليدوي. سيعتمد التشغيل القادم على التوزيع التلقائي.")})
-    except Exception as e: db.session.rollback(); return jsonify({"error": str(e)}), 500
+    except Exception as e: db.session.rollback(); return jsonify({"error": public_error(e)}), 500
 
 # ==============================================================
 # 7. تصدير الجدول النهائي (مع الحراس) للإكسل
@@ -883,7 +884,7 @@ def export_final_excel():
         return send_file(io.BytesIO(output.getvalue()), as_attachment=True, download_name=file_name, mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
     except Exception as e:
         import traceback; traceback.print_exc()
-        return jsonify({"error": str(e)}), 500
+        return jsonify({"error": public_error(e)}), 500
 
 # ==============================================================
 # 8. استيراد الجدول النهائي المُعدل ونشره
@@ -977,5 +978,5 @@ def import_final_excel():
         return jsonify({"success": True, "message": _("تم استيراد الجدول النهائي ونشره للأساتذة بنجاح!"), "schedule": final_schedule})
     except Exception as e:
         import traceback; traceback.print_exc()
-        return jsonify({"error": str(e)}), 500
+        return jsonify({"error": public_error(e)}), 500
 

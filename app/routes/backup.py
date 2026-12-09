@@ -1,6 +1,7 @@
 # Copyright (c) 2026 Chaib Yahia. All rights reserved.
 # This software is licensed under the CC BY-NC 4.0 License. Commercial use is strictly prohibited.
 from flask import Blueprint, send_file, request, jsonify, session
+from app.errors import public_error  # تسجيل الخطأ ورسالة آمنة للمستخدم
 import json
 import io
 from app.database import db, Teacher, Room, Level, Course, CourseNature, Setting, TeacherRequest, User
@@ -62,7 +63,7 @@ def export_db():
         
     except Exception as e:
         # ✨ تغليف الرسالة بشكل متوافق مع Babel
-        return jsonify({"error": _("حدث خطأ أثناء التصدير: {error}").format(error=str(e))}), 500
+        return jsonify({"error": _("حدث خطأ أثناء التصدير: {error}").format(error=public_error(e))}), 500
 
 
 # ==========================================
@@ -161,7 +162,7 @@ def import_db():
     except Exception as e:
         db.session.rollback()
         # ✨ تغليف الرسالة بشكل متوافق مع Babel
-        return jsonify({"error": _("حدث خطأ أثناء الاستعادة. تأكد من سلامة الملف. التفاصيل: {error}").format(error=str(e))}), 500
+        return jsonify({"error": _("حدث خطأ أثناء الاستعادة. تأكد من سلامة الملف. التفاصيل: {error}").format(error=public_error(e))}), 500
 
 
 # ==========================================
@@ -193,4 +194,4 @@ def factory_reset():
     except Exception as e:
         db.session.rollback()
         # ✨ تغليف الرسالة بشكل متوافق مع Babel
-        return jsonify({"error": _("حدث خطأ أثناء ضبط المصنع: {error}").format(error=str(e))}), 500
+        return jsonify({"error": _("حدث خطأ أثناء ضبط المصنع: {error}").format(error=public_error(e))}), 500

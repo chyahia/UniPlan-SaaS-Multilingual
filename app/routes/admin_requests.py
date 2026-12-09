@@ -1,6 +1,7 @@
 # Copyright (c) 2026 Chaib Yahia. All rights reserved.
 # This software is licensed under the CC BY-NC 4.0 License. Commercial use is strictly prohibited.
 from flask import Blueprint, jsonify, session, request, send_file
+from app.errors import public_error  # تسجيل الخطأ ورسالة آمنة للمستخدم
 from app.database import db, TeacherRequest, Teacher, Course, Setting
 import json
 import io
@@ -219,7 +220,7 @@ def delete_all_requests():
         return jsonify({"success": True, "message": _("تم مسح جميع الرغبات بنجاح.")})
     except Exception as e:
         db.session.rollback()
-        return jsonify({"error": str(e)}), 500
+        return jsonify({"error": public_error(e)}), 500
     
 # مسار مخصص ومضمون لمسح تقرير التضاربات بالكامل
 @admin_requests_bp.route('/api/admin/report/clear', methods=['POST'])
@@ -234,7 +235,7 @@ def clear_conflict_report():
         return jsonify({"success": True})
     except Exception as e:
         db.session.rollback()
-        return jsonify({"error": str(e)}), 500
+        return jsonify({"error": public_error(e)}), 500
 
 # ==================== تصدير التبويبات إلى إكسل المنسق ====================
 

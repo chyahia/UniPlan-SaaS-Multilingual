@@ -1,6 +1,7 @@
 # Copyright (c) 2026 Chaib Yahia. All rights reserved.
 # This software is licensed under the CC BY-NC 4.0 License. Commercial use is strictly prohibited.
 from flask import Blueprint, request, jsonify, session
+from app.errors import public_error  # تسجيل الخطأ ورسالة آمنة للمستخدم
 from app.database import db, ExamTeacher, ExamRoom, ExamLevel, ExamSubject
 from flask_babel import _
 
@@ -52,7 +53,7 @@ def delete_entity(entity, id):
             return jsonify({'success': True})
         except Exception as e:
             db.session.rollback()
-            return jsonify({'success': False, 'message': str(e)})
+            return jsonify({'success': False, 'message': public_error(e)})
             
     return jsonify({'success': False, 'message': _('العنصر غير موجود')})
 

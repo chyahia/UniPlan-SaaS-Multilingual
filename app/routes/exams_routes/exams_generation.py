@@ -1,6 +1,7 @@
 # Copyright (c) 2026 Chaib Yahia. All rights reserved.
 # This software is licensed under the CC BY-NC 4.0 License. Commercial use is strictly prohibited.
 from flask import Blueprint, request, jsonify, Response, session
+from app.errors import public_error  # تسجيل الخطأ ورسالة آمنة للمستخدم
 import json
 import uuid
 import random
@@ -214,7 +215,7 @@ def publish_exam_schedule():
         return jsonify({'success': True, 'message': _('📢 تم نشر جدول الامتحانات في حسابات الأساتذة بنجاح!')})
     except Exception as e:
         db.session.rollback()
-        return jsonify({'success': False, 'error': str(e)})
+        return jsonify({'success': False, 'error': public_error(e)})
 
 # ==============================================================
 # 🚫 مسار سحب / إلغاء نشر جدول الحراسة من حسابات الأساتذة
@@ -236,7 +237,7 @@ def unpublish_exam_schedule():
         return jsonify({'success': True, 'message': _('🚫 تم سحب الجداول، ولن تظهر في حسابات الأساتذة بعد الآن.')})
     except Exception as e:
         db.session.rollback()
-        return jsonify({'success': False, 'error': str(e)})
+        return jsonify({'success': False, 'error': public_error(e)})
 
 # ==============================================================
 # ⚙️ مهمة الخلفية الثقيلة (Celery Task)
@@ -559,7 +560,7 @@ def background_exam_generation_task(tenant_id, algorithm_choices, algo_params, l
 
     except Exception as e:
         import traceback
-        log_queue.put(_("خطأ فادح: {error}").format(error=str(e)))
+        log_queue.put(_("خطأ فادح: {error}").format(error=public_error(e)))
         log_queue.put(traceback.format_exc())
         log_queue.put("DONE:{\"success\": false, \"message\": \"" + _("حدث خطأ داخلي في الخادم السحابي.") + "\"}")
     finally:

@@ -6,6 +6,7 @@ import json
 import re
 
 from flask import Blueprint, jsonify, request, send_file, session
+from app.errors import public_error  # تسجيل الخطأ ورسالة آمنة للمستخدم
 from flask_babel import _
 
 from app.database import db, Tenant
@@ -32,7 +33,7 @@ def _fail(e):
     db.session.rollback()
     if isinstance(e, TermError):
         return jsonify({"success": False, "error": str(e), "code": e.code}), 400
-    return jsonify({"success": False, "error": _("حدث خطأ: {error}").format(error=str(e))}), 500
+    return jsonify({"success": False, "error": _("حدث خطأ: {error}").format(error=public_error(e))}), 500
 
 
 def _state(tid, program):

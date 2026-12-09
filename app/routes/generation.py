@@ -1,6 +1,7 @@
 # Copyright (c) 2026 Chaib Yahia. All rights reserved.
 # This software is licensed under the CC BY-NC 4.0 License. Commercial use is strictly prohibited.
 from flask import Blueprint, request, jsonify, Response, stream_with_context, session
+from app.errors import public_error  # تسجيل الخطأ ورسالة آمنة للمستخدم
 import time
 import json
 import traceback
@@ -414,7 +415,7 @@ def import_excel():
     except Exception as e:
         import traceback
         traceback.print_exc()
-        return jsonify({"error": _("فشل في قراءة ملف الإكسل. تأكد من عدم تغيير هيكل الملف. التفاصيل: {error}").format(error=str(e))}), 500
+        return jsonify({"error": _("فشل في قراءة ملف الإكسل. تأكد من عدم تغيير هيكل الملف. التفاصيل: {error}").format(error=public_error(e))}), 500
 
 # ================= مهام الخلفية (Celery Tasks) =================
 
@@ -819,7 +820,7 @@ def background_generation_task(tenant_id, strict_hierarchy, algorithms, algo_set
         log_q.put(_("\n🛑 تم إيقاف عملية التوزيع بأمان بناءً على طلبك."))
     except Exception as e:
         # ✨ ترجمة رسالة الخطأ الحقيقية في التوزيع
-        log_q.put(_("\n❌ حدث خطأ فادح أثناء التوزيع:\n{error}").format(error=str(e)))
+        log_q.put(_("\n❌ حدث خطأ فادح أثناء التوزيع:\n{error}").format(error=public_error(e)))
         log_q.put(traceback.format_exc())
     finally:
         log_q.set_running(False)
@@ -1079,7 +1080,7 @@ def background_refinement_task(tenant_id, current_schedule, refinement_level, se
 
     except Exception as e:
         # ✨ ترجمة رسالة الخطأ في التحسين
-        log_q.put(_("\n❌ حدث خطأ أثناء التحسين:\n{error}").format(error=str(e)))
+        log_q.put(_("\n❌ حدث خطأ أثناء التحسين:\n{error}").format(error=public_error(e)))
         log_q.put(traceback.format_exc())
     finally:
         log_q.set_running(False)
@@ -1280,4 +1281,4 @@ def import_comprehensive_excel():
     except Exception as e:
         import traceback
         traceback.print_exc()
-        return jsonify({"error": _("فشل في قراءة ملف الإكسل الشامل. التفاصيل: {error}").format(error=str(e))}), 500
+        return jsonify({"error": _("فشل في قراءة ملف الإكسل الشامل. التفاصيل: {error}").format(error=public_error(e))}), 500

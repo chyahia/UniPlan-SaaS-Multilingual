@@ -16,6 +16,7 @@
         .lang-btn:hover { background: rgba(255,255,255,0.2); color: white; }
         .container { max-width: 800px; margin: 30px auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
         .status-badge { display: inline-block; padding: 5px 12px; border-radius: 15px; font-size: 14px; font-weight: bold; margin-bottom: 20px; }
+        .term-line { margin-top: 6px; font-size: 14px; font-weight: bold; opacity: .85; }
         .section-title { border-bottom: 2px solid #3498db; padding-bottom: 8px; margin-top: 30px; }
         .checkbox-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 15px; margin-top: 15px; }
         .checkbox-label { display: flex; align-items: center; gap: 10px; background: #f9fbfb; padding: 10px; border-radius: 6px; border: 1px solid #e0e6ed; cursor: pointer; transition: 0.2s; }
@@ -96,6 +97,7 @@
         </div>
 
         <div id="request-section">
+        {% set _lbl = current_term_label('teaching') %}{% if _lbl %}<div class="term-line">📅 {{ _lbl }}</div>{% endif %}
             <h3 class="section-title">📅 1. {{ _('اختر أيام العمل المتاحة لك') }}</h3>
             <p style="color: #666; font-size: 14px;">{{ _('حدد الأيام التي يمكنك التدريس فيها (الرجاء اختيار يومين على الأقل لتسهيل التوزيع).') }}</p>
             <div id="days-container" class="checkbox-grid"></div>
@@ -111,6 +113,7 @@
     <div id="schedule-section" style="display: none; margin-top: 20px;">
         <div style="background: #27ae60; color: white; padding: 15px; border-radius: 8px; margin-bottom: 20px; text-align: center; box-shadow: 0 4px 10px rgba(39, 174, 96, 0.3);">
             <h2 style="margin: 0;">🎉 {{ _('تم إصدار الجدول النهائي!') }}</h2>
+            {% set _lbl = current_term_label('teaching') %}{% if _lbl %}<div class="term-line">📅 {{ _lbl }}</div>{% endif %}
             <p style="margin: 5px 0 0 0; font-size: 14px;">{{ _('هذا هو جدول حصصك المعتمد رسمياً من الإدارة للموسم الحالي.') }}</p>
         </div>
         <p class="scroll-hint" style="color: #e67e22; font-size: 13px; font-weight: bold; margin-bottom: 10px; text-align: center;">
@@ -132,6 +135,7 @@
     <div id="exam-schedule-section" style="display: none; margin-top: 30px;">
         <div style="background: #e67e22; color: white; padding: 15px; border-radius: 8px; margin-bottom: 20px; text-align: center; box-shadow: 0 4px 10px rgba(230, 126, 34, 0.3);">
             <h2 style="margin: 0;">📋 {{ _('جدول مهام الحراسة للامتحانات') }}</h2>
+            {% set _lbl = current_term_label('exams') %}{% if _lbl %}<div class="term-line">📅 {{ _lbl }}</div>{% endif %}
             <p style="margin: 5px 0 0 0; font-size: 14px;">{{ _('تم نشر المهام الموكلة إليك من إدارة القسم للامتحانات القادمة.') }}</p>
         </div>
         <div style="overflow-x: auto; background: white; padding: 15px; border-radius: 8px; border: 1px solid #ddd; box-shadow: inset 0 0 10px rgba(0,0,0,0.02);">
@@ -149,6 +153,7 @@
     <div id="resit-schedule-section" style="display: none; margin-top: 30px;">
         <div style="background: #8e44ad; color: white; padding: 15px; border-radius: 8px; margin-bottom: 20px; text-align: center; box-shadow: 0 4px 10px rgba(142, 68, 173, 0.3);">
             <h2 style="margin: 0;">⚠️ {{ _('جدول الامتحانات الاستدراكية') }}</h2>
+            {% set _lbl = current_term_label('resit') %}{% if _lbl %}<div class="term-line">📅 {{ _lbl }}</div>{% endif %}
             <p style="margin: 5px 0 0 0; font-size: 14px;">{{ _('تم نشر مهامك للامتحانات الاستدراكية للموسم الحالي.') }}</p>
         </div>
         <div style="overflow-x: auto; background: white; padding: 15px; border-radius: 8px; border: 1px solid #ddd; box-shadow: inset 0 0 10px rgba(0,0,0,0.02);">

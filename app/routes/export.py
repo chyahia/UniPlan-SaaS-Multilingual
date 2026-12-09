@@ -1,6 +1,7 @@
 # Copyright (c) 2026 Chaib Yahia. All rights reserved.
 # This software is licensed under the CC BY-NC 4.0 License. Commercial use is strictly prohibited.
 from flask import Blueprint, request, send_file, jsonify
+from app.errors import public_error  # تسجيل الخطأ ورسالة آمنة للمستخدم
 import io
 import re
 from collections import defaultdict
@@ -381,7 +382,7 @@ def export_teaching_load():
         import traceback
         traceback.print_exc()
         # ✨ تغليف رسالة الخطأ المتغيرة
-        return jsonify({"error": _("فشل إنشاء الملف: {error}").format(error=str(e))}), 500
+        return jsonify({"error": _("فشل إنشاء الملف: {error}").format(error=public_error(e))}), 500
     
 # =====================================================================
 # 5. تصدير القائمة الشاملة (Excel - Flat Table)
@@ -580,4 +581,4 @@ def export_rooms_schedule_excel():
     # 🛡️ 3. التقاط الأخطاء وإرسالها للواجهة
     except Exception as e:
         traceback.print_exc() # لطباعة الخطأ في شاشة السيرفر للمطور
-        return jsonify({"error": f"حدث خطأ أثناء تصدير الملف: {str(e)}"}), 500
+        return jsonify({"error": f"حدث خطأ أثناء تصدير الملف: {public_error(e)}"}), 500

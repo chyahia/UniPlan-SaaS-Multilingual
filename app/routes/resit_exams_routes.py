@@ -3,6 +3,7 @@
 import os
 import json
 from flask import Blueprint, render_template, request, redirect, url_for, flash, send_file, jsonify, session
+from app.errors import public_error  # تسجيل الخطأ ورسالة آمنة للمستخدم
 from io import BytesIO
 from flask_babel import _
 
@@ -618,7 +619,7 @@ def import_from_exams():
         db.session.rollback()
         import traceback
         traceback.print_exc()  # لطباعة الخطأ بدقة في الطرفية إذا حدث
-        flash(_("❌ خطأ في الاستيراد: {error}").format(error=str(e)), "danger")
+        flash(_("❌ خطأ في الاستيراد: {error}").format(error=public_error(e)), "danger")
 
     return redirect(url_for('resit_exams.manage_data'))
 
@@ -661,7 +662,7 @@ def import_smart():
             flash(_("✅ تم استعادة بيانات الاستدراكي بنجاح!"), "success")
             
         except Exception as e:
-            flash(_("❌ حدث خطأ أثناء الاستيراد: {error}").format(error=str(e)), "danger")
+            flash(_("❌ حدث خطأ أثناء الاستيراد: {error}").format(error=public_error(e)), "danger")
     else:
         flash(_("❌ يرجى رفع ملف بصيغة .json"), "danger")
         
@@ -1076,7 +1077,7 @@ def import_excel():
 
         except Exception as e:
             import traceback; traceback.print_exc()
-            flash(_("❌ خطأ في قراءة ملف الإكسل: التفاصيل: {error}").format(error=str(e)), "danger")
+            flash(_("❌ خطأ في قراءة ملف الإكسل: التفاصيل: {error}").format(error=public_error(e)), "danger")
     else:
         flash(_("يرجى رفع ملف بصيغة .xlsx"), "danger")
 

@@ -1,6 +1,7 @@
 # Copyright (c) 2026 Chaib Yahia. All rights reserved.
 # This software is licensed under the CC BY-NC 4.0 License. Commercial use is strictly prohibited.
 from flask import Blueprint, request, jsonify, session, render_template, redirect
+from app.errors import public_error  # تسجيل الخطأ ورسالة آمنة للمستخدم
 from app.database import db, ExamTeacher, ExamRoom, ExamLevel, ExamSubject
 from flask_babel import _
 
@@ -193,7 +194,7 @@ def sync_from_teaching():
         return jsonify({"success": True, **counts})
     except TermError as e:
         db.session.rollback()
-        return jsonify({"success": False, "error": str(e)})
+        return jsonify({"success": False, "error": str(e)})  # رسالة موجّهة للمستخدم أصلاً
     except Exception as e:
         db.session.rollback()
-        return jsonify({"success": False, "error": str(e)})
+        return jsonify({"success": False, "error": public_error(e)})

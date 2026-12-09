@@ -1,6 +1,7 @@
 # Copyright (c) 2026 Chaib Yahia. All rights reserved.
 # This software is licensed under the CC BY-NC 4.0 License. Commercial use is strictly prohibited.
 from flask import Blueprint, jsonify, request, session
+from app.errors import public_error  # تسجيل الخطأ ورسالة آمنة للمستخدم
 from werkzeug.security import generate_password_hash
 from app.security import password_error, MIN_ADMIN_PASSWORD
 from app.database import db, Tenant, User, Teacher, Course
@@ -88,7 +89,7 @@ def create_tenant():
         return jsonify({"success": True, "message": _("تم بنجاح إنشاء بيئة عمل {tenant_name} وتسجيل حساب مديره!").format(tenant_name=tenant_name)})
     except Exception as e:
         db.session.rollback()
-        return jsonify({"error": _("حدث خطأ داخلي: {error}").format(error=str(e))}), 500
+        return jsonify({"error": _("حدث خطأ داخلي: {error}").format(error=public_error(e))}), 500
     
 from app.database import Room, Level, CourseNature, Setting, TeacherRequest
 
@@ -116,7 +117,7 @@ def delete_tenant(tenant_id):
         return jsonify({"success": True, "message": _("تم حذف القسم وجميع بياناته بشكل نهائي.")})
     except Exception as e:
         db.session.rollback()
-        return jsonify({"error": _("حدث خطأ: {error}").format(error=str(e))}), 500
+        return jsonify({"error": _("حدث خطأ: {error}").format(error=public_error(e))}), 500
 
 # 4. مسار إعادة تعيين كلمة مرور رئيس القسم
 @super_admin_bp.route('/api/super_admin/tenant/<int:tenant_id>/reset_password', methods=['POST'])
@@ -145,7 +146,7 @@ def reset_tenant_password(tenant_id):
         return jsonify({"success": True, "message": _("تم تغيير كلمة المرور بنجاح.")})
     except Exception as e:
         db.session.rollback()
-        return jsonify({"error": _("حدث خطأ: {error}").format(error=str(e))}), 500
+        return jsonify({"error": _("حدث خطأ: {error}").format(error=public_error(e))}), 500
     
 # 5. مسار تعديل اسم القسم
 @super_admin_bp.route('/api/super_admin/tenant/<int:tenant_id>/edit_name', methods=['POST'])
@@ -178,7 +179,7 @@ def edit_tenant_name(tenant_id):
         return jsonify({"success": True, "message": _("تم تعديل اسم القسم بنجاح.")})
     except Exception as e:
         db.session.rollback()
-        return jsonify({"error": _("حدث خطأ: {error}").format(error=str(e))}), 500
+        return jsonify({"error": _("حدث خطأ: {error}").format(error=public_error(e))}), 500
 
 # 6. مسار تغيير بيانات دخول المدير العام (Super Admin)
 @super_admin_bp.route('/api/super_admin/change_credentials', methods=['POST'])
@@ -211,7 +212,7 @@ def change_super_admin_credentials():
         return jsonify({"success": True, "message": _("تم تحديث بيانات الدخول الخاصة بك بنجاح!")})
     except Exception as e:
         db.session.rollback()
-        return jsonify({"error": _("حدث خطأ: {error}").format(error=str(e))}), 500
+        return jsonify({"error": _("حدث خطأ: {error}").format(error=public_error(e))}), 500
     
 # 🌟 المسار الجديد للتحكم بصلاحيات الأنظمة (التدريس / الامتحانات)
 @super_admin_bp.route('/api/super_admin/tenant/<int:tenant_id>/toggle_access', methods=['POST'])

@@ -86,6 +86,15 @@ def create_app():
     db_path = get_db_path()
     app.config['DATA_DIR'] = os.path.dirname(db_path)  # مجلد البيانات (قاعدة البيانات، المفتاح السري، ملف تعريف نافذة المتصفح)
 
+    # 📝 سجل الأخطاء في instance/logs، وحدّ لحجم الملفات المرفوعة (20 ميغابايت افتراضياً: MAX_UPLOAD_MB)
+    from app.errors import setup_logging, register_error_handlers
+    setup_logging(app)
+    register_error_handlers(app)
+    try:
+        app.config['MAX_CONTENT_LENGTH'] = int(os.environ.get('MAX_UPLOAD_MB', '20')) * 1024 * 1024
+    except ValueError:
+        app.config['MAX_CONTENT_LENGTH'] = 20 * 1024 * 1024
+
     # 🔒 المفتاح السري: من متغير البيئة إن كان قوياً، وإلا مفتاح عشوائي دائم يُحفظ بجانب قاعدة البيانات
     app.config['SECRET_KEY'] = resolve_secret_key(os.path.dirname(db_path))
 

@@ -1,6 +1,7 @@
 # Copyright (c) 2026 Chaib Yahia. All rights reserved.
 # This software is licensed under the CC BY-NC 4.0 License. Commercial use is strictly prohibited.
 from flask import Blueprint, request, jsonify, send_file, session
+from app.errors import public_error  # تسجيل الخطأ ورسالة آمنة للمستخدم
 import json
 import io
 from datetime import datetime
@@ -143,7 +144,7 @@ def backup_data():
         filename = f"ExamGuard_Backup_{datetime.now().strftime('%Y%m%d')}.json"
         return send_file(buffer, as_attachment=True, download_name=filename, mimetype="application/json")
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        return jsonify({"error": public_error(e)}), 500
 
 
 # ==========================================
@@ -165,7 +166,7 @@ def restore_exams():
         return jsonify({"success": True, "message": _("✅ تم استعادة بيانات الامتحانات بنجاح!")})
     except Exception as e:
         db.session.rollback()
-        return jsonify({"success": False, "error": _("حدث خطأ أثناء الاستعادة: {e}").format(e=str(e))}), 500
+        return jsonify({"success": False, "error": _("حدث خطأ أثناء الاستعادة: {e}").format(e=public_error(e))}), 500
 
 
 # ==========================================
@@ -183,4 +184,4 @@ def reset_all_data():
         return jsonify({"success": True, "message": _("تم مسح جميع بيانات الامتحانات بنجاح. سيتم إعادة تحميل الصفحة.")})
     except Exception as e:
         db.session.rollback()
-        return jsonify({"error": _("حدث خطأ أثناء مسح البيانات: {e}").format(e=str(e))}), 500
+        return jsonify({"error": _("حدث خطأ أثناء مسح البيانات: {e}").format(e=public_error(e))}), 500
