@@ -1,5 +1,5 @@
 {%- macro fig(name, caption) -%}
-<figure class="shot"><img src="{{ url_for('static', filename='help/img/' ~ name ~ '.jpg') }}" alt="{{ caption }}" loading="lazy"><figcaption>{{ caption }}</figcaption></figure>
+<figure class="shot"><img src="{{ url_for('static', filename='help/img/' ~ name ~ '.webp') }}" alt="{{ caption }}"><figcaption>{{ caption }}</figcaption></figure>
 {%- endmacro -%}
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
@@ -51,9 +51,11 @@
   .foot { text-align:center; color:var(--muted); font-size:14px; margin-top:30px; }
   @media (max-width:700px) { nav.toc ol { columns:1; } section.chap { padding:20px 16px; } }
   @media print {
-    @page { size:A4; margin:16mm 14mm 16mm 14mm; }
+    @page { size:A4; margin:16mm 14mm 16mm 14mm;
+            @bottom-center { content: counter(page) " / " counter(pages); font-family:'Tajawal',sans-serif; font-size:9pt; color:#888; } }
+    @page :first { @bottom-center { content: none; } }
     body { background:#fff; font-size:12.5pt; line-height:1.7; }
-    .topbar { display:none; }
+    .topbar, .noprint { display:none; }
     .wrap { max-width:none; padding:0; }
     .cover, nav.toc, section.chap { box-shadow:none; border-radius:0; padding:0; margin:0; }
     .cover { border:0; padding-top:70mm; min-height:250mm; page-break-after:always; }
@@ -72,7 +74,7 @@
 <body>
 <div class="topbar">
   <b>📘 دليل استخدام منصة UniPlan</b>
-  <a class="pdf" href="{{ url_for('static', filename='help/UniPlan_Guide_ar.pdf') }}" download>⬇️ تحميل الدليل (PDF)</a>
+  <a class="pdf" href="#" onclick="window.print(); return false;" title="في نافذة الطباعة اختر «حفظ كملف PDF»">⬇️ تحميل الدليل (PDF)</a>
   <a href="/">🏠 العودة إلى المنصة</a>
 </div>
 
@@ -99,6 +101,7 @@
     <li><a href="#superadmin">المدير العام</a></li>
     <li><a href="#faq">أسئلة شائعة</a></li>
   </ol>
+  <p class="noprint" style="margin:14px 0 0; font-size:14px; color:#7f8c8d;">📄 للحصول على نسخة PDF: اضغط «تحميل الدليل (PDF)» أعلى الصفحة، ثم اختر في نافذة الطباعة «حفظ كملف PDF».</p>
 </nav>
 
 <!-- ======================================================== -->

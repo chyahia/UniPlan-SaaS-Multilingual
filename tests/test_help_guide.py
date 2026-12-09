@@ -13,9 +13,10 @@ def test_help_page_is_public_and_complete(app):
     for anchor in ('quick', 'roles', 'teaching', 'exams', 'resit', 'cycle', 'teacher', 'superadmin', 'faq'):
         assert f'id="{anchor}"' in page
     static = os.path.join(app.root_path, 'static')
-    images = re.findall(r'/static/(help/img/[^"]+\.jpg)', page)
+    images = re.findall(r'/static/(help/img/[^"]+\.webp)', page)
     assert len(images) >= 30
-    for rel in images + ['help/UniPlan_Guide_ar.pdf']:
+    assert 'window.print()' in page          # نسخة PDF من الطباعة، لا ملف مخزّن
+    for rel in images:
         assert os.path.isfile(os.path.join(static, rel)), rel
         assert client.get('/static/' + rel).status_code == 200
 
