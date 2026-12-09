@@ -15,6 +15,11 @@ def _exam_setting(tenant_id, key):
         return s, None
 
 
+def _requested_name():
+    """الاسم الجديد من الطلب بعد التنظيف، أو '' إن غاب."""
+    return str((request.get_json(silent=True) or {}).get('name') or '').strip()
+
+
 def _rename_in_pairs(pairs, old, new):
     return [[new if x == old else x for x in p] if isinstance(p, list) else p for p in pairs]
 
@@ -108,7 +113,9 @@ def delete_entity(entity, id):
 @exams_manage_data_bp.route('/exams/api/edit-professor/<int:id>', methods=['PUT'])
 def edit_professor(id):
     tenant_id = session.get('tenant_id')
-    name = request.json.get('name').strip()
+    name = _requested_name()
+    if not name:
+        return jsonify({'success': False, 'message': _('الاسم مطلوب')}), 400
     
     item = ExamTeacher.query.filter_by(id=id, tenant_id=tenant_id).first()
     if not item: return jsonify({'success': False})
@@ -126,8 +133,12 @@ def edit_professor(id):
 @exams_manage_data_bp.route('/exams/api/edit-hall/<int:id>', methods=['PUT'])
 def edit_hall(id):
     tenant_id = session.get('tenant_id')
-    name = request.json.get('name').strip()
-    hall_type = request.json.get('type')
+    name = _requested_name()
+    if not name:
+        return jsonify({'success': False, 'message': _('الاسم مطلوب')}), 400
+    hall_type = (request.get_json(silent=True) or {}).get('type')
+    if hall_type not in ('صغيرة', 'متوسطة', 'كبيرة'):
+        return jsonify({'success': False, 'message': _('نوع القاعة غير صالح! يجب أن يكون: صغيرة أو متوسطة أو كبيرة')}), 400
     
     item = ExamRoom.query.filter_by(id=id, tenant_id=tenant_id).first()
     if not item: return jsonify({'success': False})
@@ -145,7 +156,9 @@ def edit_hall(id):
 @exams_manage_data_bp.route('/exams/api/edit-level/<int:id>', methods=['PUT'])
 def edit_level(id):
     tenant_id = session.get('tenant_id')
-    name = request.json.get('name').strip()
+    name = _requested_name()
+    if not name:
+        return jsonify({'success': False, 'message': _('الاسم مطلوب')}), 400
     
     item = ExamLevel.query.filter_by(id=id, tenant_id=tenant_id).first()
     if not item: return jsonify({'success': False})
@@ -163,7 +176,9 @@ def edit_level(id):
 @exams_manage_data_bp.route('/exams/api/edit-subject/<int:id>', methods=['PUT'])
 def edit_subject(id):
     tenant_id = session.get('tenant_id')
-    name = request.json.get('name').strip()
+    name = _requested_name()
+    if not name:
+        return jsonify({'success': False, 'message': _('الاسم مطلوب')}), 400
     
     item = ExamSubject.query.filter_by(id=id, tenant_id=tenant_id).first()
     if not item: return jsonify({'success': False})

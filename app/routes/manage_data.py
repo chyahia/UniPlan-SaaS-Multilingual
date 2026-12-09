@@ -124,12 +124,16 @@ def delete_course(id):
 @manage_data_bp.route('/api/rooms/rename/<int:id>', methods=['POST'])
 def rename_room(id):
     tenant_id = session.get('tenant_id')
-    new_name = request.json.get('name')
-    if not new_name:
+    new_name = (request.get_json(silent=True) or {}).get('name')
+    if not new_name or not str(new_name).strip():
         return jsonify({"success": False, "error": _("الاسم مطلوب")}), 400 # ✨ ترجمة
         
+    new_name = str(new_name).strip()
     room = Room.query.filter_by(id=id, tenant_id=tenant_id).first()
     if room:
+        dup = Room.query.filter_by(name=new_name, tenant_id=tenant_id).first()
+        if dup and dup.id != room.id:
+            return jsonify({"success": False, "error": _("هذه القاعة موجودة مسبقاً")}), 400
         room.name = new_name
         db.session.commit()
         return jsonify({"success": True})

@@ -6,6 +6,22 @@ from datetime import datetime
 # تهيئة كائن قاعدة البيانات
 db = SQLAlchemy()
 
+
+# 🔗 SQLite لا تطبّق قيود الربط بين الجداول إلا إذا طُلب منها ذلك في كل اتصال.
+# بتفعيلها: حذف أستاذ يفرغ مواده (SET NULL) ويحذف رغباته (CASCADE)، ويُرفض أي ربط بسجل غير موجود.
+# (PostgreSQL تطبّقها دائماً. وتُعطَّل عمداً أثناء الترحيلات في migrations/env.py.)
+from sqlalchemy import event as _sa_event
+from sqlalchemy.engine import Engine as _SAEngine
+
+
+@_sa_event.listens_for(_SAEngine, "connect")
+def _sqlite_foreign_keys_on(dbapi_connection, connection_record):
+    import sqlite3
+    if isinstance(dbapi_connection, sqlite3.Connection):
+        cur = dbapi_connection.cursor()
+        cur.execute("PRAGMA foreign_keys=ON")
+        cur.close()
+
 # ==========================================
 # 1. جدول الكيانات/الأقسام (نواة العزل - SaaS)
 # ==========================================

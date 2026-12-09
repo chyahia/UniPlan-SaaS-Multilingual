@@ -164,3 +164,26 @@ def test_resit_import_rejects_other_files(app, hod):
     with app.app_context():
         state = ResitExamData.query.filter_by(tenant_id=tid).first()
         assert 'settings' not in state.db_dict
+
+
+def test_sqlite_foreign_keys_are_enforced(app):
+    from sqlalchemy import text
+    with app.app_context():
+        assert db.session.execute(text('PRAGMA foreign_keys')).scalar() == 1
+
+
+def test_rename_endpoints_reject_missing_or_duplicate_names(app, hod):
+    from app.database import Room, ExamRoom
+    c, tok, tid = hod
+    with app.app_context():
+        r1, r2 = Room(name='R1', type='عادية', tenant_id=tid), Room(name='R2', type='عادية', tenant_id=tid)
+        h = ExamRoom(name='H1', type='صغيرة', tenant_id=tid)
+        db.session.add_all([r1, r2, h])
+        db.session.commit()
+        r1_id, h_id = r1.id, h.id
+    assert c.post(f'/api/rooms/rename/{r1_id}', json={'name': 'R2'}, headers={'X-CSRFToken': tok}).status_code == 400
+    assert c.put(f'/exams/api/edit-hall/{h_id}', json={}, headers={'X-CSRFToken': tok}).status_code == 400
+    assert c.put(f'/exams/api/edit-hall/{h_id}', json={'name': 'H1', 'type': 'Grande'},
+                 headers={'X-CSRFToken': tok}).status_code == 400
+    assert c.put(f'/exams/api/edit-hall/{h_id}', json={'name': 'H1', 'type': 'كبيرة'},
+                 headers={'X-CSRFToken': tok}).json['success']

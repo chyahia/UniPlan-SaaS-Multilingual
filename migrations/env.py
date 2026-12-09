@@ -98,14 +98,26 @@ def run_migrations_online():
     connectable = get_engine()
 
     with connectable.connect() as connection:
+        # في SQLite: إعادة بناء جدول أثناء الترحيل مع تفعيل قيود الربط قد تحذف سجلات مرتبطة (CASCADE)،
+        # فتُعطَّل القيود طوال الترحيل (يجب أن يكون ذلك قبل بدء أي معاملة)
+        if connection.dialect.name == 'sqlite':
+            connection.exec_driver_sql('PRAGMA foreign_keys=OFF')
+            connection.commit()
         context.configure(
             connection=connection,
             target_metadata=get_metadata(),
             **conf_args
         )
 
-        with context.begin_transaction():
-            context.run_migrations()
+        try:
+            with context.begin_transaction():
+                context.run_migrations()
+        finally:
+            # الاتصال يعود إلى المجمّع ويستعمله البرنامج بعدها: نعيد تفعيل القيود
+            if connection.dialect.name == 'sqlite':
+                connection.commit()
+                connection.exec_driver_sql('PRAGMA foreign_keys=ON')
+                connection.commit()
 
 
 if context.is_offline_mode():

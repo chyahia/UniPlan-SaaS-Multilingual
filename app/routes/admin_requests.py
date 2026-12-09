@@ -120,7 +120,8 @@ def apply_requests(tenant_id, reqs):
                 entry = next((r for r in report if r.get('course_name') == c_info['name']), None)
                 if entry:
                     if t_name not in entry['requested_by']:
-                        entry['requested_by'] += f" {_('،')} {t_name}"
+                        # فاصل محايد: السجل يُحفظ ويُعرض لاحقاً بأي لغة
+                        entry['requested_by'] += f" / {t_name}"
                 else:
                     report.append({"course_name": c_info['name'], "requested_by": t_name,
                                    "assigned_to": assigned_to_name})
