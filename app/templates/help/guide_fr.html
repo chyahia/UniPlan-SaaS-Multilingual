@@ -238,7 +238,7 @@
 <h3 id="teaching-6">Étape 6 : Génération des emplois du temps</h3>
 <ol>
   <li>Choisissez les paramètres de l'algorithme. Les valeurs par défaut conviennent à la plupart des départements ; on peut aussi activer les algorithmes d'optimisation auxiliaires : la recherche à voisinage large (LNS) et la recherche à voisinage variable (VNS).</li>
-  <li>Cliquez sur <span class="kbd">🚀 Lancer la génération des emplois du temps</span>. Le <b>suivi en direct</b> et l'analyse des pénalités s'affichent pendant la recherche. La recherche peut être interrompue à tout moment avec <span class="kbd">🛑 Arrêter la recherche</span>, mais l'arrêt n'enregistre aucun résultat.</li>
+  <li>Cliquez sur <span class="kbd">🚀 Lancer la génération des emplois du temps</span>. Le <b>suivi en direct</b> et l'analyse des pénalités s'affichent pendant la recherche. La recherche peut être interrompue à tout moment avec <span class="kbd">🛑 Arrêter la recherche</span>, et la meilleure solution trouvée jusqu'à l'arrêt est alors affichée.</li>
   <li>En cas de succès, les emplois du temps s'affichent par niveau, avec les boutons d'exportation.</li>
 </ol>
 {{ fig('t6', "Étape 6 : paramètres de l'algorithme et suivi en direct") }}
@@ -434,7 +434,7 @@
 <h4>L'algorithme s'est terminé avec des erreurs ou des manques. Que faire ?</h4>
 <p>Lisez le rapport des erreurs. La cause est généralement une contrainte stricte impossible à satisfaire : un enseignant avec moins de jours que de séances, des salles insuffisantes, ou une contrainte des identifiants contradictoire. Assouplissez la contrainte ou rendez-la « souple », puis relancez la génération. Augmenter le nombre d'itérations ou la durée de recherche peut aussi aider.</p>
 <h4>J'ai arrêté la recherche avant la fin. Le résultat est-il perdu ?</h4>
-<p>Oui. Aucun résultat n'est enregistré à l'arrêt ; cliquez de nouveau sur le bouton de génération ou de répartition.</p>
+<p>Non. Dans les trois systèmes, la meilleure solution trouvée jusqu'à l'arrêt est affichée, avec son rapport d'erreurs, et peut être exportée ou publiée comme d'habitude. Si elle ne convient pas, relancez la génération avec plus d'itérations ou une durée de recherche plus longue.</p>
 <h4>Un enseignant ne voit pas son emploi du temps.</h4>
 <p>Vérifiez trois choses : le planning est publié (📢 Envoyer aux enseignants), l'enseignant a un compte (🔑 Compte), et le nom du compte correspond au nom dans le système (voir l'avertissement de l'étape 7).</p>
 <h4>J'ai modifié l'emploi du temps dans Excel. Comment le réimporter ?</h4>

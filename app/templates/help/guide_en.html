@@ -238,7 +238,7 @@
 <h3 id="teaching-6">Stage 6: Generate Timetables</h3>
 <ol>
   <li>Choose the algorithm settings. The defaults suit most departments; the helper optimisation algorithms can also be enabled: Large Neighbourhood Search (LNS) and Variable Neighbourhood Search (VNS).</li>
-  <li>Click <span class="kbd">🚀 Start Generating Timetables</span>. <b>Live monitoring</b> and the penalty analysis appear during the search. The search can be stopped at any moment with <span class="kbd">🛑 Stop Search</span>, but stopping does not save any result.</li>
+  <li>Click <span class="kbd">🚀 Start Generating Timetables</span>. <b>Live monitoring</b> and the penalty analysis appear during the search. The search can be stopped at any moment with <span class="kbd">🛑 Stop Search</span>, and the best solution found up to that moment is then shown.</li>
   <li>On success, the timetables appear by level, with the export buttons.</li>
 </ol>
 {{ fig('t6', 'Stage 6: algorithm settings and live monitoring') }}
@@ -434,7 +434,7 @@
 <h4>The algorithm finished with errors or shortages. What should I do?</h4>
 <p>Read the errors report. The cause is usually a hard constraint that cannot be met: a teacher with fewer days than sessions, too few rooms, or a conflicting IDs constraint. Relax the constraint or make it “soft”, then generate again. Increasing the number of iterations or the search duration can also help.</p>
 <h4>I stopped the search before it finished. Is the result lost?</h4>
-<p>Yes. No result is saved when the search is stopped; click the generation or distribution button again.</p>
+<p>No. In all three systems the best solution found up to the moment of stopping is shown, with its errors report, and can be exported or published as usual. If it is not good enough, generate again with more iterations or a longer search time.</p>
 <h4>A teacher cannot see their timetable.</h4>
 <p>Check three things: the timetable is published (📢 Send to Teachers), the teacher has an account (🔑 Account), and the name on the account matches the name in the system (see the notice in stage 7).</p>
 <h4>I edited the timetable in Excel. How do I bring it back?</h4>
