@@ -288,6 +288,13 @@ def create_app():
             return jsonify({"success": False, "error": "غير مصرح"}), 403
 
         if app.config.get('APP_MODE') == 'desktop':
+            # توليد يعمل: الإيقاف يقطعه وتضيع نتيجته، فنطلب تأكيداً صريحاً أولاً
+            from app import desktop_lifecycle
+            from flask_babel import gettext as _
+            if desktop_lifecycle.generation_running() and not (request.get_json(silent=True) or {}).get('force'):
+                return jsonify({"success": False, "busy": True,
+                                "error": _("يوجد توليد قيد التشغيل، وإيقاف البرنامج الآن يقطعه وتضيع نتيجته. هل تريد الإيقاف رغم ذلك؟")})
+
             def terminate_all_processes():
                 # إغلاق نافذة المتصفح التي فتحها البرنامج (إن وُجدت) ثم إيقاف الخادم
                 from app.browser_launcher import close_app_window

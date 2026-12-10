@@ -213,32 +213,36 @@
         }
     </script>
     <script>
+        async function uniplanShutdown() {
+            // يعيد true إذا أُرسل أمر الإيقاف؛ مع توليد يعمل يطلب الخادم تأكيداً ثانياً
+            const send = force => fetch('/shutdown', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                                                       body: JSON.stringify({force: !!force})}).then(r => r.json());
+            try {
+                let data = await send(false);
+                if (data.busy) {
+                    if (!confirm(data.error)) return false;
+                    data = await send(true);
+                }
+                if (!data.success) { alert(data.error); return false; }
+            } catch (e) { /* انقطع الاتصال لأن الخادم توقف فعلاً */ }
+            return true;
+        }
+
         const btnShutdown = document.getElementById('btn-shutdown');
         if (btnShutdown) {
-            btnShutdown.addEventListener('click', function() {
+            btnShutdown.addEventListener('click', async function() {
                 // ✨ ترجمة التنبيهات في الـ JS
-                if (confirm("{{ _('هل أنت متأكد أنك تريد إيقاف البرنامج والخروج؟') }}")) {
-                    fetch('/shutdown', {
-                        method: 'POST'
-                    }).then(response => {
-                        document.body.innerHTML = "<h2 style='text-align:center; margin-top:20%; color:#2c3e50;'>{{ _('تم إيقاف البرنامج بنجاح. يمكنك إغلاق هذه الصفحة.') }}</h2>";
-                    }).catch(error => {
-                        console.error('Error:', error);
-                    });
-                }
+                if (!confirm("{{ _('هل أنت متأكد أنك تريد إيقاف البرنامج والخروج؟') }}")) return;
+                if (!(await uniplanShutdown())) return;
+                document.body.innerHTML = "<h2 style='text-align:center; margin-top:20%; color:#2c3e50;'>{{ _('تم إيقاف البرنامج بنجاح. يمكنك إغلاق هذه الصفحة.') }}</h2>";
             });
         }
-    </script>
-    <script>
-        function shutdownServer() {
-            if (confirm("{{ _('هل أنت متأكد أنك تريد إيقاف الخادم وإغلاق النظام؟') }}")) {
-                fetch('/shutdown', { method: 'POST' })
-                .then(() => {
-                    alert("{{ _('تم إيقاف الخادم بنجاح. يمكنك الآن إغلاق هذه النافذة.') }}");
-                    window.close();
-                })
-                .catch(err => alert("{{ _('تم إرسال أمر الإيقاف.') }}"));
-            }
+
+        async function shutdownServer() {
+            if (!confirm("{{ _('هل أنت متأكد أنك تريد إيقاف الخادم وإغلاق النظام؟') }}")) return;
+            if (!(await uniplanShutdown())) return;
+            alert("{{ _('تم إيقاف الخادم بنجاح. يمكنك الآن إغلاق هذه النافذة.') }}");
+            window.close();
         }
     </script>
 

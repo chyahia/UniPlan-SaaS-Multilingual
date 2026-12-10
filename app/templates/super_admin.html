@@ -135,6 +135,12 @@
     </div>
 
     <script>
+        // اسم قسم فيه فاصلة علوية (Département d'arabe) كان يعطّل أزرار التعديل والحذف
+        function escHtmlText(v) {
+            return String(v ?? '').replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]));
+        }
+        function jsArg(v) { return escHtmlText(JSON.stringify(String(v ?? ''))); }
+
         function openTenantModal() {
             document.getElementById('tenant-modal').style.display = 'flex';
         }
@@ -166,8 +172,8 @@
                         return `
                         <tr>
                             <td>${index + 1}</td>
-                            <td><strong>${t.name}</strong></td>
-                            <td><code style="background: #ecf0f1; padding: 3px 8px; border-radius: 4px;">${t.admin_username || notSpecifiedText}</code></td>
+                            <td><strong>${escHtmlText(t.name)}</strong></td>
+                            <td><code style="background: #ecf0f1; padding: 3px 8px; border-radius: 4px;">${escHtmlText(t.admin_username || notSpecifiedText)}</code></td>
                             <td>${t.created_at || '-'}</td>
                             
                             <td style="min-width: 140px;">
@@ -184,9 +190,9 @@
                             <td><span style="background: #27ae60; color: white; padding: 3px 10px; border-radius: 12px; font-size: 12px;">{{ _('نشط') }}</span></td>
                             <td>
                                 <div style="display: flex; gap: 5px; flex-direction: column;">
-                                    <button onclick="editTenantName(${t.id}, '${t.name}')" style="background: #3498db; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-family: inherit; font-size: 12px;">✏️ {{ _('تعديل الاسم') }}</button>
-                                    <button onclick="resetPassword(${t.id}, '${t.name}')" style="background: #f39c12; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-family: inherit; font-size: 12px;">🔑 {{ _('تغيير المرور') }}</button>
-                                    <button onclick="deleteTenant(${t.id}, '${t.name}')" style="background: #c0392b; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-family: inherit; font-size: 12px;">🗑️ {{ _('حذف') }}</button>
+                                    <button onclick="editTenantName(${t.id}, ${jsArg(t.name)})" style="background: #3498db; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-family: inherit; font-size: 12px;">✏️ {{ _('تعديل الاسم') }}</button>
+                                    <button onclick="resetPassword(${t.id}, ${jsArg(t.name)})" style="background: #f39c12; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-family: inherit; font-size: 12px;">🔑 {{ _('تغيير المرور') }}</button>
+                                    <button onclick="deleteTenant(${t.id}, ${jsArg(t.name)})" style="background: #c0392b; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-family: inherit; font-size: 12px;">🗑️ {{ _('حذف') }}</button>
                                 </div>
                             </td>
                         </tr>

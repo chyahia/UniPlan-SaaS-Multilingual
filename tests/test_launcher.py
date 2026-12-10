@@ -135,3 +135,12 @@ def test_adopt_route_only_when_enabled(app, monkeypatch):
     monkeypatch.setattr(dl, 'adopt_window', lambda pid: None)
     assert c.get('/__uniplan__/window?pid=x').status_code == 400
     assert c.get('/__uniplan__/window?pid=123').status_code == 204
+
+
+def test_shutdown_asks_again_while_a_generation_runs(app, hod, monkeypatch):
+    from app.memory_logger import store
+    client, token, _tid = hod
+    monkeypatch.setitem(store.status, 'probe-run', True)
+    r = client.post('/shutdown', json={}, headers={'X-CSRFToken': token})
+    # لا إيقاف: الخادم يطلب تأكيداً لأن توليداً يعمل
+    assert r.json['busy'] is True and r.json['success'] is False

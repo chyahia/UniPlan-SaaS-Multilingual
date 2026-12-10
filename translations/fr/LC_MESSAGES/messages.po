@@ -7943,3 +7943,6 @@ msgstr "Une période doit se terminer après son début :"
 
 msgid "هذا التاريخ مكرر في أكثر من يوم:"
 msgstr "Cette date est utilisée par plusieurs jours :"
+
+msgid "يوجد توليد قيد التشغيل، وإيقاف البرنامج الآن يقطعه وتضيع نتيجته. هل تريد الإيقاف رغم ذلك؟"
+msgstr "Une génération est en cours ; arrêter le programme maintenant l’interrompt et son résultat est perdu. Arrêter quand même ?"

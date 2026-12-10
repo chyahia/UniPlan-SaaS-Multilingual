@@ -334,23 +334,26 @@
             .catch(() => alert({{ _('حدث خطأ أثناء الاتصال بالخادم.')|tojson }}));
         }
 
-        function shutdownServer() {
-            if (confirm("{{ _('هل أنت متأكد أنك تريد إيقاف الخادم وإغلاق النظام بالكامل؟') }}")) {
-                fetch('/shutdown', { method: 'POST' })
-                .then(res => res.json())
-                .then(data => {
-                    if (data.success) {
-                        document.body.innerHTML = "<h2 style='text-align:center; margin-top:20%; color:#2c3e50;'>{{ _('تم إيقاف النظام بنجاح. يمكنك الآن إغلاق هذه النافذة بأمان.') }}</h2>";
-                        setTimeout(() => window.close(), 2000); // محاولة إغلاق النافذة
-                    } else {
-                        alert(data.error);
-                    }
-                })
-                .catch(err => {
-                    // في حال انقطع الاتصال فوراً بسبب استجابة الخادم السريعة للإغلاق
-                    document.body.innerHTML = "<h2 style='text-align:center; margin-top:20%; color:#2c3e50;'>{{ _('تم إيقاف النظام بنجاح. يمكنك الآن إغلاق هذه النافذة بأمان.') }}</h2>";
-                });
-            }
+async function uniplanShutdown() {
+            // يعيد true إذا أُرسل أمر الإيقاف؛ مع توليد يعمل يطلب الخادم تأكيداً ثانياً
+            const send = force => fetch('/shutdown', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                                                       body: JSON.stringify({force: !!force})}).then(r => r.json());
+            try {
+                let data = await send(false);
+                if (data.busy) {
+                    if (!confirm(data.error)) return false;
+                    data = await send(true);
+                }
+                if (!data.success) { alert(data.error); return false; }
+            } catch (e) { /* انقطع الاتصال لأن الخادم توقف فعلاً */ }
+            return true;
+        }
+
+        async function shutdownServer() {
+            if (!confirm("{{ _('هل أنت متأكد أنك تريد إيقاف الخادم وإغلاق النظام بالكامل؟') }}")) return;
+            if (!(await uniplanShutdown())) return;
+            document.body.innerHTML = "<h2 style='text-align:center; margin-top:20%; color:#2c3e50;'>{{ _('تم إيقاف النظام بنجاح. يمكنك الآن إغلاق هذه النافذة بأمان.') }}</h2>";
+            setTimeout(() => window.close(), 2000); // محاولة إغلاق النافذة
         }
     </script>
 

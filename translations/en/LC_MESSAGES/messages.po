@@ -8544,3 +8544,6 @@ msgstr "A period must end after it starts:"
 
 msgid "هذا التاريخ مكرر في أكثر من يوم:"
 msgstr "This date is used by more than one day:"
+
+msgid "يوجد توليد قيد التشغيل، وإيقاف البرنامج الآن يقطعه وتضيع نتيجته. هل تريد الإيقاف رغم ذلك؟"
+msgstr "A generation is running; stopping the program now interrupts it and its result is lost. Stop anyway?"
