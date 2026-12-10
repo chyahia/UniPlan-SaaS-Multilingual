@@ -116,6 +116,9 @@ def _inject_csrf(response):
     except Exception:
         return response
     snippet = _csrf_client_script(get_csrf_token())
+    from app import desktop_lifecycle
+    if desktop_lifecycle.is_enabled():
+        snippet += desktop_lifecycle.client_script()
     lower = html.lower()
     pos = lower.find('<head')
     if pos != -1:
@@ -145,7 +148,7 @@ def _csrf_ok():
 # 4. الحارس المركزي للصلاحيات
 # ==========================================
 _PUBLIC_PREFIXES = ('/static/', '/set_lang/')
-_PUBLIC_PATHS = {'/login', '/setup', '/logout', '/favicon.ico', '/help', '/__uniplan__'}
+_PUBLIC_PATHS = {'/login', '/setup', '/logout', '/favicon.ico', '/help', '/__uniplan__', '/__alive'}
 
 _TEACHER_ALLOWED = ('/teacher', '/api/teacher/')
 _SUPER_ADMIN_ALLOWED = ('/super_admin', '/api/super_admin/', '/api/admin/credentials', '/shutdown')

@@ -21,5 +21,8 @@ if __name__ == '__main__':
         from app.browser_launcher import open_app_window_later
         open_app_window_later(f'http://127.0.0.1:{port}',
                               os.path.join(app.config['DATA_DIR'], 'browser_profile'))
+        # إغلاق النافذة يُغلق البرنامج (إلا أثناء توليد يعمل)
+        from app import desktop_lifecycle
+        desktop_lifecycle.enable()
 
     app.run(host=host, port=port, debug=False)

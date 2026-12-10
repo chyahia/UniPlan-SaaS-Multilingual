@@ -65,6 +65,9 @@ def start_flask():
     # 🌐 فتح البرنامج في نافذة خاصة به بعد ثانية ونصف (حتى يقلع الخادم)،
     # وهي النافذة التي تُغلق تلقائياً عند الضغط على «إيقاف النظام»
     open_app_window_later(url, profile)
+    # 🚪 إغلاق النافذة يُغلق البرنامج (إلا أثناء توليد يعمل)
+    from app import desktop_lifecycle
+    desktop_lifecycle.enable()
     # 🔒 127.0.0.1: البرنامج متاح لهذا الحاسوب فقط، وليس لبقية أجهزة الشبكة
     run.app.run(host='127.0.0.1', port=port, debug=False)
 

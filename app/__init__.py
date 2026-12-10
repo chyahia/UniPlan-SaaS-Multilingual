@@ -255,6 +255,13 @@ def create_app():
         # يتعرّف به المشغّل على نسخة تعمل مسبقاً (فيفتح نافذتها بدل تشغيل نسخة ثانية)
         return app.response_class('UniPlan', mimetype='text/plain')
 
+    @app.route('/__alive')
+    def page_alive():
+        # نبضة الصفحات المفتوحة: ما دامت تصل لا يُغلق البرنامج نفسه (نسخة الحاسوب)
+        from app import desktop_lifecycle
+        desktop_lifecycle.ping()
+        return ('', 204)
+
     @app.route('/shutdown', methods=['POST'])
     def shutdown():
         import os

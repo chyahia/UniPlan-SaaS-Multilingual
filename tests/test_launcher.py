@@ -29,3 +29,72 @@ def test_choose_port_skips_a_foreign_program(monkeypatch):
         assert launcher._choose_port() == (busy, True)
     finally:
         s.close()
+
+
+# ---------------------------------------------------------------- الإغلاق بإغلاق النافذة
+
+class _Proc:
+    def __init__(self, alive=True):
+        self.alive = alive
+
+    def poll(self):
+        return None if self.alive else 0
+
+
+def _fresh(now=0.0):
+    from app import desktop_lifecycle as dl
+    dl._reset(now)
+    return dl
+
+
+def test_open_window_keeps_running():
+    dl = _fresh()
+    assert not dl.should_shutdown(now=10_000, window=(_Proc(True), 0.0), busy=False)
+
+
+def test_closed_window_stops_after_short_grace():
+    dl = _fresh()
+    win = (_Proc(False), 0.0)
+    assert not dl.should_shutdown(now=100, window=win, busy=False)          # لحظة الإغلاق
+    assert not dl.should_shutdown(now=100 + dl.SHORT_GRACE - 1, window=win, busy=False)  # تحديث الصفحة محتمل
+    assert dl.should_shutdown(now=100 + dl.SHORT_GRACE, window=win, busy=False)
+
+
+def test_running_generation_is_never_cut():
+    dl = _fresh()
+    win = (_Proc(False), 0.0)
+    dl.should_shutdown(now=100, window=win, busy=False)
+    assert not dl.should_shutdown(now=10_000, window=win, busy=True)
+
+
+def test_another_page_after_closing_switches_to_heartbeat():
+    dl = _fresh()
+    win = (_Proc(False), 0.0)
+    dl.should_shutdown(now=100, window=win, busy=False)
+    dl.ping(now=105)                                    # صفحة أخرى ما زالت مفتوحة
+    assert not dl.should_shutdown(now=130, window=win, busy=False)
+    assert not dl.should_shutdown(now=105 + dl.LONG_TIMEOUT - 1, window=win, busy=False)
+    assert dl.should_shutdown(now=105 + dl.LONG_TIMEOUT, window=win, busy=False)
+
+
+def test_default_browser_uses_heartbeat_only():
+    dl = _fresh()
+    dl.ping(now=50)
+    assert not dl.should_shutdown(now=50 + dl.LONG_TIMEOUT - 1, window=(None, None), busy=False)
+    assert dl.should_shutdown(now=50 + dl.LONG_TIMEOUT, window=(None, None), busy=False)
+
+
+def test_window_that_handed_off_is_not_trusted():
+    dl = _fresh()
+    win = (_Proc(False), 99.0)                          # أُغلقت بعد ثانية من فتحها
+    assert not dl.should_shutdown(now=100, window=win, busy=False)
+    assert not dl.should_shutdown(now=100 + dl.SHORT_GRACE, window=win, busy=False)
+
+
+def test_heartbeat_route_and_script_injection(app, monkeypatch):
+    from app import desktop_lifecycle as dl
+    c = app.test_client()
+    assert c.get('/__alive').status_code == 204
+    assert b'/__alive' not in c.get('/login').data           # غير مفعّل: لا نبضة (السحابة والاختبارات)
+    monkeypatch.setitem(dl._state, 'enabled', True)
+    assert b'/__alive' in c.get('/login').data

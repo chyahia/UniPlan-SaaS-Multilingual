@@ -21,6 +21,7 @@ import threading
 import webbrowser
 
 _browser_process = None
+_browser_started = None   # لحظة فتح النافذة (لمراقبة إغلاقها في desktop_lifecycle)
 
 
 def _candidate_browsers():
@@ -43,7 +44,7 @@ def _candidate_browsers():
 
 def open_app_window(url, profile_dir):
     """يفتح الرابط في نافذة خاصة بالبرنامج، أو في المتصفح الافتراضي عند التعذر."""
-    global _browser_process
+    global _browser_process, _browser_started
 
     if os.environ.get('UNIPLAN_BROWSER', '').lower() != 'default':
         for exe in _candidate_browsers():
@@ -61,6 +62,8 @@ def open_app_window(url, profile_dir):
                      '--start-maximized'],
                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                     creationflags=flags)
+                import time
+                _browser_started = time.monotonic()
                 return True
             except Exception:
                 _browser_process = None
