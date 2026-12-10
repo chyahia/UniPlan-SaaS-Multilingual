@@ -8517,3 +8517,6 @@ msgstr "[STOP] Search stopped. Showing the best solution found up to that point.
 
 msgid "⚠️ مواد مشتركة وُضعت في أوقات مختلفة بين أوراق مستوياتها، فاعتُمد أول موضع لها: {subjects}"
 msgstr "⚠️ Shared subjects were placed at different times on their levels' sheets; the first position was kept: {subjects}"
+
+msgid "مراعاة الفجوات: لا يُقبل تبكير حصة إذا فتح فجوة في يوم الأستاذ"
+msgstr "Avoid gaps: do not move a session earlier if it opens a gap in the teacher's day"

@@ -7916,3 +7916,6 @@ msgstr "[STOP] Recherche arrêtée. La meilleure solution trouvée jusqu'à l'ar
 
 msgid "⚠️ مواد مشتركة وُضعت في أوقات مختلفة بين أوراق مستوياتها، فاعتُمد أول موضع لها: {subjects}"
 msgstr "⚠️ Des matières communes ont été placées à des moments différents sur les feuilles de leurs niveaux ; la première position a été retenue : {subjects}"
+
+msgid "مراعاة الفجوات: لا يُقبل تبكير حصة إذا فتح فجوة في يوم الأستاذ"
+msgstr "Éviter les trous : ne pas avancer une séance si cela crée un trou dans la journée de l'enseignant"

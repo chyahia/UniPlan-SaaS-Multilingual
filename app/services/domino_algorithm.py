@@ -23,136 +23,14 @@ def get_log_queue(tenant_id):
 # 0. دالة جلب البيانات والقيود بأمان سحابي تام
 # =====================================================================
 def _load_scheduling_context(tenant_id):
-    # جلب الأساتذة
-    teachers_list = Teacher.query.filter_by(tenant_id=tenant_id).all()
-    teacher_map = {t.id: t.name for t in teachers_list}
-    teachers = [{"id": t.id, "name": t.name} for t in teachers_list]
-    
-    # جلب القاعات وتوحيد مسميات الحجم
-    rooms_data = [{"id": r.id, "name": r.name, "type": r.type} for r in Room.query.filter_by(tenant_id=tenant_id).all()]
-    for r in rooms_data:
-        if r['type'] in ['عادية', 'قاعة', 'صغيرة']: r['type'] = 'صغيرة'
-        elif r['type'] in ['مدرج', 'كبيرة']: r['type'] = 'كبيرة'
-    
-    # جلب المستويات
-    levels = [lvl.name for lvl in Level.query.filter_by(tenant_id=tenant_id).order_by(Level.name).all()]
-    
-    # جلب المواد وإسناداتها
-    courses_db = Course.query.filter_by(tenant_id=tenant_id).all()
-    all_lectures = []
-    lectures_by_teacher_map = defaultdict(list)
-    
-    for c in courses_db:
-        t_name = teacher_map.get(c.teacher_id) 
-        rt = 'صغيرة' if c.room_type in ['عادية', 'قاعة', 'صغيرة'] else 'كبيرة'
-        lec = {
-            "id": c.id, "name": c.name, "room_type": rt,
-            "course_nature": c.course_nature, "teacher_name": t_name,
-            "levels": [l.name for l in c.levels]
-        }
-        all_lectures.append(lec)
-        if t_name: lectures_by_teacher_map[t_name].append(lec)
-
-    # جلب الإعدادات السحابية
-    struct_setting = Setting.query.filter_by(key='schedule_structure', tenant_id=tenant_id).first()
-    cond_setting = Setting.query.filter_by(key='schedule_conditions', tenant_id=tenant_id).first()
-    
-    structure_data = json.loads(struct_setting.value) if struct_setting and struct_setting.value else []
-    conditions_data = json.loads(cond_setting.value) if cond_setting and cond_setting.value else {}
-    
-    days = [d['name'] for d in structure_data]
-    day_to_idx = {d: i for i, d in enumerate(days)}
-    slots = [f"{s['start']}-{s['end']}" for s in structure_data[0]['slots']] if structure_data and structure_data[0].get('slots') else []
-    
-    rules_grid = [[[] for _dummy in slots] for _dummy in days]
-    for d_idx, day_obj in enumerate(structure_data):
-        for s_idx, slot_obj in enumerate(day_obj.get('slots') or []):
-            for constr in slot_obj.get('constraints') or []:
-                rt = 'ANY_HALL'
-                if constr['room_rule'] == 'regular': rt = 'SMALL_HALLS_ONLY'
-                elif constr['room_rule'] == 'specific': rt = 'SPECIFIC_LARGE_HALL'
-                elif constr['room_rule'] == 'none': rt = 'NO_HALLS_ALLOWED'
-                rules_grid[d_idx][s_idx].append({'rule_type': rt, 'levels': constr['levels'], 'hall_name': constr['specific_halls'][0] if constr['specific_halls'] else None})
-    
-    # بناء هيكل القيود (مع حماية القواميس الفارغة)
-    teacher_rules = conditions_data.get('teacher_rules') or {}
-    spec_teachers = conditions_data.get('special_teachers') or {}
-    global_rules = conditions_data.get('global') or {}
-    
-    teacher_constraints = {}
-    special_constraints = {}
-    saturday_teachers = []
-    last_slot_restrictions = {}
-    
-    for t_id_str, rule in teacher_rules.items():
-        if not rule: continue
-        t_name = next((t['name'] for t in teachers if str(t['id']) == t_id_str), None)
-        if not t_name: continue
-        if rule.get('days'):
-            teacher_constraints[t_name] = {'allowed_days': {day_to_idx[d] for d in rule['days'] if d in day_to_idx}}
-        s_const = {}
-        limits = rule.get('limits') or []
-        if 'always_s2_e4' in limits: s_const['always_s2_to_s4'] = True
-        if 's2' in limits: s_const['start_d1_s2'] = True
-        if 's3' in limits: s_const['start_d1_s3'] = True
-        if 'e3' in limits: s_const['end_s3'] = True
-        if 'e4' in limits: s_const['end_s4'] = True
-        if rule.get('rule') and rule.get('rule') != 'unspecified': s_const['distribution_rule'] = rule.get('rule')
-        special_constraints[t_name] = s_const
-
-    for t_id_str, spec in spec_teachers.items():
-        if not spec: continue
-        t_name = next((t['name'] for t in teachers if str(t['id']) == t_id_str), None)
-        if not t_name: continue
-        if spec.get('allow_saturday'): saturday_teachers.append(t_name)
-        if spec.get('prevent_last') == '1': last_slot_restrictions[t_name] = 'last_1'
-        elif spec.get('prevent_last') == '2': last_slot_restrictions[t_name] = 'last_2'
-
-    globally_unavailable_slots = set()
-    if global_rules.get('rest_tue_pm') and 'الثلاثاء' in day_to_idx and len(slots) >= 2:
-        globally_unavailable_slots.update([(day_to_idx['الثلاثاء'], len(slots)-1), (day_to_idx['الثلاثاء'], len(slots)-2)])
-    if global_rules.get('rest_last_day_pm') and len(days) > 0 and len(slots) >= 1:
-        last_day_idx = len(days) - 1 
-        num_slots_to_block = int(global_rules.get('rest_last_day_slots', 2))
-        for i in range(1, num_slots_to_block + 1):
-            if len(slots) - i >= 0:
-                globally_unavailable_slots.add((last_day_idx, len(slots) - i))
-
-    level_specific_large_rooms = {}
-    for lvl, r_id in (conditions_data.get('level_amphis') or {}).items():
-        r_name = next((r['name'] for r in rooms_data if str(r['id']) == str(r_id)), None)
-        if r_name: level_specific_large_rooms[lvl] = r_name
-        
-    specific_small_room_assignments = {}
-    for lvl, r_ids in (conditions_data.get('level_small_rooms') or {}).items():
-        if not isinstance(r_ids, list): r_ids = [r_ids] 
-        room_names = []
-        for r_id in r_ids:
-            r_name = next((r['name'] for r in rooms_data if str(r['id']) == str(r_id)), None)
-            if r_name: room_names.append(r_name)
-        if room_names:
-            is_excl = (conditions_data.get('level_exclusive_rooms') or {}).get(lvl)
-            specific_small_room_assignments[lvl] = [f"EXCL_{name}" if is_excl else name for name in room_names]
-
-    strict_kwargs = {
-        "teacher_constraints": teacher_constraints,
-        "special_constraints": special_constraints,
-        "identifiers_by_level": conditions_data.get('identifiers') or {},
-        "rules_grid": rules_grid,
-        "globally_unavailable_slots": globally_unavailable_slots,
-        "rooms_data": rooms_data,
-        "saturday_teachers": saturday_teachers,
-        "day_to_idx": day_to_idx,
-        "level_specific_large_rooms": level_specific_large_rooms,
-        "specific_small_room_assignments": specific_small_room_assignments,
-        "consecutive_large_hall_rule": global_rules.get('consecutive_hall_ban', 'none')
-    }
-
-    domino_teachers_ids = conditions_data.get('domino_teachers') or []
-    domino_teacher_names = [next((t['name'] for t in teachers if str(t['id']) == str(t_id)), None) for t_id in domino_teachers_ids]
-    domino_teacher_names = [n for n in domino_teacher_names if n]
-
-    return strict_kwargs, domino_teacher_names, teachers, days, slots, rooms_data
+    """القيود نفسها التي يقرؤها التوليد (المصدر المشترك)، ومنها اليوم المقيَّد والقفل الشامل للأجنحة."""
+    from app.services.teaching_context import load_teaching_context
+    ctx = load_teaching_context(tenant_id)
+    strict_kwargs = {k: ctx[k] for k in (
+        'teacher_constraints', 'special_constraints', 'identifiers_by_level', 'rules_grid',
+        'globally_unavailable_slots', 'rooms_data', 'saturday_teachers', 'day_to_idx',
+        'level_specific_large_rooms', 'specific_small_room_assignments', 'consecutive_large_hall_rule')}
+    return strict_kwargs, ctx['domino_teacher_names'], ctx['teachers'], ctx['days'], ctx['slots'], ctx['rooms_data']
 
 # =====================================================================
 # 1. جهاز الاستشراف والمحاكاة الذكي
@@ -277,11 +155,11 @@ def background_activate_domino_task(app, tenant_id, current_schedule, user_lang=
 
             relaxed_t_constraints = copy.deepcopy(strict_kwargs['teacher_constraints'])
             relaxed_s_constraints = copy.deepcopy(strict_kwargs['special_constraints'])
+            # التشتيت يتجاوز قاعدة التوزيع وحدها (يومان) مؤقتاً؛ أما الأيام المحددة يدوياً
+            # وقيود البدء والإنهاء فتبقى محترمة، وإلا خرج الأستاذ منها ولم يرجع بعد التجميع
             for t_name in domino_teacher_names:
-                if t_name in relaxed_t_constraints:
-                    relaxed_t_constraints[t_name].pop('allowed_days', None)
                 if t_name in relaxed_s_constraints:
-                    relaxed_s_constraints[t_name] = {} 
+                    relaxed_s_constraints[t_name].pop('distribution_rule', None)
 
             extracted_count = 0
 

@@ -20,6 +20,7 @@ from app.services.algorithms import (
     set_algorithm_language, StopByUserException,
     calculate_fitness, calculate_lecture_difficulty
 )
+from app.services.teaching_context import load_teaching_context
 
 from app.database import db, Teacher, Room, Level, Course, Setting
 
@@ -195,6 +196,7 @@ def start_refinement():
     # ✨ التقاط المستوى وعدد الضحايا
     req_level = data.get('level') or data.get('refinement_level') or 'balanced'
     max_victims = data.get('max_victims', 4)
+    avoid_gaps = bool(data.get('avoid_gaps', False))   # خانة «مراعاة الفجوات» في المستوى المتوازن
     
     # 🛡️ الحماية الأمنية (الدفاع بعمق): التحقق من تفعيل الميزة الجراحية
     if req_level == 'deep_surgical' and not current_app.config.get('ENABLE_SURGICAL_FEATURE'):
@@ -213,11 +215,11 @@ def start_refinement():
         def run_thread():
             with app_obj.app_context():
                 # ✨ التمرير
-                background_refinement_task(tenant_id, current_schedule, req_level, data.get('teachers', []), max_victims, user_lang)
+                background_refinement_task(tenant_id, current_schedule, req_level, data.get('teachers', []), max_victims, user_lang, avoid_gaps)
         threading.Thread(target=run_thread).start()
     else:
         # ✨ التمرير
-        background_refinement_task.delay(tenant_id, current_schedule, req_level, data.get('teachers', []), max_victims, user_lang)
+        background_refinement_task.delay(tenant_id, current_schedule, req_level, data.get('teachers', []), max_victims, user_lang, avoid_gaps)
         
     return jsonify({"success": True})
 
@@ -510,189 +512,20 @@ def background_generation_task(tenant_id, strict_hierarchy, algorithms, algo_set
         # الآن هذه الرسالة ستُترجم وتُطبع بأمان تام دون انهيار
         log_q.put(_("🚀 بدء جلب البيانات من قاعدة البيانات السحابية المعزولة..."))
         
+        # قراءة البيانات والقيود من مصدر واحد مشترك مع أداة الضغط والدومينو
         with app.app_context():
-            teachers_list = Teacher.query.filter_by(tenant_id=tenant_id).all()
-            teacher_map = {t.id: t.name for t in teachers_list}
-            teachers = [{"id": t.id, "name": t.name} for t in teachers_list]
-            
-            rooms_data = [{"id": r.id, "name": r.name, "type": r.type} for r in Room.query.filter_by(tenant_id=tenant_id).all()]
-            levels = [lvl.name for lvl in Level.query.filter_by(tenant_id=tenant_id).order_by(Level.name).all()]
-            
-            courses_raw = []
-            for c in Course.query.filter_by(tenant_id=tenant_id).all():
-                courses_raw.append({
-                    'id': c.id,
-                    'name': c.name,
-                    'room_type': c.room_type,
-                    'course_nature': c.course_nature,
-                    'teacher_name': teacher_map.get(c.teacher_id),
-                    'level_names': ",".join([l.name for l in c.levels])
-                })
-                
-            struct_setting = Setting.query.filter_by(key='schedule_structure', tenant_id=tenant_id).first()
-            cond_setting = Setting.query.filter_by(key='schedule_conditions', tenant_id=tenant_id).first()
-            
-            structure_data = json.loads(struct_setting.value) if struct_setting and struct_setting.value else []
-            conditions_data = json.loads(cond_setting.value) if cond_setting and cond_setting.value else {}
+            ctx = load_teaching_context(tenant_id)
 
-        if not structure_data:
+        if not ctx['structure_data']:
             # ✨ ترجمة رسالة الخطأ
             raise Exception(_("لم يتم إعداد هيكل الجدول (المرحلة 4)."))
 
-        all_lectures = []
-        from collections import defaultdict
-        lectures_by_teacher_map = defaultdict(list)
-        
-        for c in courses_raw:
-            lec = dict(c)
-            lec['levels'] = lec['level_names'].split(',') if lec['level_names'] else []
-            if lec['room_type'] in ['عادية', 'قاعة', 'صغيرة']: lec['room_type'] = 'صغيرة'
-            elif lec['room_type'] in ['مدرج', 'كبيرة']: lec['room_type'] = 'كبيرة'
-            
-            all_lectures.append(lec)
-            if lec.get('teacher_name'):
-                lectures_by_teacher_map[lec['teacher_name']].append(lec)
-        
-        lectures_by_teacher_map['__all_lectures__'] = all_lectures
-
-        for r in rooms_data:
-            if r['type'] in ['عادية', 'قاعة', 'صغيرة']: r['type'] = 'صغيرة'
-            elif r['type'] in ['مدرج', 'كبيرة']: r['type'] = 'كبيرة'
-
-        days = [d['name'] for d in structure_data]
-        day_to_idx = {d: i for i, d in enumerate(days)}
-        slots = []
-        if structure_data and structure_data[0].get('slots'):
-            slots = [f"{s['start']}-{s['end']}" for s in structure_data[0]['slots']]
-        
-        rules_grid = [[[] for _ in slots] for _ in days]
-        for d_idx, day_obj in enumerate(structure_data):
-            for s_idx, slot_obj in enumerate(day_obj.get('slots', [])):
-                for constr in slot_obj.get('constraints', []):
-                    rule_type = 'ANY_HALL'
-                    if constr['room_rule'] == 'regular': rule_type = 'SMALL_HALLS_ONLY'
-                    elif constr['room_rule'] == 'specific': rule_type = 'SPECIFIC_LARGE_HALL'
-                    elif constr['room_rule'] == 'none': rule_type = 'NO_HALLS_ALLOWED'
-                    
-                    rules_grid[d_idx][s_idx].append({
-                        'rule_type': rule_type,
-                        'levels': constr['levels'],
-                        'hall_name': constr['specific_halls'][0] if constr['specific_halls'] else None
-                    })
-
-        identifiers_by_level = conditions_data.get('identifiers', {})
-        teacher_rules = conditions_data.get('teacher_rules', {})
-        global_rules = conditions_data.get('global', {})
-        weights = conditions_data.get('weights', {})
-        spec_teachers = conditions_data.get('special_teachers', {})
-        
-        teacher_constraints = {}
-        special_constraints = {}
-        saturday_teachers = []
-        last_slot_restrictions = {}
-        
-        for t_id_str, rule in teacher_rules.items():
-            t_name = next((t['name'] for t in teachers if str(t['id']) == t_id_str), None)
-            if not t_name: continue
-            
-            if rule.get('days'):
-                teacher_constraints[t_name] = {'allowed_days': {day_to_idx[d] for d in rule['days'] if d in day_to_idx}}
-            
-            s_const = {}
-            limits = rule.get('limits', [])
-            
-            if 'always_s2_e4' in limits: s_const['always_s2_to_s4'] = True
-            if 's2' in limits: s_const['start_d1_s2'] = True
-            if 's3' in limits: s_const['start_d1_s3'] = True
-            if 'e3' in limits: s_const['end_s3'] = True
-            if 'e4' in limits: s_const['end_s4'] = True
-            if rule.get('rule') != 'unspecified':
-                rules_map = {'group2': 'يومان متتاليان', 'group3': 'ثلاثة أيام متتالية', 'sep2': 'يومان منفصلان', 'sep3': 'ثلاثة أيام منفصلة'}
-                s_const['distribution_rule'] = rules_map.get(rule['rule'], 'غير محدد')
-            
-            special_constraints[t_name] = s_const
-
-        for t_id_str, spec in spec_teachers.items():
-            t_name = next((t['name'] for t in teachers if str(t['id']) == t_id_str), None)
-            if not t_name: continue
-            if spec.get('allow_saturday'): saturday_teachers.append(t_name)
-            if spec.get('prevent_last') == '1': last_slot_restrictions[t_name] = 'last_1'
-            elif spec.get('prevent_last') == '2': last_slot_restrictions[t_name] = 'last_2'
-
-        days_rule_val = global_rules.get('days_rule') or global_rules.get('days_interpretation')
-        distribution_rule_type = 'strict' if days_rule_val == 'strict' else 'allowed'
-        max_sess = global_rules.get('max_slots')
-        max_sessions_per_day = int(max_sess) if max_sess and max_sess.isdigit() else None
-        consecutive_large_hall_rule = global_rules.get('consecutive_hall_ban', 'none')
-        
-        globally_unavailable_slots = set()
-        if global_rules.get('rest_tue_pm') and 'الثلاثاء' in day_to_idx and len(slots) >= 2:
-            globally_unavailable_slots.update([(day_to_idx['الثلاثاء'], len(slots)-1), (day_to_idx['الثلاثاء'], len(slots)-2)])
-            
-        if global_rules.get('rest_last_day_pm') and len(days) > 0 and len(slots) >= 1:
-            last_day_idx = len(days) - 1 
-            num_slots_to_block = int(global_rules.get('rest_last_day_slots', 2))
-            for i in range(1, num_slots_to_block + 1):
-                if len(slots) - i >= 0:
-                    globally_unavailable_slots.add((last_day_idx, len(slots) - i))
-
-        level_specific_large_rooms = {}
-        for lvl, r_id in conditions_data.get('level_amphis', {}).items():
-            r_name = next((r['name'] for r in rooms_data if str(r['id']) == str(r_id)), None)
-            if r_name: level_specific_large_rooms[lvl] = r_name
-
-        specific_small_room_assignments = {}
-        for lvl, r_ids in conditions_data.get('level_small_rooms', {}).items():
-            if not isinstance(r_ids, list): r_ids = [r_ids] 
-            room_names = []
-            for r_id in r_ids:
-                r_name = next((r['name'] for r in rooms_data if str(r['id']) == str(r_id)), None)
-                if r_name: room_names.append(r_name)
-            if room_names:
-                is_excl = conditions_data.get('level_exclusive_rooms', {}).get(lvl)
-                specific_small_room_assignments[lvl] = [f"EXCL_{name}" if is_excl else name for name in room_names]
-        
-        specific_small_room_assignments['__GLOBAL_EXCLUSIVE__'] = conditions_data.get('global', {}).get('global_exclusive_rooms', False)
-        
-        pairs_data = conditions_data.get('pairs', {'share':[], 'noshare':[]})
-        teacher_pairs = []
-        for p in pairs_data.get('share', []):
-            t1 = next((t['name'] for t in teachers if str(t['id']) == str(p[0])), None)
-            t2 = next((t['name'] for t in teachers if str(t['id']) == str(p[1])), None)
-            if t1 and t2: teacher_pairs.append((t1, t2))
-            
-        non_sharing_teacher_pairs = []
-        for p in pairs_data.get('noshare', []):
-            t1 = next((t['name'] for t in teachers if str(t['id']) == str(p[0])), None)
-            t2 = next((t['name'] for t in teachers if str(t['id']) == str(p[1])), None)
-            if t1 and t2: non_sharing_teacher_pairs.append((t1, t2))
-
-        constraint_severities = {
-            'distribution': weights.get('distribution', '10'),
-            'non_sharing_days': weights.get('no_share', '10'),
-            'saturday_work': weights.get('saturday', '10'),
-            'last_slot': weights.get('last_slot', '10'),
-            'max_sessions': weights.get('max_daily', '10'),
-            'teacher_pairs': weights.get('share_pairs', '10'),
-            'consecutive_halls': weights.get('consecutive_halls', '10'),
-            'prefer_morning': weights.get('morning_pref', '10'),
-            'consecutive_lectures': weights.get('consecutive_lectures', '0'),
-            'max_consecutive_lectures_limit': weights.get('max_consecutive_lectures_limit', 2),
-            'restricted_day': weights.get('restricted_day', 'السبت')
-        }
-        
-        teacher_constraints['__GLOBAL__'] = {
-            'restricted_day': constraint_severities['restricted_day'],
-            'weight': constraint_severities['saturday_work']
-        }
-
-        for k, v in constraint_severities.items():
-            if v == 'strict': constraint_severities[k] = 'hard'
-            elif v == '20': constraint_severities[k] = 'high'
-            elif v == '10': constraint_severities[k] = 'medium'
-            elif v == '1': constraint_severities[k] = 'low'
-            elif v == '0': constraint_severities[k] = 'disabled'
-
+        (teachers, rooms_data, levels, all_lectures, lectures_by_teacher_map, days, slots, day_to_idx, rules_grid,
+         identifiers_by_level, teacher_constraints, special_constraints, saturday_teachers, last_slot_restrictions,
+         distribution_rule_type, max_sessions_per_day, consecutive_large_hall_rule, globally_unavailable_slots,
+         level_specific_large_rooms, specific_small_room_assignments, teacher_pairs, non_sharing_teacher_pairs,
+         constraint_severities) = (ctx[k] for k in ['teachers', 'rooms_data', 'levels', 'all_lectures', 'lectures_by_teacher_map', 'days', 'slots', 'day_to_idx', 'rules_grid', 'identifiers_by_level', 'teacher_constraints', 'special_constraints', 'saturday_teachers', 'last_slot_restrictions', 'distribution_rule_type', 'max_sessions_per_day', 'consecutive_large_hall_rule', 'globally_unavailable_slots', 'level_specific_large_rooms', 'specific_small_room_assignments', 'teacher_pairs', 'non_sharing_teacher_pairs', 'constraint_severities'])
+        conditions_data = ctx['conditions_data']
         prefer_morning_slots = constraint_severities['prefer_morning'] != 'disabled'
         
         # ✨ ترجمة السجل
@@ -917,7 +750,7 @@ def background_generation_task(tenant_id, strict_hierarchy, algorithms, algo_set
         log_q.set_running(False)
 
 @celery_app.task
-def background_refinement_task(tenant_id, current_schedule, refinement_level, selected_teachers, max_victims=4, user_lang='ar'):
+def background_refinement_task(tenant_id, current_schedule, refinement_level, selected_teachers, max_victims=4, user_lang='ar', avoid_gaps=False):
     # ✨ 1. استيراد المترجم الخلفي الآمن محلياً
     from app.services.algorithms import _ 
     
@@ -932,171 +765,15 @@ def background_refinement_task(tenant_id, current_schedule, refinement_level, se
         # ستعمل بأمان وتُترجم الرسالة
         log_q.put(_("\n🚀 بدء عملية ضغط وتحسين جداول الأساتذة (سد الفجوات)..."))
         
+        # قراءة البيانات والقيود من المصدر نفسه الذي يستعمله التوليد (ومنها اليوم المقيَّد)
         with app.app_context():
-            teachers_list = Teacher.query.filter_by(tenant_id=tenant_id).all()
-            teacher_map = {t.id: t.name for t in teachers_list}
-            teachers = [{"id": t.id, "name": t.name} for t in teachers_list]
-            
-            rooms_data = [{"id": r.id, "name": r.name, "type": r.type} for r in Room.query.filter_by(tenant_id=tenant_id).all()]
-            levels = [lvl.name for lvl in Level.query.filter_by(tenant_id=tenant_id).order_by(Level.name).all()]
-            
-            for r in rooms_data:
-                if r['type'] in ['عادية', 'قاعة', 'صغيرة']: r['type'] = 'صغيرة'
-                elif r['type'] in ['مدرج', 'كبيرة']: r['type'] = 'كبيرة'
-                
-            courses_raw = []
-            for c in Course.query.filter_by(tenant_id=tenant_id).all():
-                courses_raw.append({
-                    'id': c.id,
-                    'name': c.name,
-                    'room_type': c.room_type,
-                    'course_nature': c.course_nature,
-                    'teacher_name': teacher_map.get(c.teacher_id),
-                    'level_names': ",".join([l.name for l in c.levels])
-                })
-                
-            struct_setting = Setting.query.filter_by(key='schedule_structure', tenant_id=tenant_id).first()
-            cond_setting = Setting.query.filter_by(key='schedule_conditions', tenant_id=tenant_id).first()
-            
-            structure_data = json.loads(struct_setting.value) if struct_setting and struct_setting.value else []
-            conditions_data = json.loads(cond_setting.value) if cond_setting and cond_setting.value else {}
-        
-        all_lectures = []
-        from collections import defaultdict
-        lectures_by_teacher_map = defaultdict(list)
-        
-        for c in courses_raw:
-            lec = dict(c)
-            lec['levels'] = lec['level_names'].split(',') if lec['level_names'] else []
-            if lec['room_type'] in ['عادية', 'قاعة', 'صغيرة']: lec['room_type'] = 'صغيرة'
-            elif lec['room_type'] in ['مدرج', 'كبيرة']: lec['room_type'] = 'كبيرة'
-            
-            all_lectures.append(lec)
-            if lec.get('teacher_name'):
-                lectures_by_teacher_map[lec['teacher_name']].append(lec)
-        
-        lectures_by_teacher_map['__all_lectures__'] = all_lectures
-
-        days = [d['name'] for d in structure_data]
-        day_to_idx = {d: i for i, d in enumerate(days)}
-        slots = []
-        if structure_data and structure_data[0].get('slots'):
-            slots = [f"{s['start']}-{s['end']}" for s in structure_data[0]['slots']]
-        
-        rules_grid = [[[] for _ in slots] for _ in days]
-        for d_idx, day_obj in enumerate(structure_data):
-            for s_idx, slot_obj in enumerate(day_obj.get('slots', [])):
-                for constr in slot_obj.get('constraints', []):
-                    rule_type = 'ANY_HALL'
-                    if constr['room_rule'] == 'regular': rule_type = 'SMALL_HALLS_ONLY'
-                    elif constr['room_rule'] == 'specific': rule_type = 'SPECIFIC_LARGE_HALL'
-                    elif constr['room_rule'] == 'none': rule_type = 'NO_HALLS_ALLOWED'
-                    rules_grid[d_idx][s_idx].append({
-                        'rule_type': rule_type,
-                        'levels': constr['levels'],
-                        'hall_name': constr['specific_halls'][0] if constr['specific_halls'] else None
-                    })
-        
-        identifiers_by_level = conditions_data.get('identifiers', {})
-        teacher_rules = conditions_data.get('teacher_rules', {})
-        global_rules = conditions_data.get('global', {})
-        weights = conditions_data.get('weights', {})
-        spec_teachers = conditions_data.get('special_teachers', {})
-        
-        teacher_constraints = {}
-        special_constraints = {}
-        saturday_teachers = []
-        last_slot_restrictions = {}
-        
-        for t_id_str, rule in teacher_rules.items():
-            t_name = next((t['name'] for t in teachers if str(t['id']) == t_id_str), None)
-            if not t_name: continue
-            if rule.get('days'):
-                teacher_constraints[t_name] = {'allowed_days': {day_to_idx[d] for d in rule['days'] if d in day_to_idx}}
-            s_const = {}
-            limits = rule.get('limits', [])
-            
-            if 'always_s2_e4' in limits: s_const['always_s2_to_s4'] = True
-            if 's2' in limits: s_const['start_d1_s2'] = True
-            if 's3' in limits: s_const['start_d1_s3'] = True
-            if 'e3' in limits: s_const['end_s3'] = True
-            if 'e4' in limits: s_const['end_s4'] = True
-            rules_map = {'group2': 'يومان متتاليان', 'group3': 'ثلاثة أيام متتالية', 'sep2': 'يومان منفصلان', 'sep3': 'ثلاثة أيام منفصلة'}
-            if rule.get('rule') != 'unspecified': s_const['distribution_rule'] = rules_map.get(rule.get('rule'), 'غير محدد')
-            special_constraints[t_name] = s_const
-
-        for t_id_str, spec in spec_teachers.items():
-            t_name = next((t['name'] for t in teachers if str(t['id']) == t_id_str), None)
-            if not t_name: continue
-            if spec.get('allow_saturday'): saturday_teachers.append(t_name)
-            if spec.get('prevent_last') == '1': last_slot_restrictions[t_name] = 'last_1'
-            elif spec.get('prevent_last') == '2': last_slot_restrictions[t_name] = 'last_2'
-
-        days_rule_val = global_rules.get('days_rule') or global_rules.get('days_interpretation')
-        distribution_rule_type = 'strict' if days_rule_val == 'strict' else 'allowed'
-        max_sess = global_rules.get('max_slots')
-        max_sessions_per_day = int(max_sess) if max_sess and max_sess.isdigit() else None
-        consecutive_large_hall_rule = global_rules.get('consecutive_hall_ban', 'none')
-        
-        globally_unavailable_slots = set()
-        if global_rules.get('rest_tue_pm') and 'الثلاثاء' in day_to_idx and len(slots) >= 2:
-            globally_unavailable_slots.update([(day_to_idx['الثلاثاء'], len(slots)-1), (day_to_idx['الثلاثاء'], len(slots)-2)])
-        if global_rules.get('rest_last_day_pm') and len(days) > 0 and len(slots) >= 1:
-            last_day_idx = len(days) - 1 
-            num_slots_to_block = int(global_rules.get('rest_last_day_slots', 2))
-            for i in range(1, num_slots_to_block + 1):
-                if len(slots) - i >= 0:
-                    globally_unavailable_slots.add((last_day_idx, len(slots) - i))
-
-        level_specific_large_rooms = {}
-        for lvl, r_id in conditions_data.get('level_amphis', {}).items():
-            r_name = next((r['name'] for r in rooms_data if str(r['id']) == str(r_id)), None)
-            if r_name: level_specific_large_rooms[lvl] = r_name
-            
-        specific_small_room_assignments = {}
-        for lvl, r_ids in conditions_data.get('level_small_rooms', {}).items():
-            if not isinstance(r_ids, list): r_ids = [r_ids] 
-            room_names = []
-            for r_id in r_ids:
-                r_name = next((r['name'] for r in rooms_data if str(r['id']) == str(r_id)), None)
-                if r_name: room_names.append(r_name)
-            if room_names:
-                is_excl = conditions_data.get('level_exclusive_rooms', {}).get(lvl)
-                specific_small_room_assignments[lvl] = [f"EXCL_{name}" if is_excl else name for name in room_names]
-        
-        specific_small_room_assignments['__GLOBAL_EXCLUSIVE__'] = conditions_data.get('global', {}).get('global_exclusive_rooms', False)
-        
-        pairs_data = conditions_data.get('pairs', {'share':[], 'noshare':[]})
-        teacher_pairs = []
-        for p in pairs_data.get('share', []):
-            t1 = next((t['name'] for t in teachers if str(t['id']) == str(p[0])), None)
-            t2 = next((t['name'] for t in teachers if str(t['id']) == str(p[1])), None)
-            if t1 and t2: teacher_pairs.append((t1, t2))
-            
-        non_sharing_teacher_pairs = []
-        for p in pairs_data.get('noshare', []):
-            t1 = next((t['name'] for t in teachers if str(t['id']) == str(p[0])), None)
-            t2 = next((t['name'] for t in teachers if str(t['id']) == str(p[1])), None)
-            if t1 and t2: non_sharing_teacher_pairs.append((t1, t2))
-        
-        constraint_severities = {
-            'distribution': weights.get('distribution', '10'),
-            'non_sharing_days': weights.get('no_share', '10'),
-            'saturday_work': weights.get('saturday', '10'),
-            'last_slot': weights.get('last_slot', '10'),
-            'max_sessions': weights.get('max_daily', '10'),
-            'teacher_pairs': weights.get('share_pairs', '10'),
-            'consecutive_halls': weights.get('consecutive_halls', '10'),
-            'prefer_morning': weights.get('morning_pref', '10'),
-            'consecutive_lectures': weights.get('consecutive_lectures', '0'),
-            'max_consecutive_lectures_limit': weights.get('max_consecutive_lectures_limit', 2)
-        }
-        for k, v in constraint_severities.items():
-            if v == 'strict': constraint_severities[k] = 'hard'
-            elif v == '20': constraint_severities[k] = 'high'
-            elif v == '10': constraint_severities[k] = 'medium'
-            elif v == '1': constraint_severities[k] = 'low'
-            elif v == '0': constraint_severities[k] = 'disabled'
+            ctx = load_teaching_context(tenant_id)
+        (teachers, rooms_data, levels, all_lectures, lectures_by_teacher_map, days, slots, day_to_idx, rules_grid,
+         identifiers_by_level, teacher_constraints, special_constraints, saturday_teachers, last_slot_restrictions,
+         distribution_rule_type, max_sessions_per_day, consecutive_large_hall_rule, globally_unavailable_slots,
+         level_specific_large_rooms, specific_small_room_assignments, teacher_pairs, non_sharing_teacher_pairs,
+         constraint_severities) = (ctx[k] for k in ['teachers', 'rooms_data', 'levels', 'all_lectures', 'lectures_by_teacher_map', 'days', 'slots', 'day_to_idx', 'rules_grid', 'identifiers_by_level', 'teacher_constraints', 'special_constraints', 'saturday_teachers', 'last_slot_restrictions', 'distribution_rule_type', 'max_sessions_per_day', 'consecutive_large_hall_rule', 'globally_unavailable_slots', 'level_specific_large_rooms', 'specific_small_room_assignments', 'teacher_pairs', 'non_sharing_teacher_pairs', 'constraint_severities'])
+        conditions_data = ctx['conditions_data']
 
         if constraint_severities.get('prefer_morning') == 'disabled':
             constraint_severities['prefer_morning'] = 'low'
@@ -1122,7 +799,7 @@ def background_refinement_task(tenant_id, current_schedule, refinement_level, se
             day_to_idx=day_to_idx, rules_grid=rules_grid, last_slot_restrictions=last_slot_restrictions, level_specific_large_rooms=level_specific_large_rooms,
             specific_small_room_assignments=specific_small_room_assignments, constraint_severities=constraint_severities, max_sessions_per_day=max_sessions_per_day, 
             consecutive_large_hall_rule=consecutive_large_hall_rule, prefer_morning_slots=True, non_sharing_teacher_pairs=non_sharing_teacher_pairs, 
-            refinement_level=refinement_level, max_victims=max_victims
+            refinement_level=refinement_level, max_victims=max_victims, avoid_gaps=avoid_gaps
         )
 
         prof_schedules = {t['name']: [[[] for _ in slots] for _ in days] for t in teachers}
@@ -1150,13 +827,23 @@ def background_refinement_task(tenant_id, current_schedule, refinement_level, se
                         
         prof_schedules = {p: g for p, g in prof_schedules.items() if any(lec for day in g for slot in day for lec in slot)}
 
+        # تقرير الأخطاء الباقية بعد الضغط (كان يُرسل فارغاً فتبدو النتيجة مثالية دائماً)
+        _fit, refined_failures = calculate_fitness(
+            refined_schedule, all_lectures, days, slots, teachers, rooms_data, levels,
+            identifiers_by_level, special_constraints, teacher_constraints, distribution_rule_type,
+            lectures_by_teacher_map, globally_unavailable_slots, saturday_teachers, teacher_pairs,
+            day_to_idx, rules_grid, last_slot_restrictions, level_specific_large_rooms,
+            specific_small_room_assignments, constraint_severities, use_strict_hierarchy=False,
+            max_sessions_per_day=max_sessions_per_day, consecutive_large_hall_rule=consecutive_large_hall_rule,
+            prefer_morning_slots=False, non_sharing_teacher_pairs=non_sharing_teacher_pairs)
+
         final_result = {
             "schedule": refined_schedule,
             "prof_schedules": prof_schedules,
             "free_rooms": free_rooms,
             "days": days,
             "slots": slots,
-            "final_failures": [],
+            "final_failures": refined_failures,
             "total_lectures": len(all_lectures)
         }
         

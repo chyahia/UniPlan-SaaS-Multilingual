@@ -1874,6 +1874,34 @@ def run_greedy_search_for_best_result(
 # === ✨✨ النسخة النهائية والموصى بها (تجمع كل الإصلاحات) ✨✨ ===
 # ==============================================================================
 
+def _teacher_gaps_and_lateness(schedule):
+    """(عدد الفجوات، مجموع أرقام الحصص) لجداول الأساتذة: الفجوة حصة فارغة بين حصتين للأستاذ في اليوم نفسه."""
+    slots_by_teacher_day = defaultdict(set)
+    for grid in schedule.values():
+        for d, day in enumerate(grid):
+            for s, lectures in enumerate(day):
+                for lec in lectures:
+                    if lec.get('teacher_name'):
+                        slots_by_teacher_day[(lec['teacher_name'], d)].add(s)
+    holes = sum(max(ss) - min(ss) + 1 - len(ss) for ss in slots_by_teacher_day.values())
+    lateness = sum(sum(ss) for ss in slots_by_teacher_day.values())
+    return holes, lateness
+
+
+def _slots_holes(teacher_slots):
+    """فجوات أستاذ واحد من مجموعة (اليوم، الحصة)."""
+    by_day = defaultdict(set)
+    for d, s in teacher_slots:
+        by_day[d].add(s)
+    return sum(max(ss) - min(ss) + 1 - len(ss) for ss in by_day.values())
+
+
+def _compaction_cost(schedule):
+    """تكلفة الضغط: الفجوة أثقل بكثير من تأخر الحصة، فلا يُقبل تبكير يفتح فجوة."""
+    holes, lateness = _teacher_gaps_and_lateness(schedule)
+    return holes * 10 + lateness
+
+
 def refine_and_compact_schedule(
     initial_schedule, log_q, selected_teachers,
     all_lectures, days, slots, rooms_data, teachers, all_levels, 
@@ -1882,7 +1910,7 @@ def refine_and_compact_schedule(
     day_to_idx, rules_grid, last_slot_restrictions, level_specific_large_rooms,
     specific_small_room_assignments, constraint_severities, max_sessions_per_day=None, 
     consecutive_large_hall_rule="none", prefer_morning_slots=False, non_sharing_teacher_pairs=None, 
-    refinement_level='balanced', max_victims=4
+    refinement_level='balanced', max_victims=4, avoid_gaps=False
 ):
     if non_sharing_teacher_pairs is None:
         non_sharing_teacher_pairs = []
@@ -1898,8 +1926,8 @@ def refine_and_compact_schedule(
     initial_violations_failures = calculate_schedule_cost(refined_schedule, **cost_args_violations, non_sharing_teacher_pairs=non_sharing_teacher_pairs)
     violation_cost = sum(f.get('penalty', 1) for f in initial_violations_failures)
     
-    initial_total_failures = calculate_schedule_cost(refined_schedule, **cost_args_compaction, non_sharing_teacher_pairs=non_sharing_teacher_pairs)
-    compaction_cost = sum(f.get('penalty', 1) for f in initial_total_failures) - violation_cost
+    # (كانت تُحسب بفرق تكلفتين لا يختلفان أبداً، فتبقى صفراً ولا تمنع فتح الفجوات)
+    compaction_cost = _compaction_cost(refined_schedule)
 
     moves_made = 0
     log_q.put(_("⏳ بدء التحسين. تكلفة القيود: {violation_cost} | تكلفة الضغط: {compaction_cost}").format(violation_cost=violation_cost, compaction_cost=compaction_cost))
@@ -1991,6 +2019,8 @@ def refine_and_compact_schedule(
                 # إذا كان الأستاذ لا يملك أي حصة في المساء أساساً، نتجاوزه لتوفير وقت الخوارزمية
                 if old_red_zone_count == 0:
                     continue
+                # فجوات الأستاذ قبل إعادة التركيب: لا تُقبل إعادة تركيب تزيدها
+                old_teacher_holes = _slots_holes(current_teacher_slots)
 
                 # --- 2. إطلاق خوارزمية (Mini-LNS) مخصصة لهذا الأستاذ ---
                 best_temp_schedule = None
@@ -2046,9 +2076,9 @@ def refine_and_compact_schedule(
                     new_violation_cost_deep = sum(f.get('penalty', 1) for f in new_violations_deep)
 
                     # الشرط الذهبي: التعارضات الكلية لم تزدد + عدد حصص المنطقة الحمراء انخفض فعلياً!
-                    if new_violation_cost_deep <= violation_cost and new_red_zone_count < old_red_zone_count:
-                        new_total_deep = calculate_schedule_cost(temp_schedule_deep, **cost_args_compaction, non_sharing_teacher_pairs=non_sharing_teacher_pairs)
-                        new_compaction_cost_deep = sum(f.get('penalty', 1) for f in new_total_deep) - new_violation_cost_deep
+                    if new_violation_cost_deep <= violation_cost and new_red_zone_count < old_red_zone_count \
+                            and _slots_holes(new_teacher_slots) <= old_teacher_holes:
+                        new_compaction_cost_deep = _compaction_cost(temp_schedule_deep)
                         
                         best_temp_schedule = temp_schedule_deep
                         best_violation_cost = new_violation_cost_deep
@@ -2186,8 +2216,7 @@ def refine_and_compact_schedule(
                             is_accepted = True
 
                         if is_accepted:
-                            new_total_deep = calculate_schedule_cost(temp_schedule_deep, **cost_args_compaction, non_sharing_teacher_pairs=non_sharing_teacher_pairs)
-                            new_compaction_cost_deep = sum(f.get('penalty', 1) for f in new_total_deep) - new_violation_cost_deep
+                            new_compaction_cost_deep = _compaction_cost(temp_schedule_deep)
                             
                             best_temp_schedule = temp_schedule_deep
                             best_violation_cost = new_violation_cost_deep
@@ -2500,8 +2529,7 @@ def refine_and_compact_schedule(
 
                         if new_violation_cost > violation_cost: continue
 
-                        new_total_failures = calculate_schedule_cost(temp_schedule, **cost_args_compaction, non_sharing_teacher_pairs=non_sharing_teacher_pairs)
-                        new_compaction_cost = sum(f.get('penalty', 1) for f in new_total_failures) - new_violation_cost
+                        new_compaction_cost = _compaction_cost(temp_schedule)
                         
                         accept_move = False
                         if refinement_level in ['simple', 'simple_restricted']:
@@ -2510,7 +2538,8 @@ def refine_and_compact_schedule(
                             if new_violation_cost <= violation_cost:
                                 accept_move = True
                         else: # 'balanced'
-                            if new_violation_cost <= violation_cost and new_compaction_cost <= compaction_cost:
+                            # خانة «مراعاة الفجوات»: لا يُقبل تبكير يفتح فجوة؛ وبدونها يُقبل كل تبكير لا يزيد الأخطاء
+                            if new_violation_cost <= violation_cost and (not avoid_gaps or new_compaction_cost <= compaction_cost):
                                 accept_move = True
                         
                         if accept_move:

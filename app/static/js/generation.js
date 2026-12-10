@@ -490,7 +490,8 @@ function refineSchedule() {
         body: JSON.stringify({ 
             schedule: currentGenerationData.schedule,
             level: selectedLevel,       
-            teachers: selectedTeachers  
+            teachers: selectedTeachers,
+            avoid_gaps: !!document.getElementById('opt-avoid-gaps')?.checked
         })
     })
     .then(res => res.json())

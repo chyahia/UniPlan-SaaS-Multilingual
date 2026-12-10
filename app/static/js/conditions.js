@@ -301,6 +301,7 @@ function saveAllConditions(silent = false) {
         pairs: { share: [], noshare: [] },
         optimization: {
             level: document.querySelector('input[name="opt_level"]:checked')?.value || 'normal',
+            avoid_gaps: !!document.getElementById('opt-avoid-gaps')?.checked,
             teachers: Array.from(document.querySelectorAll('.opt-chk:checked')).map(c => c.value)
         },
         domino_teachers: Array.from(document.querySelectorAll('.domino-chk:checked')).map(c => c.value)
@@ -496,6 +497,8 @@ function populateSavedConditions(data) {
     if(data.optimization) {
         const optLevel = document.querySelector(`input[name="opt_level"][value="${data.optimization.level}"]`);
         if(optLevel) optLevel.checked = true;
+        const avoidGaps = document.getElementById('opt-avoid-gaps');
+        if(avoidGaps) avoidGaps.checked = !!data.optimization.avoid_gaps;
         
         const optChks = document.querySelectorAll('.opt-chk');
         optChks.forEach(chk => {
