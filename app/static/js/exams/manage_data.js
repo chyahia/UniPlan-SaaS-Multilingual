@@ -21,9 +21,9 @@ function loadManageProfessors() {
         data.forEach(item => {
             tbody.innerHTML += `
                 <tr>
-                    <td>${item.name}</td>
+                    <td>${escHtmlText(item.name)}</td>
                     <td style="text-align: center;">
-                        <button class="btn-edit" onclick="editEntity('professor', ${item.id}, '${item.name}')">${_t('تعديل')}</button>
+                        <button class="btn-edit" onclick="editEntity('professor', ${item.id}, ${jsArg(item.name)})">${_t('تعديل')}</button>
                         <button class="btn-delete" onclick="deleteEntity('professor', ${item.id})">${_t('حذف')}</button>
                     </td>
                 </tr>`;
@@ -39,10 +39,10 @@ function loadManageHalls() {
         data.forEach(item => {
             tbody.innerHTML += `
                 <tr>
-                    <td>${item.name}</td>
+                    <td>${escHtmlText(item.name)}</td>
                     <td><span style="background: #e9ecef; padding: 3px 8px; border-radius: 10px; font-size: 12px;">${_t(item.type)}</span></td>
                     <td style="text-align: center;">
-                        <button class="btn-edit" onclick="editHall(${item.id}, '${item.name}', '${item.type}')">${_t('تعديل')}</button>
+                        <button class="btn-edit" onclick="editHall(${item.id}, ${jsArg(item.name)}, ${jsArg(item.type)})">${_t('تعديل')}</button>
                         <button class="btn-delete" onclick="deleteEntity('hall', ${item.id})">${_t('حذف')}</button>
                     </td>
                 </tr>`;
@@ -58,9 +58,9 @@ function loadManageLevels() {
         data.forEach(item => {
             tbody.innerHTML += `
                 <tr>
-                    <td>${item.name}</td>
+                    <td>${escHtmlText(item.name)}</td>
                     <td style="text-align: center;">
-                        <button class="btn-edit" onclick="editEntity('level', ${item.id}, '${item.name}')">${_t('تعديل')}</button>
+                        <button class="btn-edit" onclick="editEntity('level', ${item.id}, ${jsArg(item.name)})">${_t('تعديل')}</button>
                         <button class="btn-delete" onclick="deleteEntity('level', ${item.id})">${_t('حذف')}</button>
                     </td>
                 </tr>`;

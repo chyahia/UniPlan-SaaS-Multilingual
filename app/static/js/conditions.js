@@ -158,7 +158,7 @@ function renderConditionsUI() {
         condLevels.forEach(lvl => {
             const roomsHtml = smallRooms.map(h => 
                 `<label style="display:block; padding:8px; cursor:pointer; border-bottom:1px solid #eee; transition:0.2s;">
-                    <input type="checkbox" class="room-chk" data-room-lvl="${lvl}" value="${h.id}" data-name="${h.name}" onchange="updateRoomTags('${lvl}'); syncExclusiveRooms()"> 
+                    <input type="checkbox" class="room-chk" data-room-lvl="${lvl}" value="${h.id}" data-name="${h.name}" onchange="updateRoomTags(${jsArg(lvl)}); syncExclusiveRooms()"> 
                     <span style="font-size: 14px;">${h.name}</span>
                 </label>`
             ).join('');
@@ -169,7 +169,7 @@ function renderConditionsUI() {
                 
                 <div style="flex: 1; display: flex; align-items: center; gap: 15px;">
                     <div style="position: relative;">
-                        <button onclick="toggleRoomDropdown('${lvl}')" style="padding: 8px 15px; font-size: 13px; font-weight:bold; cursor:pointer; background:#3498db; color:white; border:none; border-radius:6px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); transition: 0.2s;">⚙️ ${_t("اختر القاعات")}</button>
+                        <button onclick="toggleRoomDropdown(${jsArg(lvl)})" style="padding: 8px 15px; font-size: 13px; font-weight:bold; cursor:pointer; background:#3498db; color:white; border:none; border-radius:6px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); transition: 0.2s;">⚙️ ${_t("اختر القاعات")}</button>
                         <div id="room_dropdown_${lvl}" class="room-dropdown" style="display:none; position: absolute; z-index: 100; top: 110%; right: 0; width: 250px; max-height: 200px; overflow-y: auto; background: #fff; border: 1px solid #bdc3c7; border-radius:6px; box-shadow: 0 5px 15px rgba(0,0,0,0.15); padding: 5px;">
                             ${roomsHtml}
                         </div>

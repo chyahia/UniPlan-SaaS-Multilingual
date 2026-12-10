@@ -261,17 +261,17 @@ function renderLevelSchedules(scheduleData, days, slots) {
                 if (lecturesInCell && lecturesInCell.length > 0) {
                     // رسم المواد الموجودة
                     let cellHTML = lecturesInCell.map((lec, lecIdx) => `
-                        <div onclick="handleLectureClick('${level}', ${dayIdx}, ${slotIdx}, ${lecIdx}, '${lec.teacher_name || ''}', this)" 
+                        <div onclick="handleLectureClick(${jsArg(level)}, ${dayIdx}, ${slotIdx}, ${lecIdx}, ${jsArg(lec.teacher_name || '')}, this)" 
                              style="background:#e8f4f8; border:1px solid #3498db; border-radius:4px; padding:8px; margin-bottom:5px; font-size:13px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); cursor:pointer; transition:0.2s;">
-                            <strong style="color:#2980b9;">${lec.name}</strong><br>
-                            <span style="color:#2c3e50;">${lec.teacher_name}</span><br>
-                            <small style="color:#e67e22; font-weight:bold;">${lec.room || _t("بدون قاعة")}</small>
+                            <strong style="color:#2980b9;">${escHtmlText(lec.name)}</strong><br>
+                            <span style="color:#2c3e50;">${escHtmlText(lec.teacher_name)}</span><br>
+                            <small style="color:#e67e22; font-weight:bold;">${lec.room ? escHtmlText(lec.room) : _t("بدون قاعة")}</small>
                         </div>
                     `).join('');
                     
                     // التعديل الجديد: إضافة منطقة فارغة "مخفية الأطراف" للنقر والإضافة بجوار المواد الحالية
                     cellHTML += `
-                        <div onclick="handleLectureClick('${level}', ${dayIdx}, ${slotIdx}, null, null, this)" 
+                        <div onclick="handleLectureClick(${jsArg(level)}, ${dayIdx}, ${slotIdx}, null, null, this)" 
                              style="margin-top: 5px; padding: 5px; border: 1px dashed #bdc3c7; border-radius: 4px; font-size: 11px; color: #7f8c8d; cursor: pointer; text-align: center; transition: 0.2s;"
                              onmouseover="this.style.background='#ecf0f1'" onmouseout="this.style.background='transparent'">
                             ${_t("➕ نقل إلى هنا")}
@@ -281,7 +281,7 @@ function renderLevelSchedules(scheduleData, days, slots) {
                 } else {
                     // الخلية فارغة تماماً
                     cell.innerHTML = `
-                        <div onclick="handleLectureClick('${level}', ${dayIdx}, ${slotIdx}, null, null, this)" 
+                        <div onclick="handleLectureClick(${jsArg(level)}, ${dayIdx}, ${slotIdx}, null, null, this)" 
                              style="height:100%; min-height:40px; display:flex; align-items:center; justify-content:center; cursor:pointer; border-radius:4px; transition:0.2s;">
                             <span style="color:#bdc3c7;">-</span>
                         </div>
@@ -330,14 +330,7 @@ function exportFiles(url, defaultFileName, isProfessor = false, isFreeRoom = fal
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
     })
-    .then(async res => {
-        // ✨ التحسين: التحقق مما إذا كان السيرفر أرجع خطأ (مثل 400 أو 500)
-        if (!res.ok) {
-            const errorData = await res.json();
-            throw new Error(errorData.error || _t("حدث خطأ غير معروف في السيرفر"));
-        }
-        return res.blob();
-    })
+    .then(blobOrThrow)
     .then(blob => triggerDownload(blob, finalFileName)) 
     .catch(err => alert(_t("خطأ في التصدير: ") + err.message));
 }
@@ -348,9 +341,9 @@ function exportPedagogicalLoad() {
     let finalFileName = lang === 'en' ? 'Teaching_Load.xlsx' : (lang === 'fr' ? 'Charge_Pedagogique.xlsx' : _t('العبء_البيداغوجي.xlsx'));
     
     fetch(`/api/export/teaching-load?lang=${lang}`)
-    .then(res => res.blob())
+    .then(blobOrThrow)
     .then(blob => triggerDownload(blob, finalFileName))
-    .catch(err => alert(_t("خطأ في تصدير العبء البيداغوجي: ") + err));
+    .catch(err => alert(_t("خطأ في تصدير العبء البيداغوجي: ") + err.message));
 }
 
 function exportComprehensiveList() {
@@ -375,9 +368,17 @@ function exportComprehensiveList() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
     })
-    .then(res => res.blob())
+    .then(blobOrThrow)
     .then(blob => triggerDownload(blob, finalFileName))
-    .catch(err => alert(_t("خطأ في تصدير القائمة الشاملة: ") + err));
+    .catch(err => alert(_t("خطأ في تصدير القائمة الشاملة: ") + err.message));
+}
+
+// خطأ الخادم يصل نصاً JSON؛ بدون هذا الفحص كان يُنزَّل ملفاً تالفاً يحمل نص الخطأ
+async function blobOrThrow(res) {
+    if (res.ok) return res.blob();
+    let msg = _t("حدث خطأ غير معروف في السيرفر");
+    try { const d = await res.json(); msg = d.error || d.message || msg; } catch (e) { /* ليس JSON */ }
+    throw new Error(msg);
 }
 
 // دالة مساعدة لعملية تنزيل الملف فعلياً في المتصفح
@@ -389,8 +390,9 @@ function triggerDownload(blob, fileName) {
     a.download = fileName;
     document.body.appendChild(a);
     a.click();
-    window.URL.revokeObjectURL(downloadUrl);
     document.body.removeChild(a);
+    // الإلغاء الفوري قد يقطع التنزيل في بعض المتصفحات
+    setTimeout(() => window.URL.revokeObjectURL(downloadUrl), 1000);
 }
 
 // ==========================================
@@ -868,6 +870,7 @@ function toggleEditMode() {
     const container = document.getElementById('results-container');
     
     if(isEditMode) {
+        loadRoomTypes();
         btn.style.background = '#e74c3c';
         btn.innerHTML = _t("🔴 إغلاق وضع التعديل");
         if(container) {
@@ -897,9 +900,29 @@ function clearSelection() {
 }
 
 // دالة مساعدة ذكية للتمييز بين القاعات الكبيرة والصغيرة
+// نوع القاعة من قاعدة البيانات (الاسم وحده لا يكفي: «Amphi A» قاعة كبيرة لا تحمل كلمة «مدرج»)
+let roomTypesByName = null;
+function loadRoomTypes() {
+    fetch('/rooms').then(r => r.json()).then(rows => {
+        roomTypesByName = {};
+        rows.forEach(r => { roomTypesByName[r.name] = r.type; });
+    }).catch(() => {});
+}
 function isLargeRoom(roomName) {
     if (!roomName) return false;
+    if (roomTypesByName && roomName in roomTypesByName) return roomTypesByName[roomName] === 'مدرج';
     return roomName.includes('مدرج') || roomName.includes('كبرى') || roomName.includes('كبير');
+}
+
+// المستويات التي تظهر فيها المحاضرة (المشتركة تظهر في أكثر من جدول بالمعرّف نفسه)
+function lectureCopies(id, dayIdx, slotIdx) {
+    const out = [];
+    for (const [lvl, grid] of Object.entries(currentGenerationData.schedule)) {
+        const cell = grid[dayIdx] && grid[dayIdx][slotIdx];
+        if (!cell) continue;
+        cell.forEach(l => { if (l.id === id) out.push({ lvl, lec: l }); });
+    }
+    return out;
 }
 
 // 3. معالجة النقر على الحصص (المحرك الذكي)
@@ -925,21 +948,29 @@ function handleLectureClick(level, dayIndex, slotIndex, lecIndex, teacherName, e
     const source = selectedLecture;
     const target = { level, dayIndex, slotIndex, lecIndex, teacherName };
 
-    // 1. فحص تعارض الأساتذة
-    if(isTeacherBusy(source.teacherName, target.dayIndex, target.slotIndex, source.level)) {
-        alert(_t("❌ تعارض: الأستاذ (") + source.teacherName + _t(") يدرّس مستوى آخر في هذا التوقيت!"));
-        clearSelection(); return;
-    }
-    if(target.teacherName && isTeacherBusy(target.teacherName, source.dayIndex, source.slotIndex, target.level)) {
-        alert(_t("❌ تعارض: الأستاذ (") + target.teacherName + _t(") يدرّس مستوى آخر في التوقيت الأول!"));
+    // النقل داخل جدول المستوى نفسه فقط (كانت المادة تنتقل إلى جدول مستوى آخر)
+    if (source.level !== target.level) {
+        alert(_t("❌ عملية مرفوضة: النقل يكون داخل جدول المستوى نفسه."));
         clearSelection(); return;
     }
 
     const sched = currentGenerationData.schedule;
     const freeRooms = currentGenerationData.free_rooms;
-    
+
     let sourceLec = sched[source.level][source.dayIndex][source.slotIndex][source.lecIndex];
     let targetLec = target.lecIndex !== null ? sched[target.level][target.dayIndex][target.slotIndex][target.lecIndex] : null;
+    if (!sourceLec) { clearSelection(); return; }
+    const moving = new Set([sourceLec.id].concat(targetLec ? [targetLec.id] : []));
+
+    // 1. فحص تعارض الأساتذة في كل المستويات (والمستوى نفسه)، باستثناء المحاضرتين المنقولتين
+    if(isTeacherBusy(source.teacherName, target.dayIndex, target.slotIndex, moving)) {
+        alert(_t("❌ تعارض: الأستاذ (") + source.teacherName + _t(") يدرّس مستوى آخر في هذا التوقيت!"));
+        clearSelection(); return;
+    }
+    if(target.teacherName && isTeacherBusy(target.teacherName, source.dayIndex, source.slotIndex, moving)) {
+        alert(_t("❌ تعارض: الأستاذ (") + target.teacherName + _t(") يدرّس مستوى آخر في التوقيت الأول!"));
+        clearSelection(); return;
+    }
 
     // 2. فحص سعة القاعات (كبيرة / صغيرة)
     const sourceNeedsLarge = isLargeRoom(sourceLec.room);
@@ -988,17 +1019,17 @@ function handleLectureClick(level, dayIndex, slotIndex, lecIndex, teacherName, e
         }
     }
 
-    // 3. السحب والإسقاط الآمن في المصفوفة
-    let sourceArray = sched[source.level][source.dayIndex][source.slotIndex];
-    sourceArray.splice(sourceArray.indexOf(sourceLec), 1);
-    
-    if(targetLec) {
-        let targetArray = sched[target.level][target.dayIndex][target.slotIndex];
-        targetArray.splice(targetArray.indexOf(targetLec), 1);
-        sourceArray.push(targetLec);
-    }
-    
-    sched[target.level][target.dayIndex][target.slotIndex].push(sourceLec);
+    // 3. النقل: المحاضرة المشتركة تنتقل مع كل نسخها في المستويات الأخرى
+    const srcCopies = lectureCopies(sourceLec.id, source.dayIndex, source.slotIndex);
+    const tgtCopies = targetLec ? lectureCopies(targetLec.id, target.dayIndex, target.slotIndex) : [];
+    const detach = (copies, d, s) => copies.forEach(({ lvl, lec }) => {
+        const arr = sched[lvl][d][s];
+        arr.splice(arr.indexOf(lec), 1);
+    });
+    detach(srcCopies, source.dayIndex, source.slotIndex);
+    detach(tgtCopies, target.dayIndex, target.slotIndex);
+    srcCopies.forEach(({ lvl, lec }) => { lec.room = sourceLec.room; sched[lvl][target.dayIndex][target.slotIndex].push(lec); });
+    tgtCopies.forEach(({ lvl, lec }) => { if (targetLec) lec.room = targetLec.room; sched[lvl][source.dayIndex][source.slotIndex].push(lec); });
 
     // مزامنة جداول الأساتذة وإعادة الرسم
     syncProfSchedules();
@@ -1006,14 +1037,14 @@ function handleLectureClick(level, dayIndex, slotIndex, lecIndex, teacherName, e
     renderLevelSchedules(currentGenerationData.schedule, currentGenerationData.days, currentGenerationData.slots);
 }
 
-// 4. دالة التحقق من التعارض
-function isTeacherBusy(teacherName, dayIdx, slotIdx, excludeLevel) {
+// 4. دالة التحقق من التعارض: كل المستويات، باستثناء المحاضرات المنقولة نفسها
+// (كان يستثني المستوى كله، فلا يرى حصة أخرى للأستاذ في المستوى نفسه)
+function isTeacherBusy(teacherName, dayIdx, slotIdx, excludeIds) {
     if(!teacherName) return false;
     const sched = currentGenerationData.schedule;
-    for(const [lvl, days] of Object.entries(sched)) {
-        if(lvl === excludeLevel) continue;
-        const cell = days[dayIdx][slotIdx];
-        if(cell && cell.some(l => l.teacher_name === teacherName)) return true;
+    for(const days of Object.values(sched)) {
+        const cell = days[dayIdx] && days[dayIdx][slotIdx];
+        if(cell && cell.some(l => l.teacher_name === teacherName && !(excludeIds && excludeIds.has(l.id)))) return true;
     }
     return false;
 }
@@ -1059,17 +1090,10 @@ function exportToExcel() {
             lang: lang 
         })
     })
-    .then(res => res.blob())
-    .then(blob => {
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        
-        // تسمية الملف بناءً على اللغة
-        a.download = lang === 'en' ? 'University_Schedules.xlsx' : (lang === 'fr' ? 'Emplois_Universitaires.xlsx' : 'الجداول_الجامعية.xlsx');
-        
-        a.click();
-    });
+    .then(blobOrThrow)
+    .then(blob => triggerDownload(blob,
+        lang === 'en' ? 'University_Schedules.xlsx' : (lang === 'fr' ? 'Emplois_Universitaires.xlsx' : 'الجداول_الجامعية.xlsx')))
+    .catch(err => alert(_t("خطأ في التصدير: ") + err.message));
 }
 
 

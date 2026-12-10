@@ -1,3 +1,11 @@
+// نص آمن داخل HTML، ووسيط نصي آمن داخل onclick="..." (اسم فيه فاصلة علوية مثل D'Alembert كان يعطّل الزر)
+function escHtmlText(v) {
+    return String(v ?? '').replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]));
+}
+function jsArg(v) {
+    return escHtmlText(JSON.stringify(String(v ?? '')));
+}
+
 // دالة لفتح التبويبات
 function openTab(evt, tabId) {
     // إخفاء جميع محتويات التبويبات

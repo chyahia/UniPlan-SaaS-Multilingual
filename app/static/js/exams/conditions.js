@@ -542,8 +542,8 @@ function renderIsolationGroupsList() {
         container.innerHTML += `
             <div style="border: 1px solid #343a40; border-radius: 5px; overflow: hidden; min-width: 220px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
                 <div style="background: #343a40; color: white; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center;">
-                    <strong style="font-size: 14px;">${gName}</strong>
-                    <button onclick="removeIsolationGroup('${gName}')" title="${_t('حذف وفك العزل')}" style="background: none; border: none; color: #ff6b6b; cursor: pointer; font-size: 16px;">✖</button>
+                    <strong style="font-size: 14px;">${escHtmlText(gName)}</strong>
+                    <button onclick="removeIsolationGroup(${jsArg(gName)})" title="${_t('حذف وفك العزل')}" style="background: none; border: none; color: #ff6b6b; cursor: pointer; font-size: 16px;">✖</button>
                 </div>
                 <div style="padding: 12px; background: #f8f9fa; font-size: 13px; line-height: 1.8;">
                     ${gLevels.map(l => `<span style="background: #e9ecef; padding: 3px 8px; border-radius: 4px; border: 1px solid #ccc; display: inline-block; margin: 2px;">${l}</span>`).join('')}

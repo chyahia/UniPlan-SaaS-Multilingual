@@ -22,6 +22,10 @@ function getLinesFromTextarea(textareaId) {
 function escHtmlText(v) {
     return String(v ?? '').replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]));
 }
+// وسيط نصي آمن داخل onclick="..." (اسم فيه فاصلة علوية مثل D'Alembert كان يعطّل الزر)
+function jsArg(v) {
+    return escHtmlText(JSON.stringify(String(v ?? '')));
+}
 
 // يعيد [{title, levels, courses}] بترتيب المستويات؛ المادة المشتركة بين عدة مستويات في مجموعة خاصة بها
 function groupCoursesByLevel(courses, levelOrder) {

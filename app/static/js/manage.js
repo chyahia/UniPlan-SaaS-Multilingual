@@ -6,10 +6,10 @@ function loadManageTables() {
     fetch('/teachers').then(res => res.json()).then(data => {
         document.getElementById('title-manage-profs').innerText = `👨‍🏫 ${_t('قائمة الأساتذة')} (${data.length})`;
         const tbody = document.querySelector('#teachers-table tbody');
-        tbody.innerHTML = data.map(t => `<tr><td>${t.name}</td><td>
-            <button onclick="editItem('/api/teachers/${t.id}', '${t.name}')" class="btn-edit">${_t('تعديل')}</button>
+        tbody.innerHTML = data.map(t => `<tr><td>${escHtmlText(t.name)}</td><td>
+            <button onclick="editItem('/api/teachers/${t.id}', ${jsArg(t.name)})" class="btn-edit">${_t('تعديل')}</button>
             <button onclick="deleteItem('/api/teachers/${t.id}')" class="btn-delete">${_t('حذف')}</button>
-            <button onclick="openAccountModal(${t.id}, '${t.name}')" style="background: #34495e; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-family: inherit; font-size: 13px;">🔑 ${_t('الحساب')}</button>
+            <button onclick="openAccountModal(${t.id}, ${jsArg(t.name)})" style="background: #34495e; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-family: inherit; font-size: 13px;">🔑 ${_t('الحساب')}</button>
         </td></tr>`).join('');
     });
 
@@ -18,9 +18,9 @@ function loadManageTables() {
         globalLevels = data; // حفظ المستويات
         document.getElementById('title-manage-levels').innerText = `🎓 ${_t('قائمة المستويات')} (${data.length})`;
         const tbody = document.querySelector('#levels-table tbody');
-        tbody.innerHTML = data.map(l => `<tr><td>${l}</td><td>
-            <button onclick="editItem('/api/levels/${encodeURIComponent(l)}', '${l}')" class="btn-edit">${_t('تعديل')}</button>
-            <button onclick="deleteItem('/api/levels/${encodeURIComponent(l)}')" class="btn-delete">${_t('حذف')}</button>
+        tbody.innerHTML = data.map(l => `<tr><td>${escHtmlText(l)}</td><td>
+            <button onclick="editItem(${jsArg('/api/levels/' + encodeURIComponent(l))}, ${jsArg(l)})" class="btn-edit">${_t('تعديل')}</button>
+            <button onclick="deleteItem(${jsArg('/api/levels/' + encodeURIComponent(l))})" class="btn-delete">${_t('حذف')}</button>
         </td></tr>`).join('');
     });
 
@@ -29,10 +29,10 @@ function loadManageTables() {
         document.getElementById('title-manage-rooms').innerText = `🚪 ${_t('قائمة القاعات')} (${data.length})`;
         const tbody = document.querySelector('#rooms-table tbody');
         tbody.innerHTML = data.map(r => `<tr id="room-row-${r.id}">
-            <td>${r.name}</td>
+            <td>${escHtmlText(r.name)}</td>
             <td>${_t(r.type || 'عادية')}</td>
             <td>
-                <button onclick="editRoomInline(${r.id}, '${r.name}', '${r.type || 'عادية'}')" class="btn-edit">${_t('تعديل')}</button>
+                <button onclick="editRoomInline(${r.id}, ${jsArg(r.name)}, ${jsArg(r.type || 'عادية')})" class="btn-edit">${_t('تعديل')}</button>
                 <button onclick="deleteItem('/api/rooms/${r.id}')" class="btn-delete">${_t('حذف')}</button>
             </td>
         </tr>`).join('');

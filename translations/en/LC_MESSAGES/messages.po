@@ -8532,3 +8532,6 @@ msgstr "A room with this name already exists."
 
 msgid "بيانات غير صالحة"
 msgstr "Invalid data"
+
+msgid "❌ عملية مرفوضة: النقل يكون داخل جدول المستوى نفسه."
+msgstr "❌ Rejected: lectures can only be moved within the same level’s timetable."
