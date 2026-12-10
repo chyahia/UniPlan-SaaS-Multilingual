@@ -21,7 +21,10 @@ def get_structure():
 @structure_bp.route('/api/structure', methods=['POST'])
 def save_structure():
     tenant_id = session.get('tenant_id')
-    structure_data = request.json
+    structure_data = request.get_json(silent=True)
+    # الهيكل قائمة أيام؛ أي شكل آخر يعطّل التوليد لاحقاً
+    if not isinstance(structure_data, list) or not all(isinstance(d, dict) for d in structure_data):
+        return jsonify({'success': False, 'error': _('بيانات غير صالحة')}), 400
     value_str = json.dumps(structure_data)
     
     # تحديث أو إنشاء الإعداد في قاعدة البيانات (معزول بالقسم)

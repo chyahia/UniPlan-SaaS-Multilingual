@@ -38,7 +38,9 @@ def save_settings():
     if not tenant_id:
         return jsonify({"error": _("غير مصرح")}), 403
 
-    settings_data = request.json
+    settings_data = request.get_json(silent=True)
+    if not isinstance(settings_data, dict):
+        return jsonify({'success': False, 'message': _('بيانات غير صالحة')}), 400
     value_str = json.dumps(settings_data)
     
     setting = ExamSetting.query.filter_by(key='main_settings', tenant_id=tenant_id).first()

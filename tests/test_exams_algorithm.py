@@ -132,3 +132,38 @@ def test_pinned_swap_checkbox(app, exams_tenant, monkeypatch):
     _run(app, tid, ['unified'], {'unifiedIter': '5'})
     _run(app, tid, ['unified'], {'unifiedIter': '5', 'allowPinnedSwap': True})
     assert seen == [True, False]
+
+
+# ---------------------------------------------------------------- صقل VNS (موازنة الأعباء)
+
+def _swap_schedule():
+    exams = []
+    for i in range(4):
+        exams.append({'uuid': f'e{i}', 'date': f'2027-06-0{i + 1}', 'time': '08:00', 'professor': 'المالك',
+                      'halls': [{'name': 'ق1', 'type': 'صغيرة'}], 'guards': ['أ']})
+    return {e['date']: {'08:00': [e]} for e in exams}
+
+
+def test_post_processing_moves_duties_to_a_professor_without_any():
+    from app.services.exams_algorithms import run_post_processing_swaps
+    from collections import defaultdict
+    sched = _swap_schedule()
+    date_map = {d: i for i, d in enumerate(sorted(sched))}
+    settings = {'dutyPatterns': {'أ': 'unlimited', 'ب': 'unlimited'}, 'maxShifts': '0', 'maxLargeHallShifts': '0'}
+    out, _a, workload, _l = run_post_processing_swaps(sched, defaultdict(list), defaultdict(float), defaultdict(int),
+                                                       settings, ['أ', 'ب'], date_map, 10)
+    guards = [g for d in out.values() for s in d.values() for e in s for g in e['guards']]
+    # كان «ب» يُستبعد لأنه بلا حراسات، فتبقى الأربع عند «أ»
+    assert guards.count('أ') == 2 and guards.count('ب') == 2
+
+
+def test_post_processing_leaves_custom_targets_alone():
+    from app.services.exams_algorithms import run_post_processing_swaps
+    from collections import defaultdict
+    sched = _swap_schedule()
+    date_map = {d: i for i, d in enumerate(sorted(sched))}
+    settings = {'dutyPatterns': {'أ': 'unlimited', 'ب': 'unlimited'}, 'maxShifts': '0', 'maxLargeHallShifts': '0',
+                'enableCustomTargets': True, 'customTargetPatterns': [{'large': 0, 'other': 4, 'count': 1}]}
+    out, *_ = run_post_processing_swaps(sched, defaultdict(list), defaultdict(float), defaultdict(int),
+                                        settings, ['أ', 'ب'], date_map, 10)
+    assert all(e['guards'] == ['أ'] for d in out.values() for s in d.values() for e in s)

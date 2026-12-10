@@ -7928,3 +7928,6 @@ msgstr "Un enseignant portant ce nom existe déjà."
 
 msgid "توجد قاعة بهذا الاسم مسبقاً."
 msgstr "Une salle portant ce nom existe déjà."
+
+msgid "بيانات غير صالحة"
+msgstr "Données invalides"

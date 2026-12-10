@@ -28,7 +28,9 @@ def save_exam_schedule():
     if not tenant_id:
         return jsonify({"error": _("غير مصرح")}), 403
 
-    schedule_data = request.json
+    schedule_data = request.get_json(silent=True)
+    if not isinstance(schedule_data, dict):
+        return jsonify({'success': False, 'message': _('بيانات غير صالحة')}), 400
     value_str = json.dumps(schedule_data)
     
     setting = ExamSetting.query.filter_by(key='exam_schedule', tenant_id=tenant_id).first()

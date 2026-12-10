@@ -476,7 +476,8 @@ def complete_schedule_with_guards(subject_schedule, settings, all_professors, as
         'unavailableDays': settings.get('unavailableDays', {}),
         'maxShifts': settings.get('maxShifts', '0'),
         'maxLargeHallShifts': settings.get('maxLargeHallShifts', '2'),
-        'exclusiveProfessors': settings.get('exclusiveProfessors', [])
+        'exclusiveProfessors': settings.get('exclusiveProfessors', []),
+        'guardsLargeHall': settings.get('guardsLargeHall', 4)
     }
 
     duties_to_fill = []
@@ -574,7 +575,8 @@ def run_large_neighborhood_search(
         'unavailableDays': settings.get('unavailableDays', {}),
         'maxShifts': settings.get('maxShifts', '0'),
         'maxLargeHallShifts': settings.get('maxLargeHallShifts', '2'),
-        'exclusiveProfessors': settings.get('exclusiveProfessors', [])
+        'exclusiveProfessors': settings.get('exclusiveProfessors', []),
+        'guardsLargeHall': settings.get('guardsLargeHall', 4)
     }
     large_hall_weight = float(settings.get('largeHallWeight', 3.0))
     other_hall_weight = float(settings.get('otherHallWeight', 1.0))
@@ -917,72 +919,80 @@ def run_post_processing_swaps(schedule, prof_assignments, prof_workload, prof_la
                 if is_large:
                     temp_large_counts[g] += 1
 
+    settings_for_validation = {
+        'dutyPatterns': duty_patterns,
+        'unavailableDays': unavailable_days,
+        'maxShifts': max_shifts,
+        'maxLargeHallShifts': max_large_hall_shifts,
+        'exclusiveProfessors': settings.get('exclusiveProfessors', []),
+        'guardsLargeHall': settings.get('guardsLargeHall', 4)
+    }
+    # مع «الأنماط المستهدفة» يُقاس الانحراف بمطابقة الأنماط لا بتساوي الأعباء،
+    # فموازنة الأعباء هنا تُبعد الحل عن هدفه: نتركه للبحث نفسه
+    if settings.get('enableCustomTargets') and settings.get('customTargetPatterns'):
+        return temp_schedule, temp_assignments, temp_workload, temp_large_counts
+    # الأستاذ الذي لا حراسة له مرشح أيضاً (كان يُستبعد لأنه غائب عن قاموس الأعباء)
+    for p in all_professors:
+        temp_workload[p] += 0.0
+    # أيام مواد كل أستاذ: لا نسحب منه آخر حراسة في يوم مادته (ملاحظة «كفاءة الحضور»)
+    subject_days = defaultdict(set)
+    for exam in all_exams_flat:
+        owner = str(exam.get('professor') or '').strip()
+        if owner:
+            subject_days[owner].add(exam['date'])
+
     for i in range(swap_attempts):
         if stop_event and stop_event.is_set():
             if log_q and i > 0: log_q.put(_("... [الصقل] تم الإيقاف بعد {i} محاولة تبديل.").format(i=i))
             break
-        if not temp_workload or len(temp_workload) < 2: break
-        
-        most_burdened_prof = max(temp_workload, key=temp_workload.get)
-        least_burdened_prof = min(temp_workload, key=temp_workload.get)
+        if len(temp_workload) < 2: break
 
-        if most_burdened_prof == least_burdened_prof or temp_workload[most_burdened_prof] <= temp_workload[least_burdened_prof]:
-            break 
-            
+        # ننقل حراسة من أثقل الأساتذة (أولهم فالذي يليه) إلى أخفّ من يقبلها،
+        # بشرط أن يبقى المستلم بعد النقل أخفّ من المانح (وإلا تبادلا الدور بلا فائدة)
         swap_found = False
-        possible_swaps = [
-            exam for exam in temp_assignments.get(most_burdened_prof, [])
-            if (exam.get('uuid'), most_burdened_prof) not in locked_guards
-        ]
-        random.shuffle(possible_swaps)
-
-        for exam in possible_swaps:
-            date, time = exam['date'], exam['time']
-            is_large_hall_exam = any(h['type'] == 'كبيرة' for h in exam.get('halls', []))
-            settings_for_validation = {
-                'dutyPatterns': duty_patterns,
-                'unavailableDays': unavailable_days,
-                'maxShifts': max_shifts,
-                'maxLargeHallShifts': max_large_hall_shifts,
-                'exclusiveProfessors': settings.get('exclusiveProfessors', [])
-            }
-
-            if is_assignment_valid(least_burdened_prof, exam, temp_assignments, temp_large_counts, settings_for_validation, date_map):
-                exam_in_schedule = next((e for e in temp_schedule[date][time] if e.get('uuid') == exam.get('uuid')), None)
-                if not exam_in_schedule: continue
-
-                try:
-                    guard_index_to_remove = exam_in_schedule['guards'].index(most_burdened_prof)
-                    del exam_in_schedule['guards'][guard_index_to_remove]
-                    exam_in_schedule['guards'].append(least_burdened_prof)
-                except ValueError:
-                    continue
-
+        donors = sorted(temp_workload, key=temp_workload.get, reverse=True)[:5]
+        receivers = sorted(temp_workload, key=temp_workload.get)
+        for donor in donors:
+            possible_swaps = [e for e in temp_assignments.get(donor, []) if (e.get('uuid'), donor) not in locked_guards]
+            random.shuffle(possible_swaps)
+            for exam in possible_swaps:
+                date, time = exam['date'], exam['time']
+                is_large_hall_exam = any(h['type'] == 'كبيرة' for h in exam.get('halls', []))
                 duty_weight = large_hall_weight if is_large_hall_exam else other_hall_weight
-                temp_workload[most_burdened_prof] -= duty_weight
-                temp_workload[least_burdened_prof] += duty_weight
-                if is_large_hall_exam:
-                    temp_large_counts[most_burdened_prof] -= 1
-                    temp_large_counts[least_burdened_prof] = temp_large_counts.get(least_burdened_prof, 0) + 1
-                
-                exam_to_remove_index = -1
-                for idx, assigned_exam in enumerate(temp_assignments[most_burdened_prof]):
-                    if assigned_exam.get('uuid') == exam.get('uuid'):
-                        exam_to_remove_index = idx
-                        break
-                
-                if exam_to_remove_index != -1:
-                    del temp_assignments[most_burdened_prof][exam_to_remove_index]
-                else:
-                    continue 
+                exam_in_schedule = next((e for e in temp_schedule[date][time] if e.get('uuid') == exam.get('uuid')), None)
+                if not exam_in_schedule or donor not in exam_in_schedule.get('guards', []):
+                    continue
+                if date in subject_days.get(donor, ()) and \
+                        sum(1 for e in temp_assignments[donor] if e['date'] == date) <= 1:
+                    continue
+                # يُقدَّم من له مادة في ذلك اليوم ولا يحرس فيه، ثم الأخف عبئاً
+                ordered = sorted(receivers, key=lambda r: (
+                    not (date in subject_days.get(r, ()) and all(e['date'] != date for e in temp_assignments[r])),
+                    temp_workload[r]))
+                for receiver in ordered:
+                    if temp_workload[receiver] + duty_weight >= temp_workload[donor]:
+                        continue
+                    if receiver in exam_in_schedule['guards']:
+                        continue
+                    if not is_assignment_valid(receiver, exam_in_schedule, temp_assignments, temp_large_counts, settings_for_validation, date_map):
+                        continue
+                    idx = exam_in_schedule['guards'].index(donor)
+                    exam_in_schedule['guards'][idx] = receiver
+                    temp_workload[donor] -= duty_weight
+                    temp_workload[receiver] += duty_weight
+                    if is_large_hall_exam:
+                        temp_large_counts[donor] -= 1
+                        temp_large_counts[receiver] += 1
+                    temp_assignments[donor] = [e for e in temp_assignments[donor] if e.get('uuid') != exam.get('uuid')]
+                    temp_assignments[receiver].append(exam_in_schedule)
+                    swap_found = True
+                    break
+                if swap_found: break
+            if swap_found: break
 
-                temp_assignments[least_burdened_prof].append(exam)
-                swap_found = True
-                break
-        
         if not swap_found:
-            break 
-            
+            break
+
     return temp_schedule, temp_assignments, temp_workload, temp_large_counts
 
 
@@ -1000,7 +1010,8 @@ def run_variable_neighborhood_search(initial_schedule, settings, all_professors,
         'unavailableDays': settings.get('unavailableDays', {}),
         'maxShifts': settings.get('maxShifts', '0'),
         'maxLargeHallShifts': settings.get('maxLargeHallShifts', '2'),
-        'exclusiveProfessors': settings.get('exclusiveProfessors', [])
+        'exclusiveProfessors': settings.get('exclusiveProfessors', []),
+        'guardsLargeHall': settings.get('guardsLargeHall', 4)
     }
 
     current_solution = copy.deepcopy(initial_schedule)
@@ -1026,6 +1037,7 @@ def run_variable_neighborhood_search(initial_schedule, settings, all_professors,
         
         k = 1
         while k <= k_max:
+            if stop_event and stop_event.is_set(): break
             # --- أ. مرحلة الهز الخفيف (Shaking) ---
             shaken_solution = copy.deepcopy(current_solution)
             duties_to_destroy = []

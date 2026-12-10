@@ -129,3 +129,12 @@ def test_tenants_are_isolated(app, make_tenant, make_user):
     login(c, make_user('tenant_admin', tenant_id=t1))
     names = [t['name'] for t in c.get('/api/assignments/data').json['teachers']]
     assert 'أستاذ القسم الثاني' not in names
+
+
+def test_settings_endpoints_reject_wrong_shapes(hod):
+    client, token, _tid = hod
+    h = {'X-CSRFToken': token}
+    assert client.post('/api/structure', json={'a': 1}, headers=h).status_code == 400
+    assert client.post('/exams/api/exam-schedule', json=[1], headers=h).status_code == 400
+    assert client.post('/exams/api/settings', json='x', headers=h).status_code == 400
+    assert client.post('/api/structure', json=[], headers=h).json['success']

@@ -8529,3 +8529,6 @@ msgstr "A teacher with this name already exists."
 
 msgid "توجد قاعة بهذا الاسم مسبقاً."
 msgstr "A room with this name already exists."
+
+msgid "بيانات غير صالحة"
+msgstr "Invalid data"
