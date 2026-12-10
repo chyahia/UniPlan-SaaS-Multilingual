@@ -159,7 +159,8 @@ def generate_schedule():
 
     log_q = get_log_queue(tenant_id)
     if log_q.is_running():
-        return jsonify({"success": False, "error": _("عملية التوزيع تعمل حالياً في قسمك.")}), 400
+        # running: الواجهة تتصل بالتوليد الجاري بدل بدء آخر (مثلاً بعد تحديث الصفحة)
+        return jsonify({"success": False, "running": True, "error": _("عملية التوزيع تعمل حالياً في قسمك.")}), 400
 
     data = request.json
     algorithm_choices = data.get('algorithms', ['lns']) 

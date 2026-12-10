@@ -80,7 +80,7 @@ function loadManageTables() {
 function editRoomInline(id, oldName, oldType) {
     const tr = document.getElementById(`room-row-${id}`);
     tr.innerHTML = `
-        <td><input type="text" id="edit-room-name-${id}" value="${oldName}" style="width: 90%; padding: 5px; text-align: start;"></td>
+        <td><input type="text" id="edit-room-name-${id}" value="${escHtmlText(oldName)}" style="width: 90%; padding: 5px; text-align: start;"></td>
         <td>
             <select id="edit-room-type-${id}" style="padding: 5px;">
                 <option value="عادية" ${oldType === 'عادية' ? 'selected' : ''}>${_t('عادية')}</option>
@@ -140,7 +140,7 @@ function editCourseInline(id) {
 
     tr.innerHTML = `
         <td style="text-align: center; color: #bdc3c7;">-</td>
-        <td><input type="text" id="edit-course-name-${id}" value="${oldName}" style="width: 90%; padding: 5px; text-align: start;"></td>
+        <td><input type="text" id="edit-course-name-${id}" value="${escHtmlText(oldName)}" style="width: 90%; padding: 5px; text-align: start;"></td>
         <td style="max-width: 250px; text-align: start;">${levelsCheckboxes}</td>
         <td><input type="text" id="edit-course-div-${id}" value="${oldDivision}" placeholder="${_t('الشعبة...')}" style="width: 90%; padding: 5px; text-align: start;"></td>
         <td><input type="text" id="edit-course-spec-${id}" value="${oldSpecialization}" placeholder="${_t('التخصص...')}" style="width: 90%; padding: 5px; text-align: start;"></td>

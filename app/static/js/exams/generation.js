@@ -37,12 +37,21 @@ function startGeneration() {
     resultsArea.style.display = 'none';
     btnStart.style.display = 'none';
     btnStop.style.display = 'block';
+    btnStop.textContent = _t('🛑 إيقاف الخوارزمية');   // كان يبقى «جاري الإيقاف...» من المرة السابقة
 
     fetch('/exams/api/generate-schedule', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
-    }).then(() => {
+    }).then(async res => {
+        // رفض الخادم (غير «توليد يعمل مسبقاً» الذي نتصل به): نعرض السبب بدل رسالة «انقطع الاتصال»
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok && !data.running) {
+            showNotification(data.error || _t('حدث خطأ في الاتصال بالخادم.'), 'error');
+            btnStart.style.display = 'block';
+            btnStop.style.display = 'none';
+            return;
+        }
         if (eventSource) eventSource.close();
         eventSource = new EventSource('/exams/api/stream-logs');
 
@@ -70,7 +79,9 @@ function startGeneration() {
                 return;
             }
             
-            logBox.innerHTML += event.data + '<br>';
+            // السجل نص لا شيفرة (فيه أسماء أساتذة ومواد)، والإضافة دون إعادة بناء الصندوق كله
+            logBox.insertAdjacentText('beforeend', event.data);
+            logBox.insertAdjacentHTML('beforeend', '<br>');
             logBox.scrollTop = logBox.scrollHeight;
         };
 

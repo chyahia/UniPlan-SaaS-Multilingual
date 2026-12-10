@@ -1,5 +1,7 @@
 let examDayCounter = 0;
 let availableLevelsForTimes = [];
+// تعديلات لم تُحفظ في أيام الامتحانات: لا يُعاد تحميل التبويب من الخادم فوقها
+let examScheduleDirty = false;
 
 document.addEventListener('DOMContentLoaded', () => {
     setupExamScheduleBuilder();
@@ -8,6 +10,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // جلب المستويات والبيانات المحفوظة
 function loadInitialScheduleData() {
+    // فتح التبويب من جديد كان يعيد التحميل من الخادم فتضيع التعديلات غير المحفوظة
+    if (examScheduleDirty) return;
     // جلب المستويات لرسم مربعات التأشير (التعديل السحابي)
     fetch('/exams/api/get-levels').then(res => res.json()).then(levels => {
         availableLevelsForTimes = levels.map(l => l.name);
@@ -17,6 +21,7 @@ function loadInitialScheduleData() {
             if (Object.keys(schedule).length > 0) {
                 renderSavedSchedule(schedule);
             }
+            examScheduleDirty = false;   // الرسم نفسه يطلق أحداث change
         });
     });
 }
@@ -34,6 +39,10 @@ function getArabicDayName(dateString) {
 
 function setupExamScheduleBuilder() { 
     const container = document.getElementById('exam-days-container');
+    // أي تعديل أو إضافة أو حذف داخل الأيام يجعلها «غير محفوظة»
+    ['change', 'input', 'click'].forEach(ev => container.addEventListener(ev, e => {
+        if (ev !== 'click' || e.target.closest('button')) examScheduleDirty = true;
+    }));
     // تهيئة الحاوية لتشمل شريط تبويبات ومنطقة محتوى
     container.innerHTML = `
         <div id="days-tabs-bar" style="display: flex; gap: 8px; overflow-x: auto; margin-bottom: 15px; border-bottom: 2px solid #3f51b5; padding-bottom: 5px;"></div>
@@ -41,6 +50,7 @@ function setupExamScheduleBuilder() {
     `;
 
     document.getElementById('add-exam-day-button').addEventListener('click', () => {
+        examScheduleDirty = true;
         const dayDiv = addExamDayUI();
         // تفعيل التبويب الجديد تلقائياً عند إضافته
         activateDayTab(dayDiv.id);
@@ -329,6 +339,7 @@ function saveExamSchedule(silent = false) {
         body: JSON.stringify(examSchedule)
     }).then(res => res.json()).then(data => {
         if (data.success && !silent) showNotification(data.message, 'success');
+        if (data.success) examScheduleDirty = false;
         return !!data.success;
     }).catch(() => false);
 }

@@ -883,6 +883,10 @@ def api_activate_domino():
         # ✨ ترجمة
         return jsonify({"error": _("الجدول غير موجود. يرجى التأكد من توليد الجدول أولاً.")}), 400
 
+    # الدومينو يشارك التوليد سجلّه: تشغيله أثناء توليد يمسح سجل التوليد ويخلط النتيجتين
+    if get_log_queue(tenant_id).is_running():
+        return jsonify({"error": _("عملية التوزيع تعمل حالياً في قسمك.")}), 400
+
     from app.services.domino_algorithm import background_activate_domino_task
     
     app = current_app._get_current_object()
@@ -914,6 +918,10 @@ def api_compress_domino():
     if not current_schedule:
         # ✨ ترجمة
         return jsonify({"error": _("الجدول غير موجود. يرجى التأكد من توليد الجدول أولاً.")}), 400
+
+    # الدومينو يشارك التوليد سجلّه: تشغيله أثناء توليد يمسح سجل التوليد ويخلط النتيجتين
+    if get_log_queue(tenant_id).is_running():
+        return jsonify({"error": _("عملية التوزيع تعمل حالياً في قسمك.")}), 400
 
     from app.services.domino_algorithm import background_compress_domino_task
     

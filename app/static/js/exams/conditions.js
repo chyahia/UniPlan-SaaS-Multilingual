@@ -11,8 +11,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // يصبح true بعد تحميل القيود في الصفحة؛ قبله لا يُحفظ شيء حتى لا تُستبدل القيود المحفوظة بقيم فارغة
 let examConditionsLoaded = false;
+// تعديلات لم تُحفظ في القيود: لا يُعاد تحميل التبويب من الخادم فوقها
+let examConditionsDirty = false;
+document.addEventListener('DOMContentLoaded', () => {
+    const tab = document.getElementById('tab5');
+    if (!tab) return;
+    ['change', 'input', 'click'].forEach(ev => tab.addEventListener(ev, e => {
+        if (examConditionsLoaded && (ev !== 'click' || e.target.closest('button'))) examConditionsDirty = true;
+    }));
+});
 
 function loadConditionsData() {
+    if (examConditionsLoaded && examConditionsDirty) return;
     Promise.all([
         fetch('/exams/api/get-professors').then(r => r.json()),
         fetch('/exams/api/exam-schedule').then(r => r.json()),
@@ -27,7 +37,7 @@ function loadConditionsData() {
         if (container) {
             container.innerHTML = '';
             levels.forEach(l => {
-                container.innerHTML += `<label style="background: #eee; padding: 5px 10px; border-radius: 4px; cursor: pointer; white-space: nowrap;"><input type="checkbox" value="${l.name}" class="iso-lvl-chk" style="margin-left: 5px;">${l.name}</label>`;
+                container.innerHTML += `<label style="background: #eee; padding: 5px 10px; border-radius: 4px; cursor: pointer; white-space: nowrap;"><input type="checkbox" value="${escHtmlText(l.name)}" class="iso-lvl-chk" style="margin-left: 5px;">${escHtmlText(l.name)}</label>`;
             });
         }
         currentIsolationGroups = settings.isolation_groups || {};
@@ -61,6 +71,7 @@ function loadConditionsData() {
         customTargetPatterns = settings.customTargetPatterns || [];
         renderCustomTargetsTable();
         examConditionsLoaded = true;
+        examConditionsDirty = false;
     });
 }
 
@@ -505,6 +516,7 @@ async function saveAllConditions(showMsg = true) {
         if(data.success && showMsg) {
             showNotification(data.message || _t('تم حفظ القيود والشروط بنجاح.'), 'success');
         }
+        if (data.success) examConditionsDirty = false;
         return !!data.success;
     } catch (e) {
         console.error('خطأ في حفظ القيود:', e);

@@ -3,9 +3,19 @@ let condLevels = [];
 let condHalls = [];
 let condDays = [];
 let conditionsLoaded = false; // لا يُحفظ شيء قبل تحميل القيود، وإلا مُسحت القيود المحفوظة
+// تعديلات لم تُحفظ: فتح التبويب من جديد لا يعيد التحميل من الخادم فوقها
+let conditionsDirty = false;
+document.addEventListener('DOMContentLoaded', () => {
+    const tab = document.getElementById('tab-5');
+    if (!tab) return;
+    ['change', 'input', 'click'].forEach(ev => tab.addEventListener(ev, e => {
+        if (conditionsLoaded && (ev !== 'click' || e.target.closest('button'))) conditionsDirty = true;
+    }));
+});
 
 // جلب البيانات الأساسية للقيود
 function initConditionsData() {
+    if (conditionsLoaded && conditionsDirty) return;
     Promise.all([
         fetch('/teachers').then(res => res.json()),
         fetch('/api/levels').then(res => res.json()),
@@ -21,6 +31,7 @@ function initConditionsData() {
         renderConditionsUI();
         if(Object.keys(savedConds).length > 0) populateSavedConditions(savedConds);
         conditionsLoaded = true;
+        conditionsDirty = false;
     });
 }
 
@@ -362,6 +373,7 @@ function saveAllConditions(silent = false) {
         body: JSON.stringify(data)
     }).then(res => res.json()).then(res => {
         if (!silent) alert(res.success ? _t("تم حفظ جميع الشروط والقيود بنجاح!") : _t("حدث خطأ أثناء الاتصال بالخادم."));
+        if (res.success) conditionsDirty = false;
         return !!res.success;
     }).catch(err => {
         if (!silent) alert(_t("حدث خطأ أثناء الاتصال بالخادم."));

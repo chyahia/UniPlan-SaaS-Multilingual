@@ -3,17 +3,28 @@ let cachedLevelsForStruct = [];
 let cachedHallsForStruct = [];
 let activeDayId = null;
 let structureLoaded = false; // يصبح true بعد جلب الهيكل من الخادم، فلا يُحفظ هيكل فارغ لم يُحمَّل
+// تعديلات لم تُحفظ: فتح التبويب من جديد لا يعيد التحميل من الخادم فوقها
+let structureDirty = false;
+document.addEventListener('DOMContentLoaded', () => {
+    const tab = document.getElementById('tab-4');
+    if (!tab) return;
+    ['change', 'input', 'click'].forEach(ev => tab.addEventListener(ev, e => {
+        if (structureLoaded && (ev !== 'click' || e.target.closest('button'))) structureDirty = true;
+    }));
+});
 
 // توليد مُعرّف عشوائي فريد
 const genId = () => 'id_' + Math.random().toString(36).substr(2, 9);
 
 // جلب البيانات الأساسية عند فتح التبويب
 function initStructureData() {
+    if (structureLoaded && structureDirty) return;
     fetch('/api/levels').then(res => res.json()).then(data => cachedLevelsForStruct = data);
     fetch('/api/halls').then(res => res.json()).then(data => cachedHallsForStruct = data);
     fetch('/api/structure').then(res => res.json()).then(data => {
         scheduleStructure = data || [];
         structureLoaded = true;
+        structureDirty = false;
         if(scheduleStructure.length > 0) activeDayId = scheduleStructure[0].id;
         renderStructure();
     });
@@ -275,6 +286,7 @@ function saveStructure(silent = false) {
         body: JSON.stringify(scheduleStructure)
     }).then(res => res.json()).then(data => {
         if (!silent) alert(data.success ? _t('تم حفظ الهيكل الزمني بنجاح!') : _t('حدث خطأ أثناء الاتصال بالخادم.'));
+        if (data.success) structureDirty = false;
         return !!data.success;
     }).catch(() => {
         if (!silent) alert(_t('حدث خطأ أثناء الاتصال بالخادم.'));

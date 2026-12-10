@@ -379,6 +379,8 @@
             "هل أنت متأكد من حذف هذه الفترة؟": "{{ _('هل أنت متأكد من حذف هذه الفترة؟') }}",
             "هذا التاريخ مكرر في أكثر من يوم:": "{{ _('هذا التاريخ مكرر في أكثر من يوم:') }}",
             "وقت نهاية الفترة يجب أن يكون بعد وقت بدايتها:": "{{ _('وقت نهاية الفترة يجب أن يكون بعد وقت بدايتها:') }}",
+            "🛑 إيقاف الخوارزمية": "{{ _('🛑 إيقاف الخوارزمية') }}",
+            "حدث خطأ في الاتصال بالخادم.": "{{ _('حدث خطأ في الاتصال بالخادم.') }}",
             "يوجد أيام بدون تاريخ! يرجى تحديد التاريخ لكل يوم.": "{{ _('يوجد أيام بدون تاريخ! يرجى تحديد التاريخ لكل يوم.') }}",
             "لا يوجد بيانات لحفظها. أضف يوماً وفترة واحدة ومستوى واحداً على الأقل.": "{{ _('لا يوجد بيانات لحفظها. أضف يوماً وفترة واحدة ومستوى واحداً على الأقل.') }}",
 
@@ -459,7 +461,21 @@
         });
 
         // 🌟 الدالة المصححة للتبويبات (تتحكم في المحتوى، الألوان، والتزامن الديناميكي) 🌟
+        // عند مغادرة تبويب الأيام أو القيود وفيه تعديلات غير محفوظة: تُحفظ أولاً،
+        // فلا تضيع، ويرى التبويب التالي آخر البيانات (مثلاً أيام الامتحانات الجديدة في القيود)
+        function saveLeavingTab(prevId) {
+            if (prevId === 'tab4' && typeof examScheduleDirty !== 'undefined' && examScheduleDirty && typeof saveExamSchedule === 'function') {
+                return saveExamSchedule(true);
+            }
+            if (prevId === 'tab5' && typeof examConditionsDirty !== 'undefined' && examConditionsDirty && typeof saveAllConditions === 'function') {
+                return saveAllConditions(false);
+            }
+            return Promise.resolve(true);
+        }
+
         function openTab(evt, tabName) {
+            const prev = document.querySelector('.tab-content.active-tab');
+            const prevId = prev ? prev.id : null;
             // 1. إخفاء محتوى جميع التبويبات
             var tabcontents = document.getElementsByClassName("tab-content");
             for (var i = 0; i < tabcontents.length; i++) {
@@ -486,6 +502,11 @@
             }
 
             // 5. 🔄 التزامن السحري: تحديث البيانات فور فتح التبويب من الخادم 🔄
+            const pending = prevId && prevId !== tabName ? saveLeavingTab(prevId) : Promise.resolve(true);
+            Promise.resolve(pending).catch(() => false).then(() => refreshTab(tabName));
+        }
+
+        function refreshTab(tabName) {
             if (tabName === 'tab2' && typeof refreshAllManageTables === 'function') {
                 refreshAllManageTables(); // تحديث قاعات وأساتذة المرحلة 2
             }

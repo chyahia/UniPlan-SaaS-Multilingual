@@ -58,7 +58,7 @@ function loadPreviews() {
         if(document.getElementById('stat-prof-count')) document.getElementById('stat-prof-count').innerText = data.length;
         const box = document.getElementById('teachers-preview');
         if(data.length === 0) { box.innerHTML = _t('<i>لا يوجد أساتذة...</i>'); } 
-        else { box.innerHTML = data.map(t => `<span class="data-tag">${t.name}</span>`).join(''); }
+        else { box.innerHTML = data.map(t => `<span class="data-tag">${escHtmlText(t.name)}</span>`).join(''); }
     });
 
     // 2. جلب القاعات
@@ -66,7 +66,7 @@ function loadPreviews() {
         if(document.getElementById('stat-room-count')) document.getElementById('stat-room-count').innerText = data.length;
         const box = document.getElementById('rooms-preview');
         if(data.length === 0) { box.innerHTML = _t('<i>لا توجد قاعات...</i>'); } 
-        else { box.innerHTML = data.map(r => `<span class="data-tag">${r.name} (${r.type})</span>`).join(''); }
+        else { box.innerHTML = data.map(r => `<span class="data-tag">${escHtmlText(r.name)} (${escHtmlText(r.type)})</span>`).join(''); }
     });
 
     // 3. جلب المستويات وتحديث (صندوق المعاينة الرئيسي + مربعات التأشير للمواد)
@@ -79,7 +79,7 @@ function loadPreviews() {
             if (data.length === 0) {
                 levelsPreviewBox.innerHTML = _t('<i>لا توجد مستويات...</i>');
             } else {
-                levelsPreviewBox.innerHTML = data.map(lvl => `<span class="data-tag">${lvl}</span>`).join('');
+                levelsPreviewBox.innerHTML = data.map(lvl => `<span class="data-tag">${escHtmlText(lvl)}</span>`).join('');
             }
         }
 
@@ -91,8 +91,8 @@ function loadPreviews() {
             } else {
                 container.innerHTML = data.map(lvl => `
                     <label style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 14px; font-weight: 500; cursor: pointer; user-select: none;">
-                        <input type="checkbox" class="course-level-chk" value="${lvl}" style="transform: scale(1.15); cursor: pointer;">
-                        <span>${lvl}</span>
+                        <input type="checkbox" class="course-level-chk" value="${escHtmlText(lvl)}" style="transform: scale(1.15); cursor: pointer;">
+                        <span>${escHtmlText(lvl)}</span>
                     </label>
                 `).join('');
             }
