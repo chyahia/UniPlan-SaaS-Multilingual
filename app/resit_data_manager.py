@@ -122,6 +122,64 @@ def edit_subject_name(old_name, level_name, new_name):
             s['name'] = new_name
     save_full_db(db_dict)
 
+# --- مراجع الأسماء في القيود وجدول الأيام ---
+def _swap(items, old, new):
+    """new=None تعني الحذف."""
+    return [new if x == old else x for x in items if not (new is None and x == old)]
+
+
+def sync_teacher_refs(old, new=None):
+    """قيود الأساتذة تحفظ الأسماء: تُنقل عند التعديل وتُزال عند الحذف
+    (زوج مرافقة يبقى فيه أستاذ محذوف يصير خطأً صارماً لا يُحل)."""
+    db_dict = load_full_db()
+    c = db_dict.get('constraints') or {}
+    for key in ('carpool_pairs', 'conflict_pairs'):
+        if isinstance(c.get(key), list):
+            if new is None:
+                c[key] = [p for p in c[key] if not (isinstance(p, list) and old in p)]
+            else:
+                c[key] = [sorted(_swap(p, old, new)) if isinstance(p, list) else p for p in c[key]]
+    if isinstance(c.get('no_first_slot_teachers'), list):
+        c['no_first_slot_teachers'] = _swap(c['no_first_slot_teachers'], old, new)
+    for key in ('prioritized_teachers', 'teacher_patterns'):
+        d = c.get(key)
+        if isinstance(d, dict) and old in d:
+            v = d.pop(old)
+            if new is not None:
+                d[new] = v
+        elif isinstance(d, list):
+            c[key] = _swap(d, old, new)
+    db_dict['constraints'] = c
+    save_full_db(db_dict)
+
+
+def sync_level_refs(old, new=None):
+    """المستوى في جدول الأيام (أساسي/احتياطي) وفي التعارض والعزل وقاعات المستوى."""
+    db_dict = load_full_db()
+    for slots in (db_dict.get('schedule') or {}).values():
+        for slot in slots if isinstance(slots, list) else []:
+            for key in ('primary_levels', 'reserve_levels'):
+                if isinstance(slot, dict) and isinstance(slot.get(key), list):
+                    slot[key] = _swap(slot[key], old, new)
+    c = db_dict.get('constraints') or {}
+    if isinstance(c.get('incompatible_levels'), list):
+        if new is None:
+            c['incompatible_levels'] = [p for p in c['incompatible_levels'] if not (isinstance(p, list) and old in p)]
+        else:
+            c['incompatible_levels'] = [sorted(_swap(p, old, new)) if isinstance(p, list) else p
+                                        for p in c['incompatible_levels']]
+    if isinstance(c.get('isolation_groups'), dict):
+        c['isolation_groups'] = {g: _swap(lv, old, new) if isinstance(lv, list) else lv
+                                 for g, lv in c['isolation_groups'].items()}
+    db_dict['constraints'] = c
+    lr = db_dict.get('level_rooms')
+    if isinstance(lr, dict) and old in lr:
+        v = lr.pop(old)
+        if new is not None:
+            lr[new] = v
+    save_full_db(db_dict)
+
+
 # --- إدارة البيانات المعقدة ---
 def update_complex_state(key, data_dict, tenant_id_override=None):
     db_dict = load_full_db(tenant_id_override)

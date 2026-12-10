@@ -8523,3 +8523,9 @@ msgstr "Avoid gaps: do not move a session earlier if it opens a gap in the teach
 
 msgid "لا يمكن الاستعادة: أسماء المستخدمين التالية مستعملة في قسم آخر: {names}"
 msgstr "Cannot restore: these usernames are already used in another department: {names}"
+
+msgid "يوجد أستاذ بهذا الاسم مسبقاً."
+msgstr "A teacher with this name already exists."
+
+msgid "توجد قاعة بهذا الاسم مسبقاً."
+msgstr "A room with this name already exists."

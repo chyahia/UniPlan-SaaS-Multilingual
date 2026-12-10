@@ -63,6 +63,83 @@ def rename_level_refs(tenant_id, old, new):
                         c['levels'] = [new if l == old else l for l in c['levels']]
         setting.value = json.dumps(struct)
 
+def _structure_halls(tenant_id, fn):
+    """يطبّق fn على قائمة «القاعات المحددة» في كل قيد من قيود هيكل الجدول."""
+    setting, struct = _load_setting(tenant_id, 'schedule_structure')
+    if isinstance(struct, list):
+        for day in struct:
+            for slot in (day or {}).get('slots', []) or []:
+                for c in (slot or {}).get('constraints', []) or []:
+                    if isinstance(c, dict) and isinstance(c.get('specific_halls'), list):
+                        c['specific_halls'] = fn(c['specific_halls'])
+        setting.value = json.dumps(struct)
+
+
+def rename_room_refs(tenant_id, old, new):
+    """الهيكل وقيد توالي المدرجات يحفظان القاعة باسمها."""
+    if not old or old == new:
+        return
+    _structure_halls(tenant_id, lambda halls: [new if h == old else h for h in halls])
+    setting, cond = _load_setting(tenant_id, 'schedule_conditions')
+    if isinstance(cond, dict) and isinstance(cond.get('global'), dict) and cond['global'].get('consecutive_hall_ban') == old:
+        cond['global']['consecutive_hall_ban'] = new
+        setting.value = json.dumps(cond)
+
+
+def purge_room_refs(tenant_id, room_id, room_name):
+    """قاعة محذوفة لا تبقى مدرجاً ثابتاً ولا قاعة أعمال موجهة ولا قاعة محددة في الهيكل
+    (وإلا ورثتها قاعة جديدة يُعاد لها الرقم نفسه)."""
+    rid = str(room_id)
+    setting, cond = _load_setting(tenant_id, 'schedule_conditions')
+    if isinstance(cond, dict):
+        if isinstance(cond.get('level_amphis'), dict):
+            cond['level_amphis'] = {l: v for l, v in cond['level_amphis'].items() if str(v) != rid}
+        if isinstance(cond.get('level_small_rooms'), dict):
+            small = {}
+            for l, v in cond['level_small_rooms'].items():
+                v = [x for x in (v if isinstance(v, list) else [v]) if str(x) != rid]
+                if v: small[l] = v
+            cond['level_small_rooms'] = small
+        if isinstance(cond.get('global'), dict) and cond['global'].get('consecutive_hall_ban') == room_name:
+            cond['global']['consecutive_hall_ban'] = 'none'
+        setting.value = json.dumps(cond)
+    _structure_halls(tenant_id, lambda halls: [h for h in halls if h != room_name])
+
+
+def purge_level_refs(tenant_id, name):
+    """مستوى محذوف يُزال من القيود ومن هيكل الجدول (وإلا ورثها مستوى جديد بالاسم نفسه)."""
+    setting, cond = _load_setting(tenant_id, 'schedule_conditions')
+    if isinstance(cond, dict):
+        for key in ('identifiers', 'level_amphis', 'level_small_rooms', 'level_exclusive_rooms'):
+            if isinstance(cond.get(key), dict):
+                cond[key].pop(name, None)
+        setting.value = json.dumps(cond)
+    setting, struct = _load_setting(tenant_id, 'schedule_structure')
+    if isinstance(struct, list):
+        for day in struct:
+            for slot in (day or {}).get('slots', []) or []:
+                if isinstance(slot, dict) and isinstance(slot.get('constraints'), list):
+                    for c in slot['constraints']:
+                        if isinstance(c, dict) and isinstance(c.get('levels'), list):
+                            c['levels'] = [l for l in c['levels'] if l != name]
+                    slot['constraints'] = [c for c in slot['constraints']
+                                           if not (isinstance(c, dict) and c.get('levels') == [])]
+        setting.value = json.dumps(struct)
+
+
+def purge_course_refs(tenant_id, course_id):
+    """مادة محذوفة تُزال من رغبات الأساتذة (وإلا ورثتها مادة جديدة يُعاد لها الرقم نفسه)."""
+    cid = str(course_id)
+    for req in TeacherRequest.query.filter_by(tenant_id=tenant_id).all():
+        try:
+            courses = json.loads(req.requested_courses) if req.requested_courses else []
+        except ValueError:
+            continue
+        kept = [c for c in courses if str(c) != cid]
+        if len(kept) != len(courses):
+            req.requested_courses = json.dumps(kept)
+
+
 manage_data_bp = Blueprint('manage_data', __name__)
 
 def adjust_course_name_by_nature(name, nature, nature_dict):
@@ -97,6 +174,7 @@ def delete_room(id):
     tenant_id = session.get('tenant_id')
     room = Room.query.filter_by(id=id, tenant_id=tenant_id).first()
     if room:
+        purge_room_refs(tenant_id, room.id, room.name)
         db.session.delete(room)
         db.session.commit()
     return jsonify({"success": True})
@@ -106,6 +184,7 @@ def delete_level(name):
     tenant_id = session.get('tenant_id')
     level = Level.query.filter_by(name=name, tenant_id=tenant_id).first()
     if level:
+        purge_level_refs(tenant_id, level.name)
         db.session.delete(level)
         db.session.commit()
     return jsonify({"success": True})
@@ -115,6 +194,7 @@ def delete_course(id):
     tenant_id = session.get('tenant_id')
     course = Course.query.filter_by(id=id, tenant_id=tenant_id).first()
     if course:
+        purge_course_refs(tenant_id, course.id)
         db.session.delete(course)
         db.session.commit()
     return jsonify({"success": True})
@@ -134,6 +214,7 @@ def rename_room(id):
         dup = Room.query.filter_by(name=new_name, tenant_id=tenant_id).first()
         if dup and dup.id != room.id:
             return jsonify({"success": False, "error": _("هذه القاعة موجودة مسبقاً")}), 400
+        rename_room_refs(tenant_id, room.name, new_name)
         room.name = new_name
         db.session.commit()
         return jsonify({"success": True})
@@ -243,6 +324,7 @@ def edit_room(id):
         dup = Room.query.filter_by(name=new_name, tenant_id=tenant_id).first()
         if dup and dup.id != room.id:
             return jsonify({"success": False, "error": _("هذه القاعة موجودة مسبقاً")}), 400
+        rename_room_refs(tenant_id, room.name, new_name)
         room.name = new_name
         if new_type:
             room.type = new_type.strip()

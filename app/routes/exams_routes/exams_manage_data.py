@@ -55,6 +55,38 @@ def rename_level_refs(tenant_id, old, new):
                                   for g, lv in st['isolation_groups'].items()}
         setting.value = json.dumps(st)
 
+def purge_professor_refs(tenant_id, name):
+    """أستاذ محذوف يُزال من قيود المرحلة 5: لو بقي في «اشتراك الأساتذة» لظهر خطأ صارم لا يُحل
+    (شريكه يحرس وهو لا يحرس أبداً)."""
+    setting, st = _exam_setting(tenant_id, 'main_settings')
+    if not isinstance(st, dict):
+        return
+    for key in ('dutyPatterns', 'unavailableDays'):
+        if isinstance(st.get(key), dict):
+            st[key].pop(name, None)
+    for key in ('professorPartnerships', 'exclusiveProfessors'):
+        if isinstance(st.get(key), list):
+            st[key] = [p for p in st[key] if not (isinstance(p, list) and name in p)]
+    setting.value = json.dumps(st)
+
+
+def purge_level_refs(tenant_id, name):
+    """مستوى محذوف يُزال من أيام الامتحانات ومجموعات العزل."""
+    setting, sched = _exam_setting(tenant_id, 'exam_schedule')
+    if isinstance(sched, dict):
+        for slots in sched.values():
+            for slot in slots if isinstance(slots, list) else []:
+                for key in ('primary_levels', 'reserve_levels'):
+                    if isinstance(slot, dict) and isinstance(slot.get(key), list):
+                        slot[key] = [l for l in slot[key] if l != name]
+        setting.value = json.dumps(sched)
+    setting, st = _exam_setting(tenant_id, 'main_settings')
+    if isinstance(st, dict) and isinstance(st.get('isolation_groups'), dict):
+        st['isolation_groups'] = {g: [l for l in lv if l != name] if isinstance(lv, list) else lv
+                                  for g, lv in st['isolation_groups'].items()}
+        setting.value = json.dumps(st)
+
+
 exams_manage_data_bp = Blueprint('exams_manage_data', __name__)
 
 # ==========================================
@@ -85,8 +117,11 @@ def delete_entity(entity, id):
             # ✨ التعديل: تنظيف العلاقات (Many-to-Many) قبل الحذف لتفادي أخطاء الربط
             if entity == 'professor' and hasattr(item, 'subjects'):
                 item.subjects = []
+            if entity == 'professor':
+                purge_professor_refs(tenant_id, item.name)
             
             if entity == 'level':
+                purge_level_refs(tenant_id, item.name)
                 if hasattr(item, 'rooms'): item.rooms = []
                 if hasattr(item, 'subjects'): item.subjects = [] # فك ارتباط المواد بهذا المستوى
                 

@@ -7922,3 +7922,9 @@ msgstr "Éviter les trous : ne pas avancer une séance si cela crée un trou dan
 
 msgid "لا يمكن الاستعادة: أسماء المستخدمين التالية مستعملة في قسم آخر: {names}"
 msgstr "Restauration impossible : ces noms d'utilisateur sont déjà utilisés dans un autre département : {names}"
+
+msgid "يوجد أستاذ بهذا الاسم مسبقاً."
+msgstr "Un enseignant portant ce nom existe déjà."
+
+msgid "توجد قاعة بهذا الاسم مسبقاً."
+msgstr "Une salle portant ce nom existe déjà."

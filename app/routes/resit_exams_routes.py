@@ -9,7 +9,7 @@ from flask_babel import _
 
 # استدعاء دوال إدارة البيانات السحابية (الجديدة)
 from app.resit_data_manager import (
-    load_full_db, save_full_db,
+    load_full_db, save_full_db, sync_teacher_refs, sync_level_refs,
     add_teacher, remove_teacher, edit_teacher_name,
     add_room, remove_room, edit_room_name,
     add_level, remove_level, edit_level_name,
@@ -111,6 +111,7 @@ def manage_data():
                 if t_del in ts_dict:
                     del ts_dict[t_del]
                     update_complex_state('teacher_subjects', ts_dict)
+                sync_teacher_refs(t_del)
                 flash(_("تم حذف الأستاذ {t_del} وتنظيف ارتباطاته.").format(t_del=t_del), "danger")
 
         elif action == 'delete_room':
@@ -119,7 +120,8 @@ def manage_data():
                 remove_room(r_del)
                 lr_dict = db_dict.get('level_rooms', {})
                 for lvl in lr_dict:
-                    lr_dict[lvl] = [r for r in lr_dict[lvl] if not r.startswith(r_del)]
+                    # «القاعة (النوع)»: المطابقة الدقيقة حتى لا يحذف «A1» القاعة «A10»
+                    lr_dict[lvl] = [r for r in lr_dict[lvl] if r != r_del and not r.startswith(f"{r_del} (")]
                 update_complex_state('level_rooms', lr_dict)
                 flash(_("تم حذف القاعة {r_del}.").format(r_del=r_del), "danger")
 
@@ -136,6 +138,7 @@ def manage_data():
                 for t in ts_dict:
                     ts_dict[t] = [sub for sub in ts_dict[t] if not sub.endswith(f"({l_del})")]
                 update_complex_state('teacher_subjects', ts_dict)
+                sync_level_refs(l_del)
                 flash(_("تم حذف المستوى {l_del} وارتباطاته بنجاح.").format(l_del=l_del), "danger")
 
         elif action == 'delete_subject':
@@ -156,18 +159,23 @@ def manage_data():
         elif action == 'edit_teacher':
             old_name = request.form.get('old_name')
             new_name = request.form.get('new_name', '').strip()
-            if old_name and new_name and old_name != new_name:
+            if old_name and new_name and old_name != new_name and new_name in db_dict.get('teachers', []):
+                flash(_("يوجد أستاذ بهذا الاسم مسبقاً."), "danger")
+            elif old_name and new_name and old_name != new_name:
                 edit_teacher_name(old_name, new_name)
                 ts_dict = db_dict.get('teacher_subjects', {})
                 if old_name in ts_dict:
                     ts_dict[new_name] = ts_dict.pop(old_name)
                     update_complex_state('teacher_subjects', ts_dict)
+                sync_teacher_refs(old_name, new_name)
                 flash(_("تم تعديل الأستاذ إلى [{new_name}].").format(new_name=new_name), "success")
 
         elif action == 'edit_room':
             old_name = request.form.get('old_name')
             new_name = request.form.get('new_name', '').strip()
-            if old_name and new_name and old_name != new_name:
+            if old_name and new_name and old_name != new_name and new_name in db_dict.get('rooms', {}):
+                flash(_("توجد قاعة بهذا الاسم مسبقاً."), "danger")
+            elif old_name and new_name and old_name != new_name:
                 edit_room_name(old_name, new_name)
                 lr_dict = db_dict.get('level_rooms', {})
                 modified_lr = False
@@ -219,6 +227,7 @@ def manage_data():
                             c_db['isolation_groups'][g] = [new_name if l == old_name else l
                                                            for l in c_db['isolation_groups'][g]]
                     update_complex_state('constraints', c_db)
+                    sync_level_refs(old_name, new_name)
                     flash(_("تم تعديل المستوى إلى [{new_name}].").format(new_name=new_name), "success")
 
         elif action == 'edit_subject':
