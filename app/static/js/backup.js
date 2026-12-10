@@ -30,7 +30,8 @@ let algoSettingsLoaded = false; // لا تُحفظ القيم الافتراضي
 
 // دالة حفظ إعدادات المرحلة 6 (تعيد true عند النجاح)
 function saveAlgorithmSettings() {
-    if (!algoSettingsLoaded) return Promise.resolve(true);
+    // لم تُحمَّل بعد (أو تعذّر تحميلها): لا نحفظ القيم الافتراضية فوقها، ولا نعلن نجاحاً لم يقع
+    if (!algoSettingsLoaded) return Promise.resolve(false);
     const selectedAlgorithms = Array.from(document.querySelectorAll('.algo-chk:checked')).map(cb => cb.value);
 
     const algoSettings = {
@@ -235,9 +236,9 @@ if (btnDeleteProfile) {
 }
 
 // دالة رفع واستعادة قاعدة البيانات بالكامل
-function restoreBackup() {
+function restoreBackup(evt) {
     const fileInput = document.getElementById('backup-file');
-    if (!fileInput || !fileInput.files.length || !fileInput.files[0].name.endsWith('.json')) {
+    if (!fileInput || !fileInput.files.length || !fileInput.files[0].name.toLowerCase().endsWith('.json')) {
         return alert(_t("الرجاء اختيار ملف النسخة الاحتياطية (.json) أولاً!"));
     }
     
@@ -248,7 +249,7 @@ function restoreBackup() {
     const formData = new FormData();
     formData.append('file', fileInput.files[0]);
 
-    const btn = event.target;
+    const btn = (evt || window.event).target;
     const originalText = btn.innerHTML;
     // ✨ تغليف مع الحفاظ على الأيقونة
     btn.innerHTML = "⏳ " + _t("جاري الرفع والاستعادة...");

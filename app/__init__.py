@@ -250,6 +250,11 @@ def create_app():
     # ==========================================
     # مسار الإغلاق الآمن للنظام 
     # ==========================================
+    @app.route('/__uniplan__')
+    def uniplan_ping():
+        # يتعرّف به المشغّل على نسخة تعمل مسبقاً (فيفتح نافذتها بدل تشغيل نسخة ثانية)
+        return app.response_class('UniPlan', mimetype='text/plain')
+
     @app.route('/shutdown', methods=['POST'])
     def shutdown():
         import os
