@@ -7904,3 +7904,9 @@ msgstr "Arrêter la recherche ? La meilleure solution trouvée jusqu'ici sera af
 
 msgid "\n🛑 تم إيقاف البحث بطلبك. يُعرض أفضل حل وُجد حتى لحظة الإيقاف."
 msgstr "\n🛑 Recherche arrêtée à votre demande. La meilleure solution trouvée jusqu'à l'arrêt est affichée."
+
+msgid "السماح للمحرك الشامل بتبديل أيام المواد المثبّتة لتحسين الحل"
+msgstr "Autoriser le moteur global à échanger les jours des matières figées pour améliorer la solution"
+
+msgid "إن لم تُفعَّل، يُعتمد مخططك اليدوي كما هو دون أي تبديل."
+msgstr "Si cette case n'est pas cochée, votre plan manuel est utilisé tel quel, sans aucun échange."

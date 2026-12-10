@@ -36,6 +36,19 @@ def _(message):
 # ===================================================================
 # 1. دوال القيود والتكلفة
 # ===================================================================
+def _parse_limit(value, default):
+    """حد أقصى من الإعدادات: «0» أو فارغ أو لانهاية تعني «بلا حد»."""
+    if value is None or str(value).strip() == '':
+        value = default
+    try:
+        n = float(value)
+    except (TypeError, ValueError):
+        return float('inf')
+    if n <= 0 or math.isinf(n):
+        return float('inf')
+    return int(n)
+
+
 def is_assignment_valid(prof, exam, prof_assignments, prof_large_counts, settings, date_map):
     duty_patterns = settings.get('dutyPatterns', {})
     unavailable_days = settings.get('unavailableDays', {})
@@ -53,7 +66,7 @@ def is_assignment_valid(prof, exam, prof_assignments, prof_large_counts, setting
     # 2. 🟠 القيود الإدارية الصارمة (لا تُكسر أبداً في هذه المرحلة)
     
     # أ. فحص سقف الحراسات
-    max_shifts = int(settings.get('maxShifts', '0')) if settings.get('maxShifts', '0') != '0' else float('inf')
+    max_shifts = _parse_limit(settings.get('maxShifts'), '0')
     if len(prof_assignments.get(prof_clean, [])) >= max_shifts: return False
 
     # ب. الإصلاح الدقيق للقاعات الكبيرة
@@ -62,7 +75,7 @@ def is_assignment_valid(prof, exam, prof_assignments, prof_large_counts, setting
     current_guards_count = len([g for g in exam.get('guards', []) if g != '**نقص**'])
     
     is_large_hall_position = current_guards_count < large_guards_needed
-    max_large_hall_shifts = int(settings.get('maxLargeHallShifts', '2')) if settings.get('maxLargeHallShifts', '2') != '0' else float('inf')
+    max_large_hall_shifts = _parse_limit(settings.get('maxLargeHallShifts'), '2')
     
     if is_large_hall_position and prof_large_counts.get(prof_clean, 0) >= max_large_hall_shifts: return False
 
@@ -88,8 +101,8 @@ def is_assignment_valid(prof, exam, prof_assignments, prof_large_counts, setting
 
 def is_schedule_valid(schedule, settings, all_professors, duty_patterns, date_map):
     unavailable_days = settings.get('unavailableDays', {})
-    max_shifts = int(settings.get('maxShifts', '0')) if settings.get('maxShifts', '0') != '0' else float('inf')
-    max_large_hall_shifts = int(settings.get('maxLargeHallShifts', '2')) if settings.get('maxLargeHallShifts', '2') != '0' else float('inf')
+    max_shifts = _parse_limit(settings.get('maxShifts'), '0')
+    max_large_hall_shifts = _parse_limit(settings.get('maxLargeHallShifts'), '2')
 
     prof_assignments = defaultdict(list)
     prof_large_counts = defaultdict(int)
@@ -291,8 +304,11 @@ def _run_initial_subject_placement(settings, all_subjects, all_levels_list, subj
         return True
 
     # 1. التوزيع على الفترات الأساسية
+    all_primary_slots = sorted((x for slots in primary_slots_by_group.values() for x in slots),
+                               key=lambda x: (x['date'], x['time']))
     for group_id, subjects_pool in subjects_by_group.items():
-        slots_pool = primary_slots_by_group.get(group_id, [])
+        # المستوى قد تكون فترته الأساسية في توقيت يختلف من يوم لآخر: نبحث في كل الفترات الأساسية
+        slots_pool = all_primary_slots
         current_leftovers = set(subjects_pool)
         for subject in sorted(list(current_leftovers)):
             for slot in slots_pool:
@@ -530,6 +546,10 @@ def complete_schedule_with_guards(subject_schedule, settings, all_professors, as
                      del duties_to_fill[i]
                      break
 
+    # إن أُوقف البناء قبل اكتماله: كل حراسة لم تُملأ تظهر «نقصاً» بدل أن تختفي
+    for exam in duties_to_fill:
+        exam.setdefault('guards', []).append('**نقص**')
+
     return schedule
 
 # (لقد أزلت الكود المكرر لـ LNS و VNS و Tabu اختصاراً للرسالة، لكن في ملفك الفعلي، ضعها كلها هنا كما أرسلتها أنت تماماً!)
@@ -553,7 +573,8 @@ def run_large_neighborhood_search(
         'dutyPatterns': duty_patterns,
         'unavailableDays': settings.get('unavailableDays', {}),
         'maxShifts': settings.get('maxShifts', '0'),
-        'maxLargeHallShifts': settings.get('maxLargeHallShifts', '2')
+        'maxLargeHallShifts': settings.get('maxLargeHallShifts', '2'),
+        'exclusiveProfessors': settings.get('exclusiveProfessors', [])
     }
     large_hall_weight = float(settings.get('largeHallWeight', 3.0))
     other_hall_weight = float(settings.get('otherHallWeight', 1.0))
@@ -646,7 +667,9 @@ def run_large_neighborhood_search(
         current_energy = sum(c * w for c, w in zip(current_cost, weights))
         new_energy = sum(c * w for c, w in zip(new_cost, weights))
         
-        if new_cost < current_cost or random.random() < (math.exp((current_energy - new_energy) / temp) if temp > 0 else 0):
+        # احتمال القبول ≤ 1 دائماً (أُسّ غير موجب) حتى لا يفيض math.exp
+        accept_prob = math.exp(min(0.0, (current_energy - new_energy) / temp)) if temp > 0 else 0
+        if new_cost < current_cost or random.random() < accept_prob:
             current_solution, current_cost = repaired_solution, new_cost
         
         if current_cost < best_cost_so_far:
@@ -750,22 +773,35 @@ def run_unified_lns_optimizer(initial_schedule, settings, all_professors, assign
                 owner = exam.get('professor', 'غير محدد')
                 if owner != 'غير محدد': prof_subject_days[owner].add(exam['date'])
                 is_large = any(h['type'] == 'كبيرة' for h in exam.get('halls',[]))
+                large_needed = sum(guards_large_hall for h in exam.get('halls', []) if h.get('type') == 'كبيرة')
                 for idx, guard in enumerate(exam.get('guards', [])):
                     if guard != '**نقص**':
                         prof_guard_days[guard].add(exam['date'])
                         prof_duties[guard].append({'exam': exam, 'guard_index': idx})
                         prof_assignments[guard].append(exam)
                         if is_large: prof_large_counts[guard] += 1
+                        # إحصاء العبء كما في دالة التكلفة: الحارس ضمن مقاعد القاعة الكبيرة يُعدّ «كبيرة»
+                        if guard in prof_stats:
+                            prof_stats[guard]['large' if idx < large_needed else 'other'] += 1
             
             tool_choice = random.random()
             if tool_choice < 0.6: # 60% فرصة لمحاولة تحسين الانحراف والموازنة
                 custom_patterns = settings.get('customTargetPatterns', [])
-                target_counts = Counter((p['large'], p['other']) for p in custom_patterns for _dummy in range(p.get('count', 0)))
-                actual_counts = Counter((s['large'], s['other']) for s in prof_stats.values())
-                over_patterns = {p for p, a in actual_counts.items() if a > target_counts.get(p, 0)}
-                donors = [p for p, s in prof_stats.items() if (s['large'], s['other']) in over_patterns]
-                recipients = all_professors
-                random.shuffle(donors); random.shuffle(recipients)
+                recipients = list(all_professors)
+                if settings.get('enableCustomTargets', False) and custom_patterns:
+                    target_counts = Counter((p['large'], p['other']) for p in custom_patterns for _dummy in range(p.get('count', 0)))
+                    actual_counts = Counter((s['large'], s['other']) for s in prof_stats.values())
+                    over_patterns = {p for p, a in actual_counts.items() if a > target_counts.get(p, 0)}
+                    donors = [p for p, s in prof_stats.items() if (s['large'], s['other']) in over_patterns]
+                    random.shuffle(donors); random.shuffle(recipients)
+                else:
+                    # الموازنة العادية: يتبرع الأثقل عبئاً للأخف
+                    lhw = float(settings.get('largeHallWeight', 3.0))
+                    load = {p: s['large'] * lhw + s['other'] for p, s in prof_stats.items()}
+                    ranked = sorted(all_professors, key=lambda p: (load.get(p, 0), random.random()))
+                    k = max(1, len(ranked) // 5)
+                    donors = ranked[-k:][::-1]
+                    recipients = ranked[:k] + ranked[k:]
                 move_made = False
                 for prof_donor in donors:
                     donatable_duties = [d for d in prof_duties[prof_donor] if (d['exam'].get('uuid'), prof_donor) not in locked_guards]
@@ -784,7 +820,8 @@ def run_unified_lns_optimizer(initial_schedule, settings, all_professors, assign
                     if move_made: break
             else: # 40% فرصة لمحاولة التبديل الذكي للمواد لتحسين القيود المرنة
                 improvement_candidates = [p for p, s_days in prof_subject_days.items() if not s_days.issubset(prof_guard_days.get(p, set()))]
-                if improvement_candidates:
+                # مخطط المواد اليدوي (المثبَّت) لا تُبدَّل مواده
+                if improvement_candidates and not settings.get('pinnedSubjects'):
                     prof_to_fix = random.choice(improvement_candidates)
                     guard_days = prof_guard_days.get(prof_to_fix, set())
                     non_guard_subject_days = prof_subject_days.get(prof_to_fix, set()) - guard_days
@@ -795,8 +832,10 @@ def run_unified_lns_optimizer(initial_schedule, settings, all_professors, assign
                         
                         exam_A = next((e for e in all_exams_flat if e['date'] == day_from and e['professor'] == prof_to_fix), None)
                         
-                        partners = [e for e in all_exams_flat if e['date'] == day_to and e['level'] == exam_A.get('level')]
-                        if exam_A and partners:
+                        partners = [e for e in all_exams_flat if exam_A and e['date'] == day_to and e['level'] == exam_A.get('level')]
+                        locked_uuids = {u for u, _p in locked_guards}
+                        partners = [e for e in partners if e.get('uuid') not in locked_uuids]
+                        if exam_A and partners and exam_A.get('uuid') not in locked_uuids:
                             exam_B = random.choice(partners)
 
                             props_A = {'subject': exam_A['subject'], 'professor': exam_A['professor'], 'halls': exam_A['halls']}
@@ -821,8 +860,9 @@ def run_unified_lns_optimizer(initial_schedule, settings, all_professors, assign
             # حساب الفرق
             cost_diff = sum(w * (n - c) for w, n, c in zip((10, 1), new_cost[2:], current_cost[2:]))
             
-            # معادلة التلدين المحاكي لقبول أو رفض التعديل
-            if cost_diff < 0 or random.random() < math.exp(-cost_diff / temp if temp > 0 else float('-inf')):
+            # لا نقبل جاراً يزيد النقص أو الأخطاء الصارمة، ثم التلدين المحاكي على الانحراف والمرن
+            no_worse_hard = tuple(new_cost[:2]) <= tuple(current_cost[:2])
+            if no_worse_hard and (cost_diff < 0 or random.random() < math.exp(-cost_diff / temp if temp > 0 else float('-inf'))):
                 current_solution, current_cost = final_neighbor, new_cost
                 
                 if new_cost < best_cost:
@@ -858,8 +898,8 @@ def run_post_processing_swaps(schedule, prof_assignments, prof_workload, prof_la
     other_hall_weight = float(settings.get('otherHallWeight', 1.0))
     duty_patterns = settings.get('dutyPatterns', {})
     unavailable_days = settings.get('unavailableDays', {})
-    max_shifts = int(settings.get('maxShifts', '0')) if settings.get('maxShifts', '0') != '0' else float('inf')
-    max_large_hall_shifts = int(settings.get('maxLargeHallShifts', '2')) if settings.get('maxLargeHallShifts', '2') != '0' else float('inf')
+    max_shifts = _parse_limit(settings.get('maxShifts'), '0')
+    max_large_hall_shifts = _parse_limit(settings.get('maxLargeHallShifts'), '2')
     
     temp_schedule = copy.deepcopy(schedule)
     
@@ -903,7 +943,8 @@ def run_post_processing_swaps(schedule, prof_assignments, prof_workload, prof_la
                 'dutyPatterns': duty_patterns,
                 'unavailableDays': unavailable_days,
                 'maxShifts': max_shifts,
-                'maxLargeHallShifts': max_large_hall_shifts
+                'maxLargeHallShifts': max_large_hall_shifts,
+                'exclusiveProfessors': settings.get('exclusiveProfessors', [])
             }
 
             if is_assignment_valid(least_burdened_prof, exam, temp_assignments, temp_large_counts, settings_for_validation, date_map):
@@ -958,7 +999,8 @@ def run_variable_neighborhood_search(initial_schedule, settings, all_professors,
         'dutyPatterns': duty_patterns,
         'unavailableDays': settings.get('unavailableDays', {}),
         'maxShifts': settings.get('maxShifts', '0'),
-        'maxLargeHallShifts': settings.get('maxLargeHallShifts', '2')
+        'maxLargeHallShifts': settings.get('maxLargeHallShifts', '2'),
+        'exclusiveProfessors': settings.get('exclusiveProfessors', [])
     }
 
     current_solution = copy.deepcopy(initial_schedule)
@@ -1143,8 +1185,8 @@ def generate_violation_report(schedule, settings, all_professors):
     unavailable_days = settings.get('unavailableDays', {})
     duty_patterns = settings.get('dutyPatterns', {})
     
-    max_shifts = int(settings.get('maxShifts', '0')) if settings.get('maxShifts', '0') != '0' else float('inf')
-    max_large_hall_shifts = int(settings.get('maxLargeHallShifts', '2')) if settings.get('maxLargeHallShifts', '2') != '0' else float('inf')
+    max_shifts = _parse_limit(settings.get('maxShifts'), '0')
+    max_large_hall_shifts = _parse_limit(settings.get('maxLargeHallShifts'), '2')
     guards_per_large_hall = int(settings.get('guardsLargeHall', 4))
 
     # خريطة الأيام لحساب التتالي
@@ -1258,8 +1300,8 @@ def desperation_repair_pass(schedule, settings, all_professors, duty_patterns, d
     
     unavailable_days = settings.get('unavailableDays', {})
     exclusive_profs = settings.get('exclusiveProfessors', [])
-    max_shifts = int(settings.get('maxShifts', '0')) if settings.get('maxShifts', '0') != '0' else float('inf')
-    max_large_hall_shifts = int(settings.get('maxLargeHallShifts', '2')) if settings.get('maxLargeHallShifts', '2') != '0' else float('inf')
+    max_shifts = _parse_limit(settings.get('maxShifts'), '0')
+    max_large_hall_shifts = _parse_limit(settings.get('maxLargeHallShifts'), '2')
     guards_per_large_hall = int(settings.get('guardsLargeHall', 4))
 
     # 1. إحصاء العبء الحالي لكل أستاذ في الجدول شبه النهائي

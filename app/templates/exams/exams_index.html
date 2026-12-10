@@ -512,6 +512,9 @@
                     <button id="import-manual-dist-btn" class="action-button" style="background-color: #26a69a; color: white; border: none; padding: 10px 15px; border-radius: 4px; cursor: pointer; font-weight: bold;">{{ _('📥 استيراد المخطط') }}</button>
                     <button id="clear-manual-dist-btn" class="action-button" style="background-color: #6c757d; color: white; border: none; padding: 10px 15px; border-radius: 4px; cursor: pointer; font-weight: bold;">{{ _('🔄 العودة للوضع التلقائي') }}</button>
                 </div>
+                <label style="display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 13px; color: #444; cursor: pointer;" title="{{ _('إن لم تُفعَّل، يُعتمد مخططك اليدوي كما هو دون أي تبديل.') }}">
+                    <input type="checkbox" id="allow-pinned-swap"> {{ _('السماح للمحرك الشامل بتبديل أيام المواد المثبّتة لتحسين الحل') }}
+                </label>
                 <input type="file" id="import-manual-dist-input" style="display: none;" accept=".xlsx">
                 <p id="manual-dist-status" style="margin-top: 10px; font-weight: bold; color: green;"></p>
             </div>

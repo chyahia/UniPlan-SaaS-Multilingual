@@ -343,6 +343,10 @@ def background_exam_generation_task(tenant_id, algorithm_choices, algo_params, l
         # 🛠️ تنسيق البيانات لتطابق الخوارزميات الأصلية
         # ==============================================================
         
+        # مخطط المواد اليدوي المثبَّت: لا يبدّل المحرك الشامل مواده
+        # إلا إذا سمح المستخدم بذلك صراحة (خانة في المرحلة 6)
+        allow_swap = str((algo_params or {}).get('allowPinnedSwap', main_settings.get('allowPinnedSwap', False))).lower() in ('true', '1', 'on')
+        main_settings['pinnedSubjects'] = bool(pinned_value) and not allow_swap
         settings_for_placement = dict(main_settings)
         settings_for_placement['examSchedule'] = exam_schedule
         
@@ -417,9 +421,10 @@ def background_exam_generation_task(tenant_id, algorithm_choices, algo_params, l
         # ⚙️ تشغيل سلسلة الخوارزميات (Pipeline)
         # ==============================================================
         
+        # البناء المبدئي للحراسة يكتمل دائماً (سريع)، ليكون عند الإيقاف حلٌّ كامل يُعرض
         current_schedule = complete_schedule_with_guards(
             subject_schedule, main_settings, all_professors, assignments, 
-            all_levels_list, duty_patterns, date_map, all_subjects_list, locked_guards, stop_event, log_queue
+            all_levels_list, duty_patterns, date_map, all_subjects_list, locked_guards, None, log_queue
         )
         
         best_schedule = current_schedule
@@ -439,8 +444,12 @@ def background_exam_generation_task(tenant_id, algorithm_choices, algo_params, l
                 best_schedule, _d1, _d2, _d3 = run_variable_neighborhood_search(best_schedule, main_settings, all_professors, duty_patterns, date_map, log_q=log_queue, locked_guards=locked_guards, stop_event=stop_event)
             
 
-        if best_schedule and not stop_event.is_set():
-            log_queue.put(_("\n✓ انتهت سلسلة الخوارزميات بالكامل. جاري حساب الإحصائيات النهائية..."))
+        if best_schedule:
+            if stop_event.is_set():
+                # عند الإيقاف: نعرض أفضل حل وُجد حتى لحظته بدل ضياع النتيجة
+                log_queue.put(_("\n🛑 تم إيقاف البحث بطلبك. يُعرض أفضل حل وُجد حتى لحظة الإيقاف."))
+            else:
+                log_queue.put(_("\n✓ انتهت سلسلة الخوارزميات بالكامل. جاري حساب الإحصائيات النهائية..."))
 
             log_queue.put(_(">>> جاري تفعيل فريق الطوارئ (جبر النقص الأخير)..."))
             best_schedule = desperation_repair_pass(best_schedule, main_settings, all_professors, duty_patterns, date_map)

@@ -248,7 +248,8 @@ def run_large_neighborhood_search(log_q, all_lectures, days, slots, rooms_data, 
             if temperature > 0.1:
                 current_score = fitness_tuple_to_score(current_fitness)
                 new_score = fitness_tuple_to_score(new_fitness)
-                if random.random() < math.exp(-(new_score - current_score) / temperature):
+                # أُسّ غير موجب: احتمال ≤ 1 ولا فيضان في math.exp
+                if random.random() < math.exp(min(0.0, -(new_score - current_score) / temperature)):
                     accept_move = True
 
         if accept_move:

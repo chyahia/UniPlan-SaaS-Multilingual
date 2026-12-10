@@ -28,7 +28,8 @@ function startGeneration() {
             lnsIter: document.getElementById('lns-iter').value,
             lnsDestroy: document.getElementById('lns-destroy').value,
             vnsIter: document.getElementById('vns-iter').value,
-            vnsK: document.getElementById('vns-k').value
+            vnsK: document.getElementById('vns-k').value,
+            allowPinnedSwap: !!document.getElementById('allow-pinned-swap')?.checked
         }
     };
     

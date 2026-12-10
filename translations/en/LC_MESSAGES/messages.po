@@ -8505,3 +8505,9 @@ msgstr "Stop the search? The best solution found so far will be shown."
 
 msgid "\n🛑 تم إيقاف البحث بطلبك. يُعرض أفضل حل وُجد حتى لحظة الإيقاف."
 msgstr "\n🛑 Search stopped at your request. Showing the best solution found up to that point."
+
+msgid "السماح للمحرك الشامل بتبديل أيام المواد المثبّتة لتحسين الحل"
+msgstr "Allow the unified engine to swap the days of pinned subjects to improve the solution"
+
+msgid "إن لم تُفعَّل، يُعتمد مخططك اليدوي كما هو دون أي تبديل."
+msgstr "If unchecked, your manual plan is used exactly as it is, with no swaps."

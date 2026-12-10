@@ -19,6 +19,8 @@ document.addEventListener('DOMContentLoaded', async () => {
              if (settings.lnsDestroy) document.getElementById('lns-destroy').value = settings.lnsDestroy;
              if (settings.vnsIter) document.getElementById('vns-iter').value = settings.vnsIter;
              if (settings.vnsK) document.getElementById('vns-k').value = settings.vnsK;
+             const allowSwap = document.getElementById('allow-pinned-swap');
+             if (allowSwap) allowSwap.checked = !!settings.allowPinnedSwap;
         }
     } catch (e) {
         console.error(_t('لم يتم العثور على إعدادات محفوظة مسبقاً للخوارزميات:'), e);
@@ -136,6 +138,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 currentSettings.lnsDestroy = document.getElementById('lns-destroy')?.value;
                 currentSettings.vnsIter = document.getElementById('vns-iter')?.value;
                 currentSettings.vnsK = document.getElementById('vns-k')?.value;
+                currentSettings.allowPinnedSwap = !!document.getElementById('allow-pinned-swap')?.checked;
                 
 
                 // الخطوة 4: حفظ البيانات النهائية المكتملة السحابية
