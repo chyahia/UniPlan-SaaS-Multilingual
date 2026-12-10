@@ -8547,3 +8547,6 @@ msgstr "This date is used by more than one day:"
 
 msgid "يوجد توليد قيد التشغيل، وإيقاف البرنامج الآن يقطعه وتضيع نتيجته. هل تريد الإيقاف رغم ذلك؟"
 msgstr "A generation is running; stopping the program now interrupts it and its result is lost. Stop anyway?"
+
+msgid "الخادم لا يستجيب. أغلق نافذة البرنامج ثم أعد فتحه، وإن لم يُفتح فأنهِ launcher.exe من مدير المهام."
+msgstr "The server is not responding. Close the program window and open it again; if it does not open, end launcher.exe in Task Manager."

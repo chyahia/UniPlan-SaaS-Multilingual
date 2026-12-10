@@ -195,3 +195,20 @@ def test_resit_delete_room_exact_match(app, hod):
     after = _resit(app, tid)['level_rooms']
     # «ق2» لم تُسند لأي مستوى، فلا يُحذف شيء من قاعات «ق28» وأمثالها
     assert after == before
+
+
+def test_resit_assign_page_survives_apostrophes(app, hod):
+    import html
+    import re
+    client, token, tid = hod
+    data = load_fixture('resit.json')
+    data['teachers'].append("D'Alembert")
+    data['teacher_subjects']["D'Alembert"] = []
+    _resit(app, tid, data)
+    page = client.get('/resit_exams/assign_subjects').get_data(as_text=True)
+    attrs = re.findall(r"onclick='selectTeacher\((.*?)\)'", page)
+    assert attrs
+    for a in attrs:
+        js = html.unescape(a)
+        assert js.count('"') >= 2 and "'" not in js.split(',')[0]   # الاسم سلسلة JSON سليمة
+    assert any('\\u0027' in a or "D\\u0027Alembert" in a for a in attrs)
