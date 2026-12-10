@@ -8535,3 +8535,12 @@ msgstr "Invalid data"
 
 msgid "❌ عملية مرفوضة: النقل يكون داخل جدول المستوى نفسه."
 msgstr "❌ Rejected: lectures can only be moved within the same level’s timetable."
+
+msgid "هذا اليوم موجود مسبقاً في الهيكل."
+msgstr "This day is already in the structure."
+
+msgid "وقت نهاية الفترة يجب أن يكون بعد وقت بدايتها:"
+msgstr "A period must end after it starts:"
+
+msgid "هذا التاريخ مكرر في أكثر من يوم:"
+msgstr "This date is used by more than one day:"

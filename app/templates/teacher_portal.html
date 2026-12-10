@@ -382,9 +382,11 @@
             for(let slotIndex = 0; slotIndex < maxSlots; slotIndex++) {
                 
                 let timeStr = `{{ _('الحصة') }} ${slotIndex + 1}`;
-                if (structure.length > 0 && structure[0].slots && structure[0].slots[slotIndex]) {
-                    let startTime = structure[0].slots[slotIndex].start;
-                    let endTime = structure[0].slots[slotIndex].end;
+                // أوقات الحصص من اليوم الأكثر حصصاً (كما في الخوارزمية)
+                const longestDay = structure.reduce((a, d) => ((d.slots || []).length > (a.slots || []).length ? d : a), structure[0] || {});
+                if (longestDay && longestDay.slots && longestDay.slots[slotIndex]) {
+                    let startTime = longestDay.slots[slotIndex].start;
+                    let endTime = longestDay.slots[slotIndex].end;
                     timeStr = `${startTime} - ${endTime}`;
                 }
 

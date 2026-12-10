@@ -46,9 +46,22 @@ function closeDayModal() {
     document.getElementById('day-modal').style.display = 'none';
 }
 
+// ترتيب أيام الأسبوع: الخوارزمية تعتمد ترتيب الأيام في الهيكل (الأيام المتتالية، آخر يوم، البدء والإنهاء)،
+// فاليوم المضاف لاحقاً يأخذ مكانه في الأسبوع لا آخر القائمة
+const WEEK_ORDER = ['السبت', 'الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'];
+function sortDays() {
+    const rank = n => { const i = WEEK_ORDER.indexOf(n); return i < 0 ? 99 : i; };
+    scheduleStructure.sort((a, b) => rank(a.name) - rank(b.name));
+}
+
 // تأكيد اختيار اليوم من القائمة المنسدلة
 function confirmDaySelection() {
     const selectedDayName = document.getElementById('selected-day').value;
+    // يومان بالاسم نفسه يجعلان الخوارزمية تخلط بينهما
+    if (scheduleStructure.some(d => d.name === selectedDayName)) {
+        alert(_t('هذا اليوم موجود مسبقاً في الهيكل.'));
+        return;
+    }
 
     if (dayModalAction === 'add') {
         // إضافة يوم جديد فارغ
@@ -75,6 +88,7 @@ function confirmDaySelection() {
         }
     }
 
+    sortDays();
     closeDayModal(); // إخفاء النافذة
     renderStructure(); // إعادة رسم الواجهة
 }
@@ -218,7 +232,7 @@ function renderStructure() {
                         cachedHallsForStruct.forEach(hall => {
                             const checked = c.specific_halls.includes(hall.name) ? 'checked' : '';
                             // تم استخدام margin-inline-start بدلاً من margin-left لضمان التوافق مع LTR/RTL
-                            dayHtml += `<label style="margin-inline-start:10px;"><input type="checkbox" ${checked} onchange="toggleConstraintHall('${day.id}', '${slot.id}', '${c.id}', '${hall.name}', this.checked)"> ${hall.name}</label>`;
+                            dayHtml += `<label style="margin-inline-start:10px;"><input type="checkbox" ${checked} onchange="toggleConstraintHall('${day.id}', '${slot.id}', '${c.id}', ${jsArg(hall.name)}, this.checked)"> ${escHtmlText(hall.name)}</label>`;
                         });
                         dayHtml += `</div>`;
                     }
@@ -227,7 +241,7 @@ function renderStructure() {
                     dayHtml += `<div class="levels-grid">`;
                     cachedLevelsForStruct.forEach(lvl => {
                         const checked = c.levels.includes(lvl) ? 'checked' : '';
-                        dayHtml += `<label><input type="checkbox" ${checked} onchange="toggleConstraintLevel('${day.id}', '${slot.id}', '${c.id}', '${lvl}', this.checked)"> ${lvl}</label>`;
+                        dayHtml += `<label><input type="checkbox" ${checked} onchange="toggleConstraintLevel('${day.id}', '${slot.id}', '${c.id}', ${jsArg(lvl)}, this.checked)"> ${escHtmlText(lvl)}</label>`;
                     });
                     dayHtml += `</div></div>`; // إغلاق constraint-box
                 });
@@ -245,6 +259,16 @@ function renderStructure() {
 // silent: للحفظ الشامل من الزر العلوي (دون رسائل). تعيد true عند النجاح.
 function saveStructure(silent = false) {
     if (!structureLoaded) return Promise.resolve(true); // لم يُفتح التبويب، فلا تعديل يُحفظ
+    // الفترات تُرتَّب حسب وقت بدايتها (الخوارزمية تعتمد ترتيبها)، والفترة التي تنتهي قبل أن تبدأ تُرفض
+    for (const day of scheduleStructure) {
+        if (day.slots.some(s => s.start && s.end && s.end <= s.start)) {
+            alert(_t('وقت نهاية الفترة يجب أن يكون بعد وقت بدايتها:') + ' ' + getTranslatedDayName(day.name));
+            return Promise.resolve(false);
+        }
+        day.slots.sort((a, b) => String(a.start).localeCompare(String(b.start)));
+    }
+    sortDays();
+    renderStructure();
     return fetch('/api/structure', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

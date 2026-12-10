@@ -23,6 +23,17 @@ def _room_type(t):
     return t
 
 
+def structure_days_slots(structure_data):
+    """أسماء الأيام، وتسميات الفترات من اليوم الأكثر فترات.
+    (كانت تؤخذ من اليوم الأول وحده: يوم أطول منه تُهمل فتراته الزائدة، ويوم أقصر منه
+    تُوضع فيه حصص في فترات لا وجود لها. فترات اليوم الأقصر الناقصة تُمنع في السياق.)"""
+    structure_data = structure_data or []
+    days = [d['name'] for d in structure_data]
+    longest = max(structure_data, key=lambda d: len(d.get('slots') or []), default=None)
+    slots = [f"{s['start']}-{s['end']}" for s in longest['slots']] if longest and longest.get('slots') else []
+    return days, slots
+
+
 def load_teaching_context(tenant_id):
     teachers_list = Teacher.query.filter_by(tenant_id=tenant_id).all()
     teacher_map = {t.id: t.name for t in teachers_list}
@@ -50,10 +61,8 @@ def load_teaching_context(tenant_id):
     structure_data = json.loads(struct_setting.value) if struct_setting and struct_setting.value else []
     conditions_data = json.loads(cond_setting.value) if cond_setting and cond_setting.value else {}
 
-    days = [d['name'] for d in structure_data]
+    days, slots = structure_days_slots(structure_data)
     day_to_idx = {d: i for i, d in enumerate(days)}
-    slots = [f"{s['start']}-{s['end']}" for s in structure_data[0]['slots']] \
-        if structure_data and structure_data[0].get('slots') else []
 
     rules_grid = [[[] for _s in slots] for _d in days]
     rule_types = {'regular': 'SMALL_HALLS_ONLY', 'specific': 'SPECIFIC_LARGE_HALL', 'none': 'NO_HALLS_ALLOWED'}
@@ -62,10 +71,12 @@ def load_teaching_context(tenant_id):
             if s_idx >= len(slots):
                 continue
             for constr in slot_obj.get('constraints') or []:
+                halls = [h for h in (constr.get('specific_halls') or []) if h]
                 rules_grid[d_idx][s_idx].append({
                     'rule_type': rule_types.get(constr.get('room_rule'), 'ANY_HALL'),
                     'levels': constr.get('levels', []),
-                    'hall_name': constr['specific_halls'][0] if constr.get('specific_halls') else None})
+                    'hall_name': halls[0] if halls else None,
+                    'hall_names': halls})   # كل المدرجات المحددة (كان يُعتمد الأول وحده)
 
     teacher_rules = conditions_data.get('teacher_rules') or {}
     global_rules = conditions_data.get('global') or {}
@@ -106,6 +117,9 @@ def load_teaching_context(tenant_id):
     consecutive_large_hall_rule = global_rules.get('consecutive_hall_ban', 'none')
 
     globally_unavailable_slots = set()
+    for d_idx, day_obj in enumerate(structure_data):
+        for s_idx in range(len(day_obj.get('slots') or []), len(slots)):
+            globally_unavailable_slots.add((d_idx, s_idx))
     if global_rules.get('rest_tue_pm') and 'الثلاثاء' in day_to_idx and len(slots) >= 2:
         globally_unavailable_slots.update([(day_to_idx['الثلاثاء'], len(slots) - 1), (day_to_idx['الثلاثاء'], len(slots) - 2)])
     if global_rules.get('rest_last_day_pm') and days and slots:

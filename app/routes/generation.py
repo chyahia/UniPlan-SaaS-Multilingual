@@ -402,10 +402,8 @@ def import_excel():
         tenant_id = session.get('tenant_id')
         struct_setting = Setting.query.filter_by(key='schedule_structure', tenant_id=tenant_id).first()
         if struct_setting and struct_setting.value:
-            structure_data = json.loads(struct_setting.value)
-            days = [d['name'] for d in structure_data]
-            if structure_data and structure_data[0].get('slots'):
-                slots = [f"{s['start']}-{s['end']}" for s in structure_data[0]['slots']]
+            from app.services.teaching_context import structure_days_slots
+            days, slots = structure_days_slots(json.loads(struct_setting.value))
     
     if not days or not slots:
         return jsonify({"error": _("لم يتم العثور على هيكل الأيام والحصص. يرجى إعداده في المرحلة 4 أولاً.")}), 400
@@ -953,10 +951,8 @@ def import_comprehensive_excel():
     if not days or not slots:
         struct_setting = Setting.query.filter_by(key='schedule_structure', tenant_id=tenant_id).first()
         if struct_setting and struct_setting.value:
-            structure_data = json.loads(struct_setting.value)
-            days = [d['name'] for d in structure_data]
-            if structure_data and structure_data[0].get('slots'):
-                slots = [f"{s['start']}-{s['end']}" for s in structure_data[0]['slots']]
+            from app.services.teaching_context import structure_days_slots
+            days, slots = structure_days_slots(json.loads(struct_setting.value))
     
     if not days or not slots:
         return jsonify({"error": _("لم يتم العثور على هيكل الأيام والحصص. يرجى إعداده في المرحلة 4 أولاً.")}), 400

@@ -161,12 +161,12 @@ function addTimeSlotUI(container) {
 
         primaryLevelsHtml += `
             <label style="display:inline-flex; align-items:center; margin-left:10px; margin-bottom:5px; background:#e8f5e9; padding:4px 10px; border-radius:4px; border:1px solid #c8e6c9; cursor:pointer; font-size:14px;">
-                <input type="checkbox" class="pri-check" value="${level}" id="${priId}" onchange="syncCheckboxesJS('${priId}', '${resId}')" style="margin-left:5px;"> ${level}
+                <input type="checkbox" class="pri-check" value="${escHtmlText(level)}" id="${priId}" onchange="syncCheckboxesJS('${priId}', '${resId}')" style="margin-left:5px;"> ${escHtmlText(level)}
             </label>`;
 
         reserveLevelsHtml += `
             <label style="display:inline-flex; align-items:center; margin-left:10px; margin-bottom:5px; background:#fff; padding:4px 10px; border-radius:4px; border:1px solid #ffeeba; cursor:pointer; font-size:14px;">
-                <input type="checkbox" class="res-check" value="${level}" id="${resId}" onchange="syncCheckboxesJS('${resId}', '${priId}')" style="margin-left:5px;"> ${level}
+                <input type="checkbox" class="res-check" value="${escHtmlText(level)}" id="${resId}" onchange="syncCheckboxesJS('${resId}', '${priId}')" style="margin-left:5px;"> ${escHtmlText(level)}
             </label>`;
     });
 
@@ -268,11 +268,18 @@ function saveExamSchedule(silent = false) {
     if (silent && document.querySelectorAll('.exam-day').length === 0) return Promise.resolve(true);
     const examSchedule = {};
     let hasErrors = false;
+    let duplicateDate = null;
+    let badSlotDate = null;
 
     document.querySelectorAll('.exam-day').forEach((dayDiv) => {
         const date = dayDiv.querySelector('.exam-date-input').value;
         if (!date) {
             hasErrors = true;
+            return;
+        }
+        // يومان بالتاريخ نفسه: كان الثاني يمحو فترات الأول بصمت
+        if (date in examSchedule) {
+            duplicateDate = date;
             return;
         }
         
@@ -285,6 +292,7 @@ function saveExamSchedule(silent = false) {
             const primaryLevels = Array.from(slotDiv.querySelectorAll('.pri-check:checked')).map(cb => cb.value);
             const reserveLevels = Array.from(slotDiv.querySelectorAll('.res-check:checked')).map(cb => cb.value);
 
+            if (start && end && end <= start) badSlotDate = date;
             if (start && end && (primaryLevels.length > 0 || reserveLevels.length > 0)) {
                 examSchedule[date].push({ 
                     time: `${start}-${end}`, 
@@ -299,6 +307,16 @@ function saveExamSchedule(silent = false) {
         showNotification(_t('يوجد أيام بدون تاريخ! يرجى تحديد التاريخ لكل يوم.'), 'error');
         return Promise.resolve(false);
     }
+    if (duplicateDate) {
+        showNotification(_t('هذا التاريخ مكرر في أكثر من يوم:') + ' ' + duplicateDate, 'error');
+        return Promise.resolve(false);
+    }
+    if (badSlotDate) {
+        showNotification(_t('وقت نهاية الفترة يجب أن يكون بعد وقت بدايتها:') + ' ' + badSlotDate, 'error');
+        return Promise.resolve(false);
+    }
+    // الفترات مرتبة حسب وقت بدايتها داخل كل يوم
+    Object.values(examSchedule).forEach(slots => slots.sort((a, b) => a.time.localeCompare(b.time)));
 
     if (Object.keys(examSchedule).length === 0) {
         showNotification(_t('لا يوجد بيانات لحفظها. أضف يوماً وفترة واحدة ومستوى واحداً على الأقل.'), 'error');

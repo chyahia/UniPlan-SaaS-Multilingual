@@ -1613,7 +1613,8 @@ def _find_valid_and_available_room(lecture, day_idx, slot_idx, final_schedule, r
                 elif rule_type == 'SMALL_HALLS_ONLY': current_level_allowed_types.add('صغيرة')
                 elif rule_type == 'SPECIFIC_LARGE_HALL':
                     current_level_allowed_types.add('كبيرة')
-                    if hall := rule.get('hall_name'): allowed_specific_rooms_per_level.append({hall})
+                    halls = set(rule.get('hall_names') or ([rule['hall_name']] if rule.get('hall_name') else []))
+                    if halls: allowed_specific_rooms_per_level.append(halls)
             allowed_types_per_level_list.append(current_level_allowed_types)
 
     final_required_rooms = None

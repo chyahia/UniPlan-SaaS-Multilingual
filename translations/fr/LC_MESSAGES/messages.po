@@ -7934,3 +7934,12 @@ msgstr "Données invalides"
 
 msgid "❌ عملية مرفوضة: النقل يكون داخل جدول المستوى نفسه."
 msgstr "❌ Refusé : le déplacement se fait dans l’emploi du temps du même niveau."
+
+msgid "هذا اليوم موجود مسبقاً في الهيكل."
+msgstr "Ce jour figure déjà dans la structure."
+
+msgid "وقت نهاية الفترة يجب أن يكون بعد وقت بدايتها:"
+msgstr "Une période doit se terminer après son début :"
+
+msgid "هذا التاريخ مكرر في أكثر من يوم:"
+msgstr "Cette date est utilisée par plusieurs jours :"
