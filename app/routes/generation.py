@@ -85,6 +85,64 @@ class SchedulingStateProxy:
         return key in ['should_stop', 'force_mutation', 'mutation_intensity']
 
 
+# ================= استعادة هوية المحاضرات بعد الاستيراد من Excel =================
+import re as _re
+_TAG_RE = _re.compile(r'\[(مح|أم|أت)\]')
+
+
+def _clean_course_name(name):
+    """اسم المادة دون وسم الطبيعة ودون فراغات زائدة (كما في «القائمة الشاملة»)."""
+    return ' '.join(_TAG_RE.sub(' ', str(name or '')).split())
+
+
+def _sheet_safe(name):
+    return str(name).replace("/", "-").replace("\\", "-").replace("*", "").replace("?", "")[:31]
+
+
+def _restore_imported_lectures(schedule, tenant_id):
+    """يربط كل محاضرة مستوردة بمادتها في قاعدة البيانات: يعيد اسمها الأصلي ومعرّفها ونوع قاعتها
+    وطبيعتها ومستوياتها، مع الإبقاء على الأستاذ والقاعة كما في الملف (قد يكون المستخدم عدّلهما).
+    بدون ذلك لا تعمل أداة الضغط على الجدول المستورد، وتتغير أسماء بعض المواد."""
+    teacher_map = {t.id: t.name for t in Teacher.query.filter_by(tenant_id=tenant_id).all()}
+    by_full, by_clean, by_clean_any = {}, {}, {}
+    for c in Course.query.filter_by(tenant_id=tenant_id).all():
+        rtype = c.room_type
+        if rtype in ['عادية', 'قاعة', 'صغيرة']: rtype = 'صغيرة'
+        elif rtype in ['مدرج', 'كبيرة']: rtype = 'كبيرة'
+        info = {'id': c.id, 'name': c.name, 'room_type': rtype, 'course_nature': c.course_nature,
+                'levels': [l.name for l in c.levels], 'teacher': teacher_map.get(c.teacher_id)}
+        for lvl in info['levels']:
+            by_full.setdefault((lvl, c.name.strip()), []).append(info)
+            by_clean.setdefault((lvl, _clean_course_name(c.name)), []).append(info)
+        by_clean_any.setdefault(_clean_course_name(c.name), []).append(info)
+
+    def pick(cands, teacher):
+        if not cands: return None
+        same_teacher = [x for x in cands if x['teacher'] and x['teacher'] == teacher]
+        return (same_teacher or cands)[0]
+
+    for level, grid in schedule.items():
+        for day in grid:
+            for slot in day:
+                for lec in slot:
+                    name = str(lec.get('name', '')).strip()
+                    teacher = lec.get('teacher_name')
+                    info = (pick(by_full.get((level, name)), teacher)
+                            or pick(by_clean.get((level, _clean_course_name(name))), teacher)
+                            or pick(by_clean_any.get(_clean_course_name(name)), teacher))
+                    if not info: continue
+                    lec.update({'id': info['id'], 'name': info['name'], 'room_type': info['room_type'],
+                                'course_nature': info['course_nature'], 'levels': info['levels']})
+    return schedule
+
+
+def _save_schedule_result(tenant_id, schedule):
+    res_setting = Setting.query.filter_by(key='schedule_result', tenant_id=tenant_id).first()
+    if res_setting: res_setting.value = json.dumps(schedule)
+    else: db.session.add(Setting(key='schedule_result', value=json.dumps(schedule), tenant_id=tenant_id))
+    db.session.commit()
+
+
 # ================= مسارات الواجهة الأمامية (Flask API) =================
 
 @generation_bp.route('/api/generate', methods=['POST'])
@@ -401,6 +459,9 @@ def import_excel():
         # ⬅️ تأكد من أن هذا الجزء خارج حلقة (for sheet_name in wb.sheetnames)
         # ✨ جلب جميع القاعات من قاعدة البيانات بطريقة SQLAlchemy الآمنة للسحابة
         tenant_id = session.get('tenant_id')
+        # ربط المحاضرات بموادها (المعرّف، نوع القاعة...) وحفظ الجدول المستورد كنتيجة حالية
+        _restore_imported_lectures(new_schedule, tenant_id)
+        _save_schedule_result(tenant_id, new_schedule)
         all_rooms = [r.name for r in Room.query.filter_by(tenant_id=tenant_id).all()]
 
         # ✨ حساب القاعات الفارغة المحدثة للجدول الشبكي
@@ -1234,10 +1295,17 @@ def import_comprehensive_excel():
         new_schedule = {}
         new_prof_schedules = {}
         
+        # اسم الورقة قد يكون مقتطعاً (31 حرفاً) أو معدّلاً: نعيده إلى اسم المستوى الحقيقي
+        db_levels = [l.name for l in Level.query.filter_by(tenant_id=tenant_id).all()]
         for sheet_name in wb.sheetnames:
             if sheet_name in ["فارغ", "Empty", "Vide"]: continue
             ws = wb[sheet_name]
-            level_name = sheet_name 
+            level_name = sheet_name
+            level_col = ws.cell(row=2, column=7).value   # عمود «المستوى» في الملفات المصدَّرة حديثاً
+            if level_col and str(level_col).strip() not in ignore_texts:
+                level_name = str(level_col).strip()
+            elif sheet_name not in db_levels:
+                level_name = next((l for l in db_levels if _sheet_safe(l) == sheet_name), sheet_name)
             
             grid = [[ [] for _ in slots ] for _ in days]
             
@@ -1284,6 +1352,9 @@ def import_comprehensive_excel():
                         new_prof_schedules[teacher_name][day_idx][slot_idx].append(lec)
             
             new_schedule[level_name] = grid
+
+        _restore_imported_lectures(new_schedule, tenant_id)
+        _save_schedule_result(tenant_id, new_schedule)
             
         # حساب القاعات الفارغة المحدثة
         free_rooms = [[ [] for _ in slots ] for _ in days]

@@ -7913,3 +7913,6 @@ msgstr "Si cette case n'est pas cochée, votre plan manuel est utilisé tel quel
 
 msgid "[STOP] تم إيقاف البحث. يُعرض أفضل حل وُجد حتى لحظة الإيقاف."
 msgstr "[STOP] Recherche arrêtée. La meilleure solution trouvée jusqu'à l'arrêt est affichée."
+
+msgid "⚠️ مواد مشتركة وُضعت في أوقات مختلفة بين أوراق مستوياتها، فاعتُمد أول موضع لها: {subjects}"
+msgstr "⚠️ Des matières communes ont été placées à des moments différents sur les feuilles de leurs niveaux ; la première position a été retenue : {subjects}"

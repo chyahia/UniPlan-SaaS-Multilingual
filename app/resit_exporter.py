@@ -130,6 +130,24 @@ def format_paragraph(p, font_size=14, bold=False, align_center=False, lang='ar')
                 bCs.set(qn('w:val'), '1')
                 rPr.append(bCs)
 
+def _days_and_times(schedule, distribution):
+    """أيام الهيكل وأوقاته، مضافاً إليها ما في الجدول الموزع ولم يعد في الهيكل
+    (هيكل عُدّل بعد التوزيع، أو جدول مستورد من Excel)، حتى لا يسقط امتحان من الوثيقة بصمت."""
+    days = list(schedule.keys())
+    times_list = []
+    for d in days:
+        for slot in schedule[d]:
+            if slot['time'] not in times_list:
+                times_list.append(slot['time'])
+    for d, times in (distribution or {}).items():
+        if d not in days:
+            days.append(d)
+        for t in times:
+            if t not in times_list:
+                times_list.append(t)
+    return days, times_list
+
+
 def generate_levels_word(db, distribution, lang='ar'):
     doc = setup_landscape_doc()
     t = RESIT_TRANSLATIONS.get(lang, RESIT_TRANSLATIONS['ar'])
@@ -137,15 +155,14 @@ def generate_levels_word(db, distribution, lang='ar'):
     h = doc.add_heading(t['title_levels'], 0)
     format_paragraph(h, font_size=20, bold=True, align_center=True, lang=lang)
     
-    levels = db.get('levels', [])
+    levels = list(db.get('levels', []))
     schedule = db.get('schedule', {})
+    for times in (distribution or {}).values():
+        for lv_dict in times.values():
+            for lv in lv_dict:
+                if lv not in levels: levels.append(lv)
     
-    days = list(schedule.keys())
-    times_list = []
-    for d in days:
-        for slot in schedule[d]:
-            if slot['time'] not in times_list:
-                times_list.append(slot['time'])
+    days, times_list = _days_and_times(schedule, distribution)
                 
     for level in levels:
         h_lvl = doc.add_heading(f"{t['level']} {level}", level=1)
@@ -219,16 +236,18 @@ def generate_teachers_word(db, distribution, lang='ar'):
     h = doc.add_heading(t['title_teachers'], 0)
     format_paragraph(h, font_size=20, bold=True, align_center=True, lang=lang)
     
-    teachers = db.get('teachers', [])
+    teachers = list(db.get('teachers', []))
     schedule = db.get('schedule', {})
+    # حارس في الجدول ليس في القائمة (حُذف أو أُضيف في Excel) يبقى له جدوله
+    for times in (distribution or {}).values():
+        for lv_dict in times.values():
+            for level_data in lv_dict.values():
+                for guards in level_data.get('rooms', {}).values():
+                    for g in guards:
+                        if g not in teachers: teachers.append(g)
     teacher_subjects = db.get('teacher_subjects', {})
     
-    days = list(schedule.keys())
-    times_list = []
-    for d in days:
-        for slot in schedule[d]:
-            if slot['time'] not in times_list:
-                times_list.append(slot['time'])
+    days, times_list = _days_and_times(schedule, distribution)
                 
     for teacher in teachers:
         h_t = doc.add_heading(f"{t['teacher']} {teacher}", level=1)

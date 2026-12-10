@@ -410,8 +410,16 @@ def export_comprehensive_list():
         if not schedule:
             pd.DataFrame([t['empty']]).to_excel(writer, sheet_name=t['empty'], index=False)
         
+        used_titles = set()
         for level, grid in schedule.items():
             safe_title = str(t['levels_map'].get(level, level)).replace("/", "-").replace("\\", "-").replace("*", "").replace("?", "")[:31]
+            # مستويان يشتركان في أول 31 حرفاً: لا تُكتب ورقة فوق أخرى
+            base, n = safe_title, 2
+            while safe_title in used_titles:
+                suffix = f" ({n})"
+                safe_title = base[:31 - len(suffix)] + suffix
+                n += 1
+            used_titles.add(safe_title)
             flat_data = []
             
             for d_idx, day_name in enumerate(days):
@@ -432,12 +440,13 @@ def export_comprehensive_list():
                         clean_course_name = course_name_full.replace('[مح]', '').replace('[أم]', '').replace('[أت]', '').strip()
                         if not clean_course_name: clean_course_name = course_name_full
                         
-                        flat_data.append([translated_day, slot_name, teacher_name, clean_course_name, course_type, room_name])
+                        # العمود الأخير: اسم المستوى كاملاً، ليُستعاد عند الاستيراد ولو اقتُطع اسم الورقة
+                        flat_data.append([translated_day, slot_name, teacher_name, clean_course_name, course_type, room_name, level])
             
             if not flat_data:
-                flat_data = [["-", "-", "-", "-", "-", "-"]]
+                flat_data = [["-", "-", "-", "-", "-", "-", level]]
                 
-            headers = [t['day'], t['time'], t['teacher'], t['course'], t['nature'], t['room']]
+            headers = [t['day'], t['time'], t['teacher'], t['course'], t['nature'], t['room'], t['level']]
             df = pd.DataFrame(flat_data, columns=headers)
             df.to_excel(writer, sheet_name=safe_title, index=False)
             
@@ -463,6 +472,7 @@ def export_comprehensive_list():
             worksheet.column_dimensions['D'].width = 30 
             worksheet.column_dimensions['E'].width = 18 
             worksheet.column_dimensions['F'].width = 15 
+            worksheet.column_dimensions['G'].width = 28
             worksheet.auto_filter.ref = worksheet.dimensions
             
     output.seek(0)

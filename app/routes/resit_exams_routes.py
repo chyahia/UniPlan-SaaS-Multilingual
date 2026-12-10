@@ -1062,6 +1062,8 @@ def import_excel():
             new_schedule = {}
 
             xls = pd.read_excel(file, sheet_name=None, index_col=0, dtype=str)
+            # «بدون حراس» بأي لغة صُدِّر بها الملف ليس اسم حارس
+            no_guards = {'بدون حراس', 'Without invigilators', 'Sans surveillants', _('بدون حراس')}
 
             for sheet_name, df in xls.items():
                 for excel_day in df.columns:
@@ -1105,7 +1107,7 @@ def import_excel():
                                             if ':' in r_block:
                                                 r_name, r_guards = r_block.split(':', 1)
                                                 r_name = r_name.strip()
-                                                guards_list = [g.strip() for g in r_guards.split('،') if g.strip() and g.strip() != _('بدون حراس')]
+                                                guards_list = [g.strip() for g in r_guards.split('،') if g.strip() and g.strip() not in no_guards]
                                                 new_schedule[clean_day][time_val][level]["rooms"][r_name] = guards_list
 
             update_complex_state('final_schedule', new_schedule)

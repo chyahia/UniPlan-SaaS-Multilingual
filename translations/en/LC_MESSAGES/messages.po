@@ -8514,3 +8514,6 @@ msgstr "If unchecked, your manual plan is used exactly as it is, with no swaps."
 
 msgid "[STOP] تم إيقاف البحث. يُعرض أفضل حل وُجد حتى لحظة الإيقاف."
 msgstr "[STOP] Search stopped. Showing the best solution found up to that point."
+
+msgid "⚠️ مواد مشتركة وُضعت في أوقات مختلفة بين أوراق مستوياتها، فاعتُمد أول موضع لها: {subjects}"
+msgstr "⚠️ Shared subjects were placed at different times on their levels' sheets; the first position was kept: {subjects}"

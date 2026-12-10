@@ -634,7 +634,7 @@ def export_manual_distribution_template():
                 cell_texts = []
                 for s in unplaced_subjects:
                     s_tuple = tuple(sorted([clean_string_for_matching(l) for l in s.get('levels', [])]))
-                    owner = subject_owners.get((clean_string_for_matching(s['name']), s_tuple), _('غير محدد'))
+                    owner = subject_owners.get((clean_string_for_matching(s['name']), s_tuple), 'غير محدد')
                     cell_texts.append(f"{s['name']}\n::: {owner}\n::: {s['level']}")
                 if all_dates:
                     df_level.at[unplaced_row_name, all_dates[0]] = "\n\n====================\n\n".join(cell_texts)
@@ -696,6 +696,9 @@ def import_manual_distribution():
             for r in l.rooms: level_hall_assignments[l.name].append({'name': r.name, 'type': r.type})
 
         pinned_count = 0
+        seen = {}          # (المادة، المستوى) -> (التاريخ، الوقت): المادة المشتركة تظهر في ورقة كل مستوى من مستوياتها
+        conflicts = []
+        not_specified = {'غير محدد', 'Not specified', 'Non précisé', 'Non spécifié'}
         for sheet_name, df in xls.items():
             for date in df.columns:
                 for time in df.index:
@@ -721,8 +724,22 @@ def import_manual_distribution():
                                     if len(parts) >= 3 and date and time_str and "مواد غير موزعة" not in time_str and "Unassigned Subjects" not in time_str:
                                         
                                         subject_name, professor_name, level_name = parts[0], parts[1], parts[2]
-                                        halls_details = level_hall_assignments.get(level_name, [])
+                                        if professor_name in not_specified: professor_name = 'غير محدد'
                                         levels_list = level_name.split(' + ') if ' + ' in level_name else [level_name]
+                                        slot_key = (str(date).strip(), time_str.strip())
+                                        subj_key = (subject_name, level_name)
+                                        if subj_key in seen:
+                                            if seen[subj_key] != slot_key:
+                                                conflicts.append(subject_name)
+                                            continue
+                                        seen[subj_key] = slot_key
+                                        # قاعات المادة المشتركة: قاعات مستوياتها كلها
+                                        halls_details, hall_names = [], set()
+                                        for lvl in levels_list:
+                                            for h in level_hall_assignments.get(lvl.strip(), []):
+                                                if h['name'] not in hall_names:
+                                                    hall_names.add(h['name'])
+                                                    halls_details.append(h)
                                         
                                         exam = {
                                             "date": str(date).strip(), "time": time_str.strip(),
@@ -739,7 +756,11 @@ def import_manual_distribution():
         if setting: setting.value = value_str
         else: db.session.add(ExamSetting(key='pinned_subject_schedule', value=value_str, tenant_id=tenant_id))
         db.session.commit()
-        return jsonify({"success": True, "message": _("تم استيراد وتثبيت {pinned_count} مادة بنجاح.").format(pinned_count=pinned_count)})
+        message = _("تم استيراد وتثبيت {pinned_count} مادة بنجاح.").format(pinned_count=pinned_count)
+        if conflicts:
+            message += "\n" + _("⚠️ مواد مشتركة وُضعت في أوقات مختلفة بين أوراق مستوياتها، فاعتُمد أول موضع لها: {subjects}").format(
+                subjects="، ".join(sorted(set(conflicts))))
+        return jsonify({"success": True, "message": message, "conflicts": sorted(set(conflicts))})
     except Exception as e: 
         import traceback; traceback.print_exc()
         return jsonify({"error": public_error(e)}), 500
@@ -915,6 +936,9 @@ def import_final_excel():
         
         xls = pd.read_excel(file, sheet_name=None, index_col=0, dtype=str)
         final_schedule = defaultdict(lambda: defaultdict(list))
+        # نوع كل قاعة من قاعدة البيانات (الملف لا يحمله)، لتبقى إحصاءات القاعات الكبيرة صحيحة
+        from app.database import ExamRoom
+        hall_types = {r.name.strip(): r.type for r in ExamRoom.query.filter_by(tenant_id=tenant_id).all()}
         
         # ✨ دالة مساعدة لاستخلاص البيانات الصافية متجاهلة المفاتيح
         def extract_val(text):
@@ -960,7 +984,7 @@ def import_final_excel():
                                         "level": level_val,
                                         "levels_list": [clean_string_for_matching(l) for l in (level_val.split(' + ') if ' + ' in level_val else [level_val])],
                                         "professor": prof_val, 
-                                        "halls": [{'name': h.strip(), 'type': _('غير محدد')} for h in halls_val.split('،') if h.strip()],
+                                        "halls": [{'name': h.strip(), 'type': hall_types.get(h.strip(), 'غير محدد')} for h in halls_val.split('،') if h.strip()],
                                         "guards": [g.strip() for g in guards_val.split('،') if g.strip()]
                                     }
                                     final_schedule[exam['date']][exam['time']].append(exam)
