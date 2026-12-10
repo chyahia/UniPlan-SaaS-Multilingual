@@ -189,7 +189,7 @@ function startGeneration() {
 }
 
 function stopGeneration() {
-    if(confirm(_t("هل أنت متأكد من إيقاف الخوارزمية؟ قد لا يتم حفظ النتائج الحالية."))) {
+    if(confirm(_t("هل أنت متأكد من إيقاف البحث؟ سيُعرض أفضل حل وُجد حتى الآن."))) {
         fetch('/api/stop-generation', { method: 'POST' });
         const btnStop = document.getElementById('btn-stop-gen');
         btnStop.textContent = '⏳ ' + _t("جاري الإيقاف، يرجى الانتظار...");

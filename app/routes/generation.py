@@ -17,7 +17,8 @@ from flask_babel import _  # ✨ استيراد دالة الترجمة
 from app.services.algorithms import (
     run_large_neighborhood_search, run_variable_neighborhood_search, 
     run_greedy_search_for_best_result, refine_and_compact_schedule,
-    set_algorithm_language, StopByUserException
+    set_algorithm_language, StopByUserException,
+    calculate_fitness, calculate_lecture_difficulty
 )
 
 from app.database import db, Teacher, Room, Level, Course, Setting
@@ -45,6 +46,7 @@ class SchedulingStateProxy:
         self.log_q = get_log_queue(tenant_id)
         from flask import current_app
         self.mode = current_app.config.get('APP_MODE')
+        self.best_solution = None   # أفضل حل وجدته LNS/VNS، يُعرض إن أوقف المستخدم البحث
 
     def get(self, key, default=None):
         if key == 'should_stop': 
@@ -63,6 +65,9 @@ class SchedulingStateProxy:
         return default
 
     def __setitem__(self, key, value): 
+        if key == 'best_solution_so_far':
+            self.best_solution = value
+            return
         if key == 'force_mutation' and not value:
             if self.mode == 'desktop': self.log_q.clear_mutation()
             else: 
@@ -661,7 +666,10 @@ def background_generation_task(tenant_id, strict_hierarchy, algorithms, algo_set
         
         current_solution, final_failures = run_greedy_search_for_best_result(
             log_q=log_q, 
-            lectures_sorted=all_lectures,
+            # الأصعب أولاً: أساتذة الأيام المحددة، المدرجات، الأعباء الكبيرة
+            lectures_sorted=sorted(all_lectures, key=lambda lec: calculate_lecture_difficulty(
+                lec, lectures_by_teacher_map.get(lec.get('teacher_name'), []), special_constraints, teacher_constraints),
+                reverse=True),
             days=days, slots=slots, rules_grid=rules_grid, rooms_data=rooms_data, 
             teachers=teachers, all_levels=levels,
             teacher_constraints=teacher_constraints, globally_unavailable_slots=globally_unavailable_slots, 
@@ -680,50 +688,63 @@ def background_generation_task(tenant_id, strict_hierarchy, algorithms, algo_set
         # ✨ ترجمة مع تنسيق المتغير
         log_q.put(_("✅ تم بناء الجدول المبدئي بنجاح! (باقي {count} أخطاء مرنة)").format(count=len(final_failures)))
             
-        if "lns" in algorithms and not scheduling_state.get('should_stop'):
-            # ✨ ترجمة السجل
-            log_q.put(_("\n=== 🌪️ بدء البحث الجواري الواسع (LNS) بتكرارات: {iterations} وتخريب: {ruin_factor}% ===").format(iterations=lns_iterations, ruin_factor=lns_ruin_factor*100))
+        stopped_by_user = False
+        try:
+            if "lns" in algorithms and not scheduling_state.get('should_stop'):
+                # ✨ ترجمة السجل
+                log_q.put(_("\n=== 🌪️ بدء البحث الجواري الواسع (LNS) بتكرارات: {iterations} وتخريب: {ruin_factor}% ===").format(iterations=lns_iterations, ruin_factor=lns_ruin_factor*100))
             
-            current_solution, final_cost, final_failures = run_large_neighborhood_search(
-                log_q, all_lectures, days, slots, rooms_data, teachers, levels, 
-                identifiers_by_level, special_constraints, teacher_constraints, distribution_rule_type, 
-                lectures_by_teacher_map, globally_unavailable_slots, saturday_teachers, teacher_pairs, 
-                day_to_idx, rules_grid, max_iterations=lns_iterations, ruin_factor=lns_ruin_factor, prioritize_primary=True,
-                mutation_hard_intensity=algo_settings.get('mutation_hard_intensity', 4), 
-                mutation_soft_probability=algo_settings.get('mutation_soft_probability', 0.5),
-                scheduling_state=scheduling_state, last_slot_restrictions=last_slot_restrictions, 
-                level_specific_large_rooms=level_specific_large_rooms, specific_small_room_assignments=specific_small_room_assignments, 
-                constraint_severities=constraint_severities, initial_solution=current_solution, 
-                max_sessions_per_day=max_sessions_per_day, consecutive_large_hall_rule=consecutive_large_hall_rule, 
-                progress_channel=scheduling_state, prefer_morning_slots=prefer_morning_slots, 
-                use_strict_hierarchy=strict_hierarchy, non_sharing_teacher_pairs=non_sharing_teacher_pairs,
-                lns_stagnation_threshold=lns_stagnation
-            )
+                current_solution, final_cost, final_failures = run_large_neighborhood_search(
+                    log_q, all_lectures, days, slots, rooms_data, teachers, levels, 
+                    identifiers_by_level, special_constraints, teacher_constraints, distribution_rule_type, 
+                    lectures_by_teacher_map, globally_unavailable_slots, saturday_teachers, teacher_pairs, 
+                    day_to_idx, rules_grid, max_iterations=lns_iterations, ruin_factor=lns_ruin_factor, prioritize_primary=True,
+                    mutation_hard_intensity=algo_settings.get('mutation_hard_intensity', 4), 
+                    mutation_soft_probability=algo_settings.get('mutation_soft_probability', 0.5),
+                    scheduling_state=scheduling_state, last_slot_restrictions=last_slot_restrictions, 
+                    level_specific_large_rooms=level_specific_large_rooms, specific_small_room_assignments=specific_small_room_assignments, 
+                    constraint_severities=constraint_severities, initial_solution=current_solution, 
+                    max_sessions_per_day=max_sessions_per_day, consecutive_large_hall_rule=consecutive_large_hall_rule, 
+                    progress_channel=scheduling_state, prefer_morning_slots=prefer_morning_slots, 
+                    use_strict_hierarchy=strict_hierarchy, non_sharing_teacher_pairs=non_sharing_teacher_pairs,
+                    lns_stagnation_threshold=lns_stagnation
+                )
             
-        if "vns" in algorithms and not scheduling_state.get('should_stop'):
-            # ✨ ترجمة السجل
-            log_q.put(_("\n=== 🌊 بدء البحث الجواري المتغير (VNS) بتكرارات: {iterations} وجوار أقصى: {k_max} ===").format(iterations=vns_iterations, k_max=vns_k_max))
+            if "vns" in algorithms and not scheduling_state.get('should_stop'):
+                # ✨ ترجمة السجل
+                log_q.put(_("\n=== 🌊 بدء البحث الجواري المتغير (VNS) بتكرارات: {iterations} وجوار أقصى: {k_max} ===").format(iterations=vns_iterations, k_max=vns_k_max))
             
-            current_solution, final_cost, final_failures = run_variable_neighborhood_search(
-                log_q, all_lectures, days, slots, rooms_data, teachers, levels,
+                current_solution, final_cost, final_failures = run_variable_neighborhood_search(
+                    log_q, all_lectures, days, slots, rooms_data, teachers, levels,
+                    identifiers_by_level, special_constraints, teacher_constraints, distribution_rule_type,
+                    lectures_by_teacher_map, globally_unavailable_slots, saturday_teachers, teacher_pairs,
+                    day_to_idx, rules_grid, max_iterations=vns_iterations, k_max=vns_k_max, prioritize_primary=True,
+                    mutation_hard_intensity=algo_settings.get('mutation_hard_intensity', 4), 
+                    mutation_soft_probability=algo_settings.get('mutation_soft_probability', 0.5),
+                    scheduling_state=scheduling_state, last_slot_restrictions=last_slot_restrictions, 
+                    level_specific_large_rooms=level_specific_large_rooms, specific_small_room_assignments=specific_small_room_assignments, 
+                    constraint_severities=constraint_severities, algorithm_settings={'vns_local_search_iterations': 10}, 
+                    initial_solution=current_solution, max_sessions_per_day=max_sessions_per_day, 
+                    consecutive_large_hall_rule=consecutive_large_hall_rule, progress_channel=scheduling_state, 
+                    prefer_morning_slots=prefer_morning_slots, use_strict_hierarchy=strict_hierarchy, non_sharing_teacher_pairs=non_sharing_teacher_pairs,
+                    vns_stagnation_threshold=vns_stagnation
+                )
+        except StopByUserException:
+            stopped_by_user = True
+
+        if stopped_by_user or scheduling_state.get('should_stop'):
+            # عند الإيقاف: نعرض أفضل حل وُجد حتى الآن بدل ضياع النتيجة
+            if scheduling_state.best_solution is not None:
+                current_solution = scheduling_state.best_solution
+            _fit, final_failures = calculate_fitness(
+                current_solution, all_lectures, days, slots, teachers, rooms_data, levels,
                 identifiers_by_level, special_constraints, teacher_constraints, distribution_rule_type,
                 lectures_by_teacher_map, globally_unavailable_slots, saturday_teachers, teacher_pairs,
-                day_to_idx, rules_grid, max_iterations=vns_iterations, k_max=vns_k_max, prioritize_primary=True,
-                mutation_hard_intensity=algo_settings.get('mutation_hard_intensity', 4), 
-                mutation_soft_probability=algo_settings.get('mutation_soft_probability', 0.5),
-                scheduling_state=scheduling_state, last_slot_restrictions=last_slot_restrictions, 
-                level_specific_large_rooms=level_specific_large_rooms, specific_small_room_assignments=specific_small_room_assignments, 
-                constraint_severities=constraint_severities, algorithm_settings={'vns_local_search_iterations': 10}, 
-                initial_solution=current_solution, max_sessions_per_day=max_sessions_per_day, 
-                consecutive_large_hall_rule=consecutive_large_hall_rule, progress_channel=scheduling_state, 
-                prefer_morning_slots=prefer_morning_slots, use_strict_hierarchy=strict_hierarchy, non_sharing_teacher_pairs=non_sharing_teacher_pairs,
-                vns_stagnation_threshold=vns_stagnation
-            )
-
-        if scheduling_state.get('should_stop'):
-            # ✨ ترجمة السجل
-            log_q.put(_("\n🛑 تم إيقاف عملية التوزيع من قبل المستخدم."))
-            return
+                day_to_idx, rules_grid, last_slot_restrictions, level_specific_large_rooms,
+                specific_small_room_assignments, constraint_severities, use_strict_hierarchy=False,
+                max_sessions_per_day=max_sessions_per_day, consecutive_large_hall_rule=consecutive_large_hall_rule,
+                prefer_morning_slots=prefer_morning_slots, non_sharing_teacher_pairs=non_sharing_teacher_pairs)
+            log_q.put(_("\n🛑 تم إيقاف البحث بطلبك. يُعرض أفضل حل وُجد حتى لحظة الإيقاف."))
         else:
             # ✨ ترجمة السجل
             log_q.put(_("\n✅ تم الانتهاء من جميع الخوارزميات بنجاح!"))
@@ -745,7 +766,7 @@ def background_generation_task(tenant_id, strict_hierarchy, algorithms, algo_set
             log_q.put(_("📊 تقرير الأخطاء المتبقية في الجدول النهائي:"))
             log_q.put("="*50)
             
-            missing = [f for f in final_failures if f.get('penalty', 0) >= 1000] 
+            missing = [f for f in final_failures if f.get('penalty', 0) >= 1000 and f.get('teacher_name')] 
             hard = [f for f in final_failures if 100 <= f.get('penalty', 0) < 1000] 
             soft = [f for f in final_failures if 0 < f.get('penalty', 0) < 100] 
             unassigned = [f for f in final_failures if not f.get('teacher_name') and f.get('reason') == unassigned_reason]

@@ -8499,3 +8499,9 @@ msgstr "User guide"
 
 msgid "📘 دليل الاستخدام الكامل"
 msgstr "📘 Full user guide"
+
+msgid "هل أنت متأكد من إيقاف البحث؟ سيُعرض أفضل حل وُجد حتى الآن."
+msgstr "Stop the search? The best solution found so far will be shown."
+
+msgid "\n🛑 تم إيقاف البحث بطلبك. يُعرض أفضل حل وُجد حتى لحظة الإيقاف."
+msgstr "\n🛑 Search stopped at your request. Showing the best solution found up to that point."

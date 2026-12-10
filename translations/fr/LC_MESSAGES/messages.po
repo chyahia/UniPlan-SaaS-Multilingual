@@ -7898,3 +7898,9 @@ msgstr "Guide d'utilisation"
 
 msgid "📘 دليل الاستخدام الكامل"
 msgstr "📘 Guide d'utilisation complet"
+
+msgid "هل أنت متأكد من إيقاف البحث؟ سيُعرض أفضل حل وُجد حتى الآن."
+msgstr "Arrêter la recherche ? La meilleure solution trouvée jusqu'ici sera affichée."
+
+msgid "\n🛑 تم إيقاف البحث بطلبك. يُعرض أفضل حل وُجد حتى لحظة الإيقاف."
+msgstr "\n🛑 Recherche arrêtée à votre demande. La meilleure solution trouvée jusqu'à l'arrêt est affichée."

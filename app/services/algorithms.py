@@ -767,9 +767,17 @@ def calculate_schedule_cost(
         for level, day_grid in schedule.items():
             for day_idx, slot_list in enumerate(day_grid):
                 for slot_idx in range(1, len(slot_list)):
-                    common_halls = {lec['room'] for lec in slot_list[slot_idx] if lec.get('room_type') == 'كبيرة'}.intersection({lec['room'] for lec in slot_list[slot_idx - 1] if lec.get('room_type') == 'كبيرة'})
-                    for hall in common_halls:
-                        if consecutive_large_hall_rule == 'all' or consecutive_large_hall_rule == hall:
+                    halls_now = {lec['room'] for lec in slot_list[slot_idx] if lec.get('room_type') == 'كبيرة'}
+                    halls_before = {lec['room'] for lec in slot_list[slot_idx - 1] if lec.get('room_type') == 'كبيرة'}
+                    if consecutive_large_hall_rule == 'all':
+                        # «جميع المدرجات»: لا يبقى المستوى في المدرجات حصتين متتاليتين، ولو اختلف المدرج
+                        if halls_now and halls_before:
+                            involved = [l for l in slot_list[slot_idx] + slot_list[slot_idx - 1] if l.get('room_type') == 'كبيرة']
+                            hall = ' / '.join(sorted(halls_before | halls_now))
+                            conflicts_list.append({"course_name": _("قيد التوالي للمستوى {level}").format(level=level), "teacher_name": "N/A", "reason": _("حدث توالٍ غير مسموح به في القاعة الكبيرة '{hall}'.").format(hall=hall), "penalty": penalty, "involved_lectures": involved})
+                        continue
+                    for hall in halls_now & halls_before:
+                        if consecutive_large_hall_rule == hall:
                             involved = [l for l in slot_list[slot_idx] if l.get('room') == hall] + [l for l in slot_list[slot_idx - 1] if l.get('room') == hall]
                             conflicts_list.append({"course_name": _("قيد التوالي للمستوى {level}").format(level=level), "teacher_name": "N/A", "reason": _("حدث توالٍ غير مسموح به في القاعة الكبيرة '{hall}'.").format(hall=hall), "penalty": penalty, "involved_lectures": involved})
 
@@ -924,14 +932,19 @@ def is_placement_valid(lecture, day_idx, slot_idx, final_schedule, teacher_sched
 
     prof_manual_days_indices = teacher_constraints.get(teacher, {}).get('allowed_days')
     prof_special_constraints = special_constraints.get(teacher, {})
+    # الأيام المحددة يدوياً تُحترم دائماً، مهما كانت قيود البدء والإنهاء
+    if prof_manual_days_indices and day_idx not in prof_manual_days_indices:
+        return False, _("خرق قيد الأيام اليدوي")
     if prof_special_constraints.get('always_s2_to_s4'):
         if slot_idx < 1 or slot_idx > 3: return False, "Strict violation: always_s2_to_s4"
     else:
         if prof_manual_days_indices:
-            if day_idx not in prof_manual_days_indices: return False, _("خرق قيد الأيام اليدوي")
-            first_manual_day_idx, last_manual_day_idx = min(prof_manual_days_indices), max(prof_manual_days_indices)
-            if day_idx == first_manual_day_idx and ((prof_special_constraints.get('start_d1_s2') and slot_idx < 1) or (prof_special_constraints.get('start_d1_s3') and slot_idx < 2)): return False, _("خرق وقت البدء اليدوي")
-            if day_idx == last_manual_day_idx and ((prof_special_constraints.get('end_s3') and slot_idx > 2) or (prof_special_constraints.get('end_s4') and slot_idx > 3)): return False, _("خرق وقت الانتهاء اليدوي")
+            # البدء والإنهاء يخصان أول وآخر يوم يعمل فيه الأستاذ فعلاً (كما في التقييم)
+            worked_days = {d for d, s in teacher_schedule.get(teacher, set())}
+            is_first_day = not worked_days or day_idx <= min(worked_days)
+            is_last_day = not worked_days or day_idx >= max(worked_days)
+            if is_first_day and ((prof_special_constraints.get('start_d1_s2') and slot_idx < 1) or (prof_special_constraints.get('start_d1_s3') and slot_idx < 2)): return False, _("خرق وقت البدء اليدوي")
+            if is_last_day and ((prof_special_constraints.get('end_s3') and slot_idx > 2) or (prof_special_constraints.get('end_s4') and slot_idx > 3)): return False, _("خرق وقت الانتهاء اليدوي")
         else:
             teacher_slots = teacher_schedule.get(teacher, set())
             if not teacher_slots or day_idx < min(d for d, s in teacher_slots):
@@ -1643,7 +1656,12 @@ def calculate_lecture_difficulty(lecture, all_lectures_for_teacher, special_cons
     teacher_name = lecture.get('teacher_name')
 
     # 1. نقاط للأساتذة ذوي الأيام المحددة يدوياً (أعلى أولوية)
-    if teacher_name in manual_days:
+    # manual_days: مجموعة أسماء، أو قاموس قيود الأساتذة (لا يُحتسب إلا من له أيام محددة فعلاً)
+    if isinstance(manual_days, dict):
+        has_manual_days = bool(manual_days.get(teacher_name, {}).get('allowed_days'))
+    else:
+        has_manual_days = teacher_name in manual_days
+    if has_manual_days:
         score += 1000
 
     # إرجاع الحرية: الأولوية القصوى في التوزيع للموارد النادرة (المدرجات)
@@ -1661,7 +1679,7 @@ def calculate_lecture_difficulty(lecture, all_lectures_for_teacher, special_cons
         'يومان متتاليان': 50,
         'ثلاثة أيام متتالية': 50,
         'يومان منفصلان': 40,
-        'ثلاثة ايام منفصلة': 40,
+        'ثلاثة أيام منفصلة': 40,
         'غير محدد': 0
     }
     score += difficulty_order.get(distribution_rule, 0)
@@ -1763,9 +1781,6 @@ def find_slot_for_single_lecture(lecture, final_schedule, teacher_schedule, room
             
         teacher_schedule.setdefault(teacher, set()).add((d_idx, s_idx))
         room_schedule.setdefault(room, set()).add((d_idx, s_idx))
-        if not teacher_constraints.get(teacher, {}).get('allowed_days'):
-            teacher_constraints.setdefault(teacher, {}).setdefault('assigned_days', set()).add(d_idx)
-            
         return True, _("تمت الجدولة بنجاح في أفضل مكان")
     
     return False, _("لم يتم العثور على أي فترة زمنية متاحة تحقق كل القيود.")
@@ -1823,7 +1838,7 @@ def run_greedy_search_for_best_result(
                 current_unplaced_count += 1
                 current_failures.append({
                     "course_name": lecture.get('name'), "teacher_name": lecture.get('teacher_name'),
-                    "reason": message
+                    "reason": message, "penalty": 1000
                 })
 
         greedy_validation_failures = validate_teacher_constraints_in_solution(
