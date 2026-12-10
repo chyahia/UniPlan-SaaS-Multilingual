@@ -8520,3 +8520,6 @@ msgstr "⚠️ Shared subjects were placed at different times on their levels' s
 
 msgid "مراعاة الفجوات: لا يُقبل تبكير حصة إذا فتح فجوة في يوم الأستاذ"
 msgstr "Avoid gaps: do not move a session earlier if it opens a gap in the teacher's day"
+
+msgid "لا يمكن الاستعادة: أسماء المستخدمين التالية مستعملة في قسم آخر: {names}"
+msgstr "Cannot restore: these usernames are already used in another department: {names}"

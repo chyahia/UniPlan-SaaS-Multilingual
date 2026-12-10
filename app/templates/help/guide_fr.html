@@ -255,7 +255,7 @@
 <h3 id="teaching-7">Étape 7 : Sauvegarde et publication</h3>
 <ul>
   <li><b>🗂️ Archives des semestres</b> : <span class="kbd">Enregistrer une copie dans les archives maintenant</span>, et consulter les copies précédentes.</li>
-  <li><b>Base de données globale (.json)</b> : télécharger une copie complète des données du département, ou envoyer une copie pour la restaurer. L'envoi efface les données actuelles et les remplace.</li>
+  <li><b>Base de données globale (.json)</b> : télécharger une copie complète des données du système des emplois du temps (enseignants et leurs comptes, salles, niveaux, matières, contraintes, emplois du temps, vœux), ou envoyer une copie pour la restaurer. L'envoi efface les données actuelles de ce système et les remplace, sans toucher aux données de surveillance et de rattrapage.</li>
   <li><b>🔒 Contrôle de la réception des vœux</b> : ouvrir ou fermer la période de dépôt des vœux, et <span class="kbd">🗑️ Effacer tous les vœux actuels</span> pour préparer un nouveau semestre.</li>
   <li><b>Modification via Excel</b> : <span class="kbd">⬇️ Exporter les emplois du temps (Excel)</span> pour une modification manuelle, puis <span class="kbd">Importer les emplois du temps (Excel)</span>. On peut aussi importer une « liste globale » modifiée pour reconstruire automatiquement les emplois du temps.</li>
   <li><b>Publication</b> : <span class="kbd">📢 Envoyer aux enseignants</span> affiche les emplois du temps dans le portail de l'enseignant ; <span class="kbd">🔕 Retirer les plannings</span> les masque.</li>
@@ -325,7 +325,7 @@
 {{ fig('e6_results', "Résultats finaux et rapport d'équilibre") }}
 
 <h3 id="exams-7">Étape 7 : Sauvegarde et publication</h3>
-<p>Les archives des semestres, le téléchargement ou la restauration de la base du département (.json), l'exportation du planning final vers Excel pour une modification manuelle puis sa réimportation, et l'envoi aux enseignants ou le retrait. Un avertissement liste les enseignants sans compte sur le portail, qui ne peuvent donc pas voir leurs surveillances. Enfin, la zone sensible (réinitialisation des données d'examen).</p>
+<p>Les archives des semestres, le téléchargement ou la restauration de la copie des données de surveillance (.json), distincte de celle des emplois du temps, l'exportation du planning final vers Excel pour une modification manuelle puis sa réimportation, et l'envoi aux enseignants ou le retrait. Un avertissement liste les enseignants sans compte sur le portail, qui ne peuvent donc pas voir leurs surveillances. Enfin, la zone sensible (réinitialisation des données d'examen).</p>
 {{ fig('e7', "Étape 7 du système de surveillance") }}
 </section>
 
@@ -440,11 +440,11 @@
 <h4>J'ai modifié l'emploi du temps dans Excel. Comment le réimporter ?</h4>
 <p>À l'étape 7, Importer les emplois du temps (Excel). Gardez la structure du fichier exporté et ne changez pas les en-têtes de colonnes.</p>
 <h4>Quelle différence entre « Enregistrer les paramètres » et la « sauvegarde .json » ?</h4>
-<p>« Enregistrer les paramètres » ne garde que la structure, les contraintes et les paramètres de l'algorithme. Le fichier .json est une copie complète des données du département : enseignants, matières, emplois du temps et comptes.</p>
+<p>« Enregistrer les paramètres » ne garde que la structure, les contraintes et les paramètres de l'algorithme. Le fichier .json est une copie complète des données du système depuis lequel il a été téléchargé. Chaque système a sa copie à son étape 7 : celle des emplois du temps contient les enseignants et leurs comptes, les matières, les contraintes et les emplois du temps ; celle de la surveillance contient les données d'examens. Gardez les deux.</p>
 <h4>Pourquoi l'année paraît-elle inversée (2027/2026) dans l'interface arabe ?</h4>
 <p>C'est l'ordre d'affichage arabe, de droite à gauche ; l'année est correcte. Les interfaces anglaise et française affichent 2026/2027.</p>
 <h4>Peut-on annuler une « réinitialisation complète » ?</h4>
-<p>Seulement en envoyant une copie .json antérieure : téléchargez donc une sauvegarde avant tout effacement.</p>
+<p>Seulement en envoyant une copie .json antérieure du même système : téléchargez donc une sauvegarde avant tout effacement. La réinitialisation de chaque système n'efface que les données de ce système.</p>
 <h4>Où sont conservées les données dans la version de bureau ?</h4>
 <p>Dans le fichier de base de données du dossier <code>instance</code>, à côté du programme, ou dans le dossier de données de l'utilisateur si le programme est installé dans Program Files. Copiez ce fichier régulièrement par précaution.</p>
 </section>

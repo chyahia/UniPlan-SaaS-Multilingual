@@ -7919,3 +7919,6 @@ msgstr "⚠️ Des matières communes ont été placées à des moments différe
 
 msgid "مراعاة الفجوات: لا يُقبل تبكير حصة إذا فتح فجوة في يوم الأستاذ"
 msgstr "Éviter les trous : ne pas avancer une séance si cela crée un trou dans la journée de l'enseignant"
+
+msgid "لا يمكن الاستعادة: أسماء المستخدمين التالية مستعملة في قسم آخر: {names}"
+msgstr "Restauration impossible : ces noms d'utilisateur sont déjà utilisés dans un autre département : {names}"

@@ -255,7 +255,7 @@
 <h3 id="teaching-7">Stage 7: Backup and publishing</h3>
 <ul>
   <li><b>🗂️ Semester archive</b>: <span class="kbd">Save a copy to the archive now</span>, and view earlier copies.</li>
-  <li><b>Comprehensive database (.json)</b>: download a full copy of the department's data, or upload a copy to restore it. Uploading erases the current data and replaces it.</li>
+  <li><b>Comprehensive database (.json)</b>: download a full copy of the Timetable System's data (teachers and their accounts, rooms, levels, subjects, constraints, timetables, preferences), or upload a copy to restore it. Uploading erases this system's current data and replaces it; it does not touch the invigilation and resit data.</li>
   <li><b>🔒 Control Preferences Reception</b>: open or close the period in which teachers can submit preferences, and <span class="kbd">🗑️ Clear all current preferences</span> to prepare for a new semester.</li>
   <li><b>Editing through Excel</b>: <span class="kbd">⬇️ Export Timetables (Excel)</span> for manual editing, then <span class="kbd">Import Timetables (Excel)</span>. An edited “comprehensive list” can also be imported to rebuild the timetables from it automatically.</li>
   <li><b>Publishing</b>: <span class="kbd">📢 Send to Teachers</span> shows the timetables in the Teacher Portal; <span class="kbd">🔕 Withdraw Timetables</span> hides them.</li>
@@ -325,7 +325,7 @@
 {{ fig('e6_results', 'Final results and balance report') }}
 
 <h3 id="exams-7">Stage 7: Backup and publishing</h3>
-<p>The semester archive, downloading or restoring the department database (.json), exporting the final timetable to Excel for manual editing and importing it back, and sending to teachers or withdrawing. A notice lists the teachers who have no portal account and therefore cannot see their duties. Finally, the danger zone (factory reset of the exam data).</p>
+<p>The semester archive, downloading or restoring the invigilation data copy (.json), which is separate from the timetable copy, exporting the final timetable to Excel for manual editing and importing it back, and sending to teachers or withdrawing. A notice lists the teachers who have no portal account and therefore cannot see their duties. Finally, the danger zone (factory reset of the exam data).</p>
 {{ fig('e7', 'Stage 7 of the invigilation system') }}
 </section>
 
@@ -440,11 +440,11 @@
 <h4>I edited the timetable in Excel. How do I bring it back?</h4>
 <p>In stage 7, Import Timetables (Excel). Keep the structure of the exported file and do not change its column headings.</p>
 <h4>What is the difference between “Save Settings” and the “.json backup”?</h4>
-<p>“Save Settings” saves only the structure, the constraints and the algorithm settings. The .json file is a full copy of the department's data: teachers, subjects, timetables and accounts.</p>
+<p>“Save Settings” saves only the structure, the constraints and the algorithm settings. The .json file is a full copy of the data of the system it was downloaded from. Each system has its own copy in its stage 7: the timetable copy holds teachers and their accounts, subjects, constraints and timetables; the invigilation copy holds the exam data. Keep both.</p>
 <h4>Why does the year look reversed (2027/2026) in the Arabic interface?</h4>
 <p>That is the right-to-left Arabic display order; the year is correct. The English and French interfaces show 2026/2027.</p>
 <h4>Can a “Factory Reset” be undone?</h4>
-<p>Only by uploading an earlier .json copy, so download a backup before any erase.</p>
+<p>Only by uploading an earlier .json copy of the same system, so download a backup before any erase. Each system's factory reset erases that system's data only.</p>
 <h4>Where is the data kept in the desktop edition?</h4>
 <p>In the database file inside the <code>instance</code> folder next to the program, or in the user's data folder if the program is installed under Program Files. Copy this file regularly as a backup.</p>
 </section>
