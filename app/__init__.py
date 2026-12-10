@@ -252,8 +252,23 @@ def create_app():
     # ==========================================
     @app.route('/__uniplan__')
     def uniplan_ping():
-        # يتعرّف به المشغّل على نسخة تعمل مسبقاً (فيفتح نافذتها بدل تشغيل نسخة ثانية)
+        # يتعرّف به المشغّل على نسخة تعمل مسبقاً (فيفتح نافذتها بدل تشغيل نسخة ثانية).
+        # وسؤاله يعني أن المستخدم يعيد فتح البرنامج: نعدّه نبضة حتى لا يتوقف الخادم في هذه اللحظة
+        from app import desktop_lifecycle
+        desktop_lifecycle.ping()
         return app.response_class('UniPlan', mimetype='text/plain')
+
+    @app.route('/__uniplan__/window')
+    def uniplan_adopt_window():
+        # المشغّل الجديد يبلّغ برقم النافذة التي فتحها، فيراقبها الخادم كما يراقب نافذته الأولى
+        from app import desktop_lifecycle
+        if not desktop_lifecycle.is_enabled() or request.remote_addr not in ('127.0.0.1', '::1'):
+            return ('', 404)
+        try:
+            desktop_lifecycle.adopt_window(int(request.args.get('pid', '')))
+        except (TypeError, ValueError):
+            return ('', 400)
+        return ('', 204)
 
     @app.route('/__alive')
     def page_alive():

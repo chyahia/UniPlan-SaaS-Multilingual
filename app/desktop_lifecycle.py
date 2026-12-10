@@ -78,6 +78,48 @@ def should_shutdown(now=None, window=None, busy=None):
         return now - last >= LONG_TIMEOUT
 
 
+class _PidWatch:
+    """نافذة فتحها مشغّل آخر (إعادة فتح البرنامج): نراقبها برقم عمليتها."""
+    def __init__(self, pid):
+        self.pid = int(pid)
+
+    def poll(self):
+        return None if _pid_alive(self.pid) else 0
+
+
+def _pid_alive(pid):
+    if os.name == 'nt':
+        import ctypes
+        k32 = ctypes.windll.kernel32
+        h = k32.OpenProcess(0x1000, False, pid)        # PROCESS_QUERY_LIMITED_INFORMATION
+        if not h:
+            return False
+        try:
+            code = ctypes.c_ulong()
+            if not k32.GetExitCodeProcess(h, ctypes.byref(code)):
+                return False
+            return code.value == 259                    # STILL_ACTIVE
+        finally:
+            k32.CloseHandle(h)
+    try:
+        os.kill(pid, 0)
+        return True
+    except OSError:
+        return False
+
+
+def adopt_window(pid, now=None):
+    """المشغّل الجديد فتح نافذة على هذا الخادم: نراقبها هي، فتعود مهلة الإغلاق القصيرة."""
+    from app import browser_launcher
+    now = time.monotonic() if now is None else now
+    with _lock:
+        browser_launcher._browser_process = _PidWatch(pid)
+        browser_launcher._browser_started = now - HANDOFF   # تأكد المشغّل أنها نافذة حقيقية
+        _state['closed_at'] = None
+        _state['long_mode'] = False
+        _state['last_ping'] = now
+
+
 def _shutdown():
     from app.browser_launcher import close_app_window
     close_app_window()

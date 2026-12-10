@@ -60,7 +60,19 @@ def start_flask():
         # نسخة تعمل مسبقاً (مثلاً أُغلقت نافذتها دون «إيقاف النظام»): نفتح نافذتها فقط.
         # لا نترك المتصفح مسجلاً هنا، وإلا أغلقه atexit فور خروج هذا المشغّل
         open_app_window(url, profile)
+        proc = browser_launcher._browser_process
         browser_launcher._browser_process = None
+        # إن بقيت النافذة الجديدة مفتوحة (لم تسلّم الرابط لنافذة قديمة مفتوحة)،
+        # نبلّغ الخادم برقمها ليراقبها، فيتوقف بعد ثوانٍ من إغلاقها لا بعد دقائق
+        if proc is not None:
+            import time
+            time.sleep(6)
+            if proc.poll() is None:
+                try:
+                    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+                    opener.open(f'{url}/__uniplan__/window?pid={proc.pid}', timeout=3).close()
+                except Exception:
+                    pass
         return
     # 🌐 فتح البرنامج في نافذة خاصة به بعد ثانية ونصف (حتى يقلع الخادم)،
     # وهي النافذة التي تُغلق تلقائياً عند الضغط على «إيقاف النظام»

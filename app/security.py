@@ -148,7 +148,7 @@ def _csrf_ok():
 # 4. الحارس المركزي للصلاحيات
 # ==========================================
 _PUBLIC_PREFIXES = ('/static/', '/set_lang/')
-_PUBLIC_PATHS = {'/login', '/setup', '/logout', '/favicon.ico', '/help', '/__uniplan__', '/__alive'}
+_PUBLIC_PATHS = {'/login', '/setup', '/logout', '/favicon.ico', '/help', '/__uniplan__', '/__uniplan__/window', '/__alive'}
 
 _TEACHER_ALLOWED = ('/teacher', '/api/teacher/')
 _SUPER_ADMIN_ALLOWED = ('/super_admin', '/api/super_admin/', '/api/admin/credentials', '/shutdown')

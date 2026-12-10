@@ -98,3 +98,40 @@ def test_heartbeat_route_and_script_injection(app, monkeypatch):
     assert b'/__alive' not in c.get('/login').data           # غير مفعّل: لا نبضة (السحابة والاختبارات)
     monkeypatch.setitem(dl._state, 'enabled', True)
     assert b'/__alive' in c.get('/login').data
+
+
+def test_reopened_window_is_watched_again(monkeypatch):
+    import subprocess
+    import sys
+    from app import browser_launcher
+    dl = _fresh()
+    monkeypatch.setattr(browser_launcher, '_browser_process', None)
+    win = (_Proc(False), 0.0)
+    dl.should_shutdown(now=100, window=win, busy=False)       # أُغلقت النافذة الأولى
+    p = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)'])
+    try:
+        dl.adopt_window(p.pid, now=105)                       # المشغّل الجديد بلّغ بنافذته
+        assert not dl.should_shutdown(now=10_000, busy=False)  # مفتوحة: لا إغلاق مهما طال
+        p.kill()
+        p.wait()
+        assert not dl.should_shutdown(now=20_000, busy=False)  # لحظة إغلاقها
+        assert dl.should_shutdown(now=20_000 + dl.SHORT_GRACE, busy=False)  # المهلة القصيرة عادت
+    finally:
+        if p.poll() is None:
+            p.kill()
+
+
+def test_launcher_check_counts_as_a_heartbeat(app):
+    dl = _fresh(now=0.0)
+    app.test_client().get('/__uniplan__')
+    assert dl._state['last_ping'] is not None
+
+
+def test_adopt_route_only_when_enabled(app, monkeypatch):
+    from app import desktop_lifecycle as dl
+    c = app.test_client()
+    assert c.get('/__uniplan__/window?pid=1').status_code == 404
+    monkeypatch.setitem(dl._state, 'enabled', True)
+    monkeypatch.setattr(dl, 'adopt_window', lambda pid: None)
+    assert c.get('/__uniplan__/window?pid=x').status_code == 400
+    assert c.get('/__uniplan__/window?pid=123').status_code == 204
