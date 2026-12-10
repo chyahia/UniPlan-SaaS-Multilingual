@@ -35,20 +35,50 @@ def test_failure_clears_running_flag(app, hod, monkeypatch):
     assert running is False and done and 'broken data' in done[0]
 
 
-def test_stop_really_stops_and_saves_nothing(app, hod, monkeypatch):
+def test_stop_ends_the_search_and_keeps_the_best_solution(app, hod, monkeypatch):
+    """زر الإيقاف: ينتهي البحث مبكراً ويُحفظ أفضل حل وُجد ويُعرض."""
+    import time
     _, _, tid = hod
     import app.resit_tasks as rt
-    saved = []
+    import app.resit_solver as rs
+    saved = {}
+    calls = []
+    real_build = rs.build_teacher_focused_schedule
 
-    def fake_run(db, duration, destruction_rate, progress_callback, is_teacher_focused):
-        with store.lock:
-            store.status[f"running_{tid}"] = False   # المستخدم ضغط «إيقاف»
-        progress_callback(0.5, duration, 1, 0, 0)
-        return {'x': 1}, []
-    monkeypatch.setattr(rt, 'run_distribution', fake_run)
-    monkeypatch.setattr(rt, 'update_complex_state', lambda *a, **k: saved.append(a))
+    def fake_build(db, subs, randomize=False, destruction_rate=0):
+        calls.append(1)
+        if len(calls) == 3:
+            with store.lock:
+                store.status[f"stop_{tid}"] = True      # المستخدم ضغط «إيقاف»
+        time.sleep(0.3)
+        return {'d1': {'08:00': {'L1': {'subject': 'S', 'subject_teachers': [], 'rooms': {}}}}}, [], 0
+    monkeypatch.setattr(rs, 'build_teacher_focused_schedule', fake_build)
+    monkeypatch.setattr(rt, 'load_full_db', lambda **k: {'subjects': [], 'teachers': [], 'schedule': {'d1': [{'time': '08:00'}]}})
+    monkeypatch.setattr(rt, 'update_complex_state', lambda key, val, **k: saved.__setitem__(key, val))
     with store.lock:
         store.status[f"running_{tid}"] = True
+        store.status[f"stop_{tid}"] = False
+        store.status[f"done_{tid}"] = None
+    started = time.time()
     with app.app_context():
-        assert rt.execute_resit_distribution(tid, 5, 20, 'teacher') == {'status': 'stopped'}
-    assert saved == [] and _flags(tid)[0] is False
+        assert rt.execute_resit_distribution(tid, 60, 20, 'teacher')['status'] == 'done'
+    assert time.time() - started < 10                  # لم يُكمل الستين ثانية
+    assert saved['final_schedule']                     # أفضل حل محفوظ
+    running, done = _flags(tid)
+    assert running is False and done == []
+    monkeypatch.setattr(rs, 'build_teacher_focused_schedule', real_build)
+
+
+def test_stop_route_asks_the_search_to_stop(app, hod):
+    c, tok, tid = hod
+    with store.lock:
+        store.status[f"running_{tid}"] = True
+        store.status[f"stop_{tid}"] = False
+        store.status[f"done_{tid}"] = None
+    try:
+        c.post('/resit_exams/stop_solver', headers={'X-CSRFToken': tok})
+        with store.lock:
+            assert store.status[f"stop_{tid}"] is True and store.status[f"done_{tid}"] is None
+    finally:
+        with store.lock:
+            store.status[f"running_{tid}"] = False

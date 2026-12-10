@@ -3,14 +3,14 @@
 from app.celery_setup import celery_app
 from app import create_app
 # ✨ 1. استدعاء المترجم المستقل بدلاً من Babel
-from app.resit_solver import run_distribution, set_resit_algorithm_language 
+from app.resit_solver import run_distribution, set_resit_algorithm_language, StopRequested
 from app.resit_data_manager import load_full_db, update_complex_state
 
 # 🌟 إنشاء تطبيق فلاسك هنا
 flask_app = create_app()
 
-class ResitStopped(Exception):
-    """أوقف المستخدم التوزيع من زر الإيقاف (نسخة سطح المكتب)."""
+# الإيقاف في نسخة سطح المكتب: يُنهي البحث ويُعتمد أفضل حل وُجد حتى لحظته
+ResitStopped = StopRequested
 
 
 # ✨ فصلنا المنطق في دالة مستقلة لتعمل في البيئتين
@@ -22,11 +22,6 @@ def execute_resit_distribution(tenant_id, duration, destruction_rate, strategy, 
     from app.memory_logger import store
     try:
         return _execute_resit_distribution(tenant_id, duration, destruction_rate, strategy, None)
-    except ResitStopped:
-        # زر الإيقاف وضع رسالته بنفسه؛ لا يُحفظ أي جدول
-        with store.lock:
-            store.status[f"running_{tenant_id}"] = False
-        return {'status': 'stopped'}
     except Exception as e:
         import logging
         logging.getLogger(__name__).exception('Resit distribution failed')
@@ -58,9 +53,9 @@ def _execute_resit_distribution(tenant_id, duration, destruction_rate, strategy,
             # مسار سطح المكتب: تحديث الذاكرة الحية (RAM) مباشرة
             from app.memory_logger import store
             with store.lock:
-                if not store.status.get(f"running_{tenant_id}"):
-                    raise ResitStopped()  # ضُغط زر الإيقاف: نتوقف فعلاً بدل إكمال المدة وحفظ النتيجة
                 store.status[f"progress_{tenant_id}"] = meta_data #[cite: 3]
+                if store.status.get(f"stop_{tenant_id}"):
+                    raise StopRequested()  # ضُغط زر الإيقاف: نتوقف ونعتمد أفضل حل وُجد
         
     best_dist, violations = run_distribution(
         db_dict,
@@ -78,6 +73,7 @@ def _execute_resit_distribution(tenant_id, duration, destruction_rate, strategy,
         from app.memory_logger import store
         with store.lock:
             store.status[f"done_{tenant_id}"] = violations
+            store.status[f"stop_{tenant_id}"] = False
             store.status[f"running_{tenant_id}"] = False #[cite: 3]
 
     return {'status': 'done', 'violations': violations} #[cite: 3]

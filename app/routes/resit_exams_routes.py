@@ -701,8 +701,8 @@ def start_solver():
     strategy = data.get('strategy', 'teacher')
     
     try:
-        duration = int(float(data.get('lns_duration') or data.get('duration') or 10))
-        destruction_rate = int(float(data.get('lns_destruction') or data.get('destruction_rate') or 20))
+        duration = min(max(int(float(data.get('lns_duration') or data.get('duration') or 10)), 1), 300)
+        destruction_rate = min(max(int(float(data.get('lns_destruction') or data.get('destruction_rate') or 20)), 0), 99)
     except (ValueError, TypeError):
         duration, destruction_rate = 10, 20
         
@@ -725,6 +725,7 @@ def start_solver():
             if store.status.get(f"running_{tenant_id}"):
                 return jsonify({"success": False, "error": _("عملية التوزيع تعمل حالياً في قسمك.")}), 409
             store.status[f"running_{tenant_id}"] = True
+            store.status[f"stop_{tenant_id}"] = False
             store.status[f"done_{tenant_id}"] = None
             store.status[f"progress_{tenant_id}"] = None
             
@@ -772,9 +773,9 @@ def stop_solver():
         # إيقاف الخوارزمية في نسخة سطح المكتب
         from app.memory_logger import store
         with store.lock:
-            store.status[f"running_{tenant_id}"] = False
-            # إضافة رسالة توضح أنه تم الإيقاف يدوياً
-            store.status[f"done_{tenant_id}"] = [{"error": _("تم إيقاف الخوارزمية يدوياً.")}] 
+            # البحث يتوقف عند أقرب نقطة ويحفظ أفضل حل وجده، ثم يرفع علامة «انتهى» بنفسه
+            if store.status.get(f"running_{tenant_id}"):
+                store.status[f"stop_{tenant_id}"] = True
     else:
         # إيقاف الخوارزمية في النسخة السحابية (Celery)
         task_id = session.get('resit_task_id')

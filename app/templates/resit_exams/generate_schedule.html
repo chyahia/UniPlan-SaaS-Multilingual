@@ -246,7 +246,7 @@
     }
 
     function stopSolver() {
-        if(!confirm("{{ _('هل أنت متأكد من إيقاف الخوارزمية؟ قد لا يتم حفظ النتائج الحالية.') }}")) return;
+        if(!confirm("{{ _('هل أنت متأكد من إيقاف البحث؟ سيُعرض أفضل حل وُجد حتى الآن.') }}")) return;
         
         const btnStop = document.getElementById('btnStop');
         const btnStart = document.getElementById('btnStart');
@@ -258,15 +258,10 @@
         fetch('{{ url_for("resit_exams.stop_solver") }}', { method: 'POST' })
         .then(res => res.json())
         .then(data => {
-            clearInterval(pollInterval);
-            
-            btnStop.style.display = 'none';
-            btnStart.style.display = 'block';
-            btnStart.disabled = false;
-            
+            // لا نوقف المتابعة: الخادم يُنهي البحث ويرسل أفضل حل وجده فيُعرض كالمعتاد
             let terminal = document.getElementById('terminal_content');
             if (terminal) {
-                terminal.innerHTML += `<div style="color: #ff4444; font-weight: bold; margin-top: 5px;">&gt; {{ _('[STOP] تم إيقاف الخوارزمية يدوياً من قبل المستخدم.') }}</div>`;
+                terminal.innerHTML += `<div style="color: #ff4444; font-weight: bold; margin-top: 5px;">&gt; {{ _('[STOP] تم إيقاف البحث. يُعرض أفضل حل وُجد حتى لحظة الإيقاف.') }}</div>`;
                 let terminalBox = document.getElementById('terminal_box');
                 if (terminalBox) terminalBox.scrollTop = terminalBox.scrollHeight;
             }

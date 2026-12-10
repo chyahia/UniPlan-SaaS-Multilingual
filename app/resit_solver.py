@@ -2,6 +2,7 @@
 # This software is licensed under the CC BY-NC 4.0 License. Commercial use is strictly prohibited.
 import random
 import time
+from collections import defaultdict
 import copy
 import os
 import gettext
@@ -31,6 +32,10 @@ def set_resit_algorithm_language(lang_code):
 def _(message):
     return _current_translator(message)
 
+
+class StopRequested(Exception):
+    """طلب المستخدم إيقاف البحث: يُعتمد أفضل حل وُجد حتى لحظته."""
+
 # ==============================================================================
 
 def validate_schedule(db, final_dist):
@@ -52,8 +57,8 @@ def validate_schedule(db, final_dist):
                 if inc[0] in levels_in_this_slot and inc[1] in levels_in_this_slot:
                     violations.append(_("❌ [قيد صارم]: اجتماع '{inc_0}' مع '{inc_1}' في نفس الوقت ({day} - {time_val}).").format(inc_0=inc[0], inc_1=inc[1], day=day, time_val=time_val))
 
-    teacher_days = {t: set() for t in db.get('teachers', [])}
-    teacher_first_slots = {t: set() for t in db.get('teachers', [])}
+    teacher_days = defaultdict(set)
+    teacher_first_slots = defaultdict(set)
     
     for day, times in final_dist.items():
         for time_val, levels_dict in times.items():
@@ -168,7 +173,8 @@ def build_teacher_focused_schedule(db, sub_info_list, randomize=False, destructi
     reserve_claims = {} # (اليوم, الوقت) -> اسم مجموعة العزل
     # -----------------------------------------------------------------
                 
-    teacher_placements = {t: {'times': set(), 'days': set()} for t in db.get('teachers', [])}
+    # أستاذ مسندة إليه مادة وغير موجود في القائمة لا يوقف التوزيع
+    teacher_placements = defaultdict(lambda: {'times': set(), 'days': set()})
     teacher_placements[_("غير محدد")] = {'times': set(), 'days': set()} 
     slot_contents = {}
     unassigned_subjects = []
@@ -340,7 +346,8 @@ def build_student_focused_schedule(db, sub_info_list, randomize=False, destructi
     reserve_claims = {} 
     # -----------------------------------------------------------------
                 
-    teacher_placements = {t: {'times': set(), 'days': set()} for t in db.get('teachers', [])}
+    # أستاذ مسندة إليه مادة وغير موجود في القائمة لا يوقف التوزيع
+    teacher_placements = defaultdict(lambda: {'times': set(), 'days': set()})
     teacher_placements[_("غير محدد")] = {'times': set(), 'days': set()} 
     slot_contents = {}
     unassigned_subjects = []
@@ -540,7 +547,10 @@ def run_distribution(db, duration=5, destruction_rate=25, progress_callback=None
                 
             if progress_callback:
                 # تمرير المتغيرات الثلاثة منفصلة
-                progress_callback(elapsed, duration, unassigned_count, strict_count, soft_count)
+                try:
+                    progress_callback(elapsed, duration, unassigned_count, strict_count, soft_count)
+                except StopRequested:
+                    break   # الإيقاف: نكمل بأفضل حل وُجد حتى الآن
                 
             if unassigned_count == 0 and strict_count == 0 and soft_count == 0:
                 break 
