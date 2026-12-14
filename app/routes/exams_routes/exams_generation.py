@@ -150,6 +150,39 @@ def stop_algorithm():
     log_q.put(_("... تم إرسال إشارة إيقاف الخوارزمية، جاري إنهاء العمليات ..."))
     return jsonify({'success': True})
 
+def align_pinned_times(pinned, exam_schedule, log_queue=None):
+    """المخطط اليدوي المثبَّت يحفظ أوقات الفترات كما كانت عند إعداده. إذا غُيّرت الأوقات في المرحلة 4
+    (09:00-10:30 ← 08:30-10:00 مثلاً) كانت الجداول المصدرة تحمل الأوقات القديمة.
+    هنا تُنقل كل فترة إلى الوقت الحالي لفترة اليوم نفسه التي في الترتيب نفسه."""
+    aligned = {}
+    for date, slots in (pinned or {}).items():
+        current = sorted(s.get('time') for s in exam_schedule.get(date, []) if s.get('time'))
+        old_times = sorted(slots.keys())
+        if date not in exam_schedule and log_queue:
+            log_queue.put(_("⚠️ المخطط اليدوي فيه يوم {date} غير موجود في أيام الامتحانات (المرحلة 4).").format(date=date))
+        mapping = {}
+        if old_times == current or not current:
+            mapping = {t: t for t in old_times}
+        elif len(old_times) == len(current):
+            mapping = dict(zip(old_times, current))
+        else:
+            # عدد الفترات تغيّر: ما بقي وقته كما هو يبقى، والباقي يُنقل بترتيبه ما أمكن
+            free = [t for t in current if t not in old_times]
+            for t in old_times:
+                mapping[t] = t if t in current else (free.pop(0) if free else t)
+            if log_queue:
+                log_queue.put(_("⚠️ عدد فترات يوم {date} في المخطط اليدوي ({n_old}) يختلف عن المرحلة 4 ({n_new}). راجع المخطط.")
+                              .format(date=date, n_old=len(old_times), n_new=len(current)))
+        day = aligned.setdefault(date, {})
+        for old_t, exams in slots.items():
+            new_t = mapping.get(old_t, old_t)
+            for exam in exams:
+                if isinstance(exam, dict) and exam.get('time') == old_t:
+                    exam['time'] = new_t
+            day.setdefault(new_t, []).extend(exams)
+    return aligned
+
+
 @exams_generation_bp.route('/exams/api/generate-schedule', methods=['POST'])
 def generate_schedule():
     tenant_id = session.get('tenant_id')
@@ -376,7 +409,7 @@ def background_exam_generation_task(tenant_id, algorithm_choices, algo_params, l
 
         if pinned_value:
             log_queue.put(_("--- 📌 تم العثور على مخطط مواد يدوي (مُثبت)، سيتم اعتماده كلياً وتخطي التوزيع التلقائي للمواد ---"))
-            subject_schedule = json.loads(pinned_value)
+            subject_schedule = align_pinned_times(json.loads(pinned_value), exam_schedule, log_queue)
             group_mappings = {} 
         else:
             log_queue.put(_(">>> بناء جدول المواد المبدئي وتوزيع القاعات (تلقائياً)..."))

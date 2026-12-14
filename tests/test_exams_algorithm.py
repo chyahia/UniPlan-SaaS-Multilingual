@@ -167,3 +167,44 @@ def test_post_processing_leaves_custom_targets_alone():
     out, *_ = run_post_processing_swaps(sched, defaultdict(list), defaultdict(float), defaultdict(int),
                                         settings, ['أ', 'ب'], date_map, 10)
     assert all(e['guards'] == ['أ'] for d in out.values() for s in d.values() for e in s)
+
+
+# ---------------------------------------------------------------- المخطط اليدوي بعد تغيير أوقات الفترات
+
+def test_align_pinned_times_by_period_order():
+    from app.routes.exams_routes.exams_generation import align_pinned_times
+    pinned = {'2027-01-03': {'09:00-10:30': [{'time': '09:00-10:30', 'subject': 'أ'}],
+                             '13:00-14:30': [{'time': '13:00-14:30', 'subject': 'ج'}],
+                             '11:00-12:30': [{'time': '11:00-12:30', 'subject': 'ب'}]}}
+    sched = {'2027-01-03': [{'time': t} for t in ['08:30-10:00', '10:15-11:45', '13:45-15:15']]}
+    out = align_pinned_times(pinned, sched)
+    got = {e['subject']: (t, e['time']) for t, exams in out['2027-01-03'].items() for e in exams}
+    assert got == {'أ': ('08:30-10:00',) * 2, 'ب': ('10:15-11:45',) * 2, 'ج': ('13:45-15:15',) * 2}
+
+
+def test_generation_with_pinned_plan_uses_the_new_period_times(app, exams_tenant):
+    from app.database import db, ExamSetting
+    tid = exams_tenant[0]
+    res, _logs = _run(app, tid, ['lns'], {'lnsIter': '5', 'lnsDestroy': '20'})
+    plan = {d: {t: [{k: v for k, v in e.items() if k != 'guards'} for e in exams] for t, exams in slots.items()}
+            for d, slots in res['schedule'].items()}
+    with app.app_context():
+        row = ExamSetting.query.filter_by(key='exam_schedule', tenant_id=tid).first()
+        sched = json.loads(row.value)
+        shift = {}
+        for slots in sched.values():
+            for s in slots:
+                a, b = s['time'].split('-')
+                new = f"{int(a[:2]) - 1:02d}{a[2:]}-{int(b[:2]) - 1:02d}{b[2:]}"   # ساعة أبكر
+                shift[s['time']] = new
+                s['time'] = new
+        row.value = json.dumps(sched)
+        db.session.add(ExamSetting(key='pinned_subject_schedule', tenant_id=tid, value=json.dumps(plan)))
+        db.session.commit()
+    res2, _logs = _run(app, tid, ['lns'], {'lnsIter': '5', 'lnsDestroy': '20'})
+    assert res2['success'], res2
+    new_times = set(shift.values())
+    for slots in res2['schedule'].values():
+        for t, exams in slots.items():
+            assert t in new_times
+            assert all(e['time'] == t for e in exams)

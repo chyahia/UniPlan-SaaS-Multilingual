@@ -8550,3 +8550,9 @@ msgstr "A generation is running; stopping the program now interrupts it and its 
 
 msgid "الخادم لا يستجيب. أغلق نافذة البرنامج ثم أعد فتحه، وإن لم يُفتح فأنهِ launcher.exe من مدير المهام."
 msgstr "The server is not responding. Close the program window and open it again; if it does not open, end launcher.exe in Task Manager."
+
+msgid "⚠️ المخطط اليدوي فيه يوم {date} غير موجود في أيام الامتحانات (المرحلة 4)."
+msgstr "⚠️ The manual plan has a day {date} that is not among the exam days (step 4)."
+
+msgid "⚠️ عدد فترات يوم {date} في المخطط اليدوي ({n_old}) يختلف عن المرحلة 4 ({n_new}). راجع المخطط."
+msgstr "⚠️ Day {date} has {n_old} periods in the manual plan but {n_new} in step 4. Check the plan."
