@@ -191,65 +191,207 @@
 <p>This system builds the weekly class timetable for each level, from which the teacher, room and teaching-load timetables are derived.</p>
 
 <h3 id="teaching-1">Stage 1: Basic Data</h3>
-<p>Four boxes: <b>Teachers</b>, <b>Rooms</b>, <b>Levels</b> and <b>Subjects</b>. Type one item per line, then click <span class="kbd">Add</span>. Under each box is a preview of what has been entered; subjects are grouped by level.</p>
-<h4>Two ways to add subjects</h4>
+<p>Four boxes: <b>Teachers</b>, <b>Rooms</b> (with the room type: regular room, lecture hall or lab), <b>Levels</b> and <b>Subjects</b>. Type one item per line, then click <span class="kbd">Add</span>. Under each box is a preview of what has been entered; subjects are grouped by level.</p>
+<p>Each subject is linked to its level (or to several levels when it is shared), and is given its <b>nature</b> (lecture, tutorial, practical work) and the <b>type of room</b> it is taught in (lecture hall, regular room, lab). Two optional boxes hold the <b>branch</b> and the <b>specialization</b>.</p>
+
+<h4>First: symbol settings</h4>
+<p>Before entering subjects, click the <span class="kbd">⚙️</span> button next to “Generate groups or specializations”. The <b>Symbol Settings</b> window opens; it holds the symbol added automatically to each subject name according to its nature:</p>
+<table class="t">
+  <tr><th>Box</th><th>Meaning</th><th>Example</th></tr>
+  <tr><td>Lecture</td><td>The symbol placed after a subject taught as a lecture</td><td>[مح]</td></tr>
+  <tr><td>Tutorial</td><td>The symbol placed after a subject taught as tutorials</td><td>[أم]</td></tr>
+  <tr><td>Practical work</td><td>The symbol placed after a subject taught as practical work</td><td>[أت]</td></tr>
+  <tr><td>Group code</td><td>The letter written before the group number</td><td>ف (groups then become ف1, ف2, ف3…)</td></tr>
+</table>
+
+<h4>Second: two ways to add subjects</h4>
+<p><b>Method 1: Generate groups or specializations</b> (the easiest for subjects with groups)</p>
+<ol class="steps">
+  <li>Type the subject name in the subjects box, then click <span class="kbd">Generate groups or specializations</span>.</li>
+  <li>In the window that opens, set the subject's nature (lecture only, lecture and tutorials, or practical work) and the <b>number of groups</b>. Specializations and their groups can also be added.</li>
+  <li>Click <span class="kbd">✅ Confirm and generate subjects</span>: the lecture session and one session per group are created with their names and symbols.</li>
+</ol>
+<p><b>Method 2: Direct addition</b></p>
 <ul>
-  <li><b>Direct addition</b>: choose the target level or levels (hold Ctrl to choose more than one), set the nature of the subject, type the subject names, then click <span class="kbd">Direct Addition</span>.</li>
-  <li><b>Generate groups or specializations</b> <span class="kbd">⚙️</span>: for a subject taught as a shared lecture <b>[مح]</b> with tutorials <b>[أم]</b> split into groups or specializations. Set the shared lecture, add the specializations and their groups, then click <span class="kbd">✅ Confirm and generate subjects</span>; the lecture session and the group sessions are created automatically.</li>
+  <li>Tick the target level or levels, set the nature and the room type, type the subject names (one per line), then click <span class="kbd">Direct Addition</span>.</li>
+  <li>The nature symbol (such as [مح] or [أم]) is added to the end of the name automatically if you did not type it.</li>
+  <li>Groups, however, are typed by you: if a subject has tutorials for three groups, type its name three times, each time with the group code and number, for example:<br>
+  “بلاغة عربية [أم] ف1”, then “بلاغة عربية [أم] ف2”, then “بلاغة عربية [أم] ف3”.</li>
 </ul>
 {{ fig('t1', 'Stage 1: entering the basic data') }}
-<div class="note">💡 A session name is usually made of the subject, its type and the group, for example “بلاغة عربية [أم] ف2”. These codes (مح for a lecture, أم for a tutorial, ف1, ف2… for groups) are what the “IDs constraint” in stage 5 relies on.</div>
+<div class="note">💡 A session name is usually made of the subject, its type and the group, for example “بلاغة عربية [أم] ف2”. These codes (مح for a lecture, أم for a tutorial, ف1, ف2… for groups) are what the “IDs constraint” in stage 5 relies on, so keep them consistent.</div>
 
 <h3 id="teaching-2">Stage 2: Data Management</h3>
-<p>Tables for reviewing teachers, rooms, levels and subjects, with editing and deletion. Several subjects can be selected and edited at once.</p>
+<p>Tables for reviewing everything entered in stage 1 (teachers, rooms, levels and subjects), with renaming and deletion. Several subjects can be selected and edited at once.</p>
 <p>The teachers list has an <span class="kbd">🔑 Account</span> button to create or edit a teacher's login (username and password).</p>
+<div class="note">💡 Renaming a level or a room here is carried over to the constraints and the timetable structure, and deleting an item also removes it from the constraints, so nothing points to an item that no longer exists.</div>
 {{ fig('t2', 'Stage 2: reviewing data and creating teacher accounts') }}
 
 <h3 id="teaching-3">Stage 3: Subject Assignment</h3>
-<p>Choose a teacher from the list, select the subjects, and click <span class="kbd">Assign</span>. Double-clicking an assigned subject cancels the assignment. At the bottom is the <b>⚠️ Unassigned Subjects List</b>; a subject disappears from it as soon as it is assigned.</p>
+<p>This tab has two columns with an <span class="kbd">🔗 Assign</span> button between them: one column of teachers and one of subjects.</p>
+<ol class="steps">
+  <li>Click a teacher's name to select it.</li>
+  <li>In the subjects column, click every subject you want to give this teacher, even if they are scattered across the list.</li>
+  <li>Click <span class="kbd">🔗 Assign</span>: all the selected subjects are assigned at once.</li>
+</ol>
+<ul>
+  <li>Double-clicking an assigned subject cancels its assignment.</li>
+  <li>Double-clicking a teacher's name cancels all of that teacher's assignments (after confirmation).</li>
+  <li>At the bottom is the <b>⚠️ Unassigned Subjects List</b>, grouped by level; a subject disappears from it as soon as it is assigned.</li>
+</ul>
 {{ fig('t3', 'Stage 3: assigning subjects to teachers') }}
 
 <h3 id="teaching-4">Stage 4: Timetable Structure</h3>
-<p>Build the days of the week and the time slots of each day (such as 08:00–09:30). Add a day with <span class="kbd">➕ Add New Day</span>, edit its slots, then save everything with <span class="kbd">💾 Save Structure</span>.</p>
+<ol class="steps">
+  <li><b>Days</b>: add working days with <span class="kbd">➕ Add New Day</span>. Days are kept in week order automatically, and the same day cannot be added twice. A day can be copied with its slots and constraints using <span class="kbd">🔂 Duplicate this day</span>.</li>
+  <li><b>Slots</b>: in each day, add the daily time slots (such as 08:00–09:30). Slots are sorted by start time on saving, and a slot that ends before it starts is refused.</li>
+  <li><b>Slot constraints</b>: inside each slot, click <span class="kbd">➕ Add Constraint</span>. All the levels appear, to be ticked, together with the type of rooms available in that slot:
+    <ul>
+      <li>The ticked levels are the ones this slot is open to. If you tick every level, the slot is open to all of them.</li>
+      <li>To keep a level from studying in this slot, leave it unticked. Do the same for the other slots.</li>
+      <li>Room type: all lecture halls and rooms, regular rooms only, <b>specific lecture halls</b> (more than one hall can be chosen; the session is accepted in any of them), or no room (the slot is closed to these levels).</li>
+    </ul>
+  </li>
+  <li>Save with <span class="kbd">💾 Save Structure</span>.</li>
+</ol>
+<div class="note">💡 When days have different numbers of slots (one day with five slots, another with four), the missing slots of the shorter day are treated as unavailable, and the algorithm places nothing in them.</div>
+<div class="tip">✅ If you change the structure and move to another tab without saving, your changes are saved automatically when you leave the tab.</div>
 {{ fig('t4', 'Stage 4: days and time slots') }}
 
 <h3 id="teaching-5">Stage 5: Constraints and Conditions</h3>
-<p>This is where the department's rules become conditions the algorithm respects. At the top is the table of <b>constraint weights</b>:</p>
+<p>This is where the department's rules become conditions the algorithm respects. At the top of the tab is a table of hard and soft constraints.</p>
+
+<h4>Hard constraints</h4>
+<p>The algorithm must respect these when distributing sessions; a timetable that breaks even one hard constraint is a failed timetable. Some are fixed, essential to how the program works, and cannot be changed:</p>
 <ul>
-  <li><b>🔒 Hard constraints (always fixed)</b>: cannot be changed, such as forbidding a teacher, a room or a level from being in two sessions at the same time.</li>
-  <li><b>⚙️ Controllable constraints</b>: for each one choose “soft” (a preference respected as far as possible) or “hard” (a mandatory condition).</li>
+  <li>Teacher conflict (same teacher at the same time).</li>
+  <li>Room conflict (same room at the same time).</li>
+  <li>Large room conflict (more than one lecture in a large room).</li>
+  <li>ID conflict (for example two tutorials of the same group in the same level).</li>
+  <li>Inconsistent distribution of shared subjects (a subject shared by two levels must be at the same time and in the same room).</li>
+  <li>Violation of the general break period (such as Tuesday afternoon).</li>
+  <li>Violation of slot rules (such as placing a subject that needs a large room in a slot reserved for small rooms).</li>
+  <li>Violation of a teacher's manually set days.</li>
 </ul>
-<p>Then come the detailed constraint cards:</p>
+<p>Any soft constraint that the user chooses to make hard is added to them.</p>
+
+<h4>Soft (controllable) constraints</h4>
+<p>For each one, choose its importance: <b>hard</b> (mandatory), soft with a penalty of 20, 10 or 1 point (a preference respected as far as possible), or <b>not important</b> (disabled). They are:</p>
+<ul>
+  <li>Distribution constraint (consecutive or separate days).</li>
+  <li>Prevent teachers from sharing days.</li>
+  <li>Working on the restricted day.</li>
+  <li>Prevent last slots.</li>
+  <li>Maximum daily slots.</li>
+  <li>Teacher pairs sharing days.</li>
+  <li>Prevent consecutive large rooms.</li>
+  <li>Prevent consecutive lectures for a level.</li>
+  <li>Start and end times (with automatic distribution).</li>
+</ul>
+<div class="tip">✅ A practical rule: breaking soft constraints does not make the timetable fail. With fewer than 10 soft errors the timetable is acceptable; with more than ten it is weak and far from what you want, and it is better to run the distribution again.</div>
+
+<h4>The IDs constraint (no repetition within one slot)</h4>
+<p>Within one level, the algorithm never puts a lecture together with any other session in the same slot, but it does allow two tutorials together, for example group 1 of the first subject with group 2 of the second. It could, however, also put group 1 of the first subject with group 1 of the second, which is impossible, since the students of one group cannot attend two sessions at once.</p>
+<p>The <b>IDs</b> prevent this. In each level's box, write the IDs that must not repeat within a slot, one per line:</p>
+<ul>
+  <li><b>A group name</b>, such as “ف1”: no two sessions whose names contain “ف1” share a slot. (Matching is exact: “ف1” does not match “ف10”.)</li>
+  <li><b>A specialization name</b>, such as “د.نقدية”: no two sessions whose names contain this phrase share a slot.</li>
+  <li><b>A symbol</b>, such as “[أم]”, when the level has a single group: no two tutorials of this level share a slot. Any other symbol works the same way.</li>
+</ul>
+{{ fig('t5_ident', 'The IDs constraint: each level\'s IDs on separate lines') }}
+
+<h4>Teachers' working days and limits (most important)</h4>
+<p>A table of teachers; in front of each teacher are the working days, to tick the days they work, followed by these boxes:</p>
+<table class="t">
+  <tr><th>Box</th><th>Meaning when ticked</th></tr>
+  <tr><td>Start Slot 2</td><td>On the first of their working days, the teacher starts at slot 2 or later.</td></tr>
+  <tr><td>Start Slot 3</td><td>On the first of their working days, the teacher starts at slot 3 or later.</td></tr>
+  <tr><td>End at Slot 3</td><td>On the last of their working days, the teacher finishes at slot 3 or earlier.</td></tr>
+  <tr><td>End at Slot 4</td><td>On the last of their working days, the teacher finishes at slot 4 or earlier.</td></tr>
+  <tr><td>Start Slot 2 + End Slot 4 (overrides the previous ones)</td><td>On <b>every</b> working day, the teacher starts at slot 2 or later and finishes at slot 4 or earlier.</td></tr>
+</table>
+<div class="note">💡 When a teacher's days are set manually, these start and end limits are hard for that teacher. When they are not, their importance is set by “Start and end times (with automatic distribution)” in the soft constraints table.</div>
+<p><b>Distribution rule</b>: a drop-down list in front of each teacher, which <b>applies only when the teacher's working days are not set manually</b>:</p>
+<table class="t">
+  <tr><th>Option</th><th>Meaning</th></tr>
+  <tr><td>Group in 2 days</td><td>The teacher works two consecutive days.</td></tr>
+  <tr><td>Group in 3 days</td><td>The teacher works three consecutive days.</td></tr>
+  <tr><td>2 separate days</td><td>The teacher works exactly two days, not necessarily consecutive (consecutive or apart are both accepted).</td></tr>
+  <tr><td>3 separate days</td><td>The teacher works exactly three days, not necessarily consecutive.</td></tr>
+  <tr><td>Not specified</td><td>No rule on the teacher's days; the algorithm chooses.</td></tr>
+</table>
+
+<h4>Permanent rooms for tutorials (wings system)</h4>
+<p>In tutorials, where groups are many, it is tiring for students of one level (such as first-year licence) to move between distant floors or buildings all day. Departments therefore give a level a “wing”, a corridor of neighbouring rooms, which also makes things easier for teachers and for security and cleaning staff. The program understands this need at three levels of control:</p>
+<ul>
+  <li><b>Plain assignment (a preference)</b>: choose a list of rooms for each level; the algorithm puts that level's tutorials in these rooms as far as possible.</li>
+  <li><b>🔒 Individual lock for the level (full exclusivity)</b>: locks the level into its rooms exclusively, so no other level shares them. It ties one level to its rooms, so it does not suit two levels that share the same rooms: each would keep the other out.</li>
+  <li><b>🔒 Global lock (protecting shared wings)</b>: the box “Lock all the selected rooms to their levels only (close shared wings to other levels)”. It lets two or more levels share one set of rooms freely, and keeps every other level out of those rooms, even when they are free at that time.</li>
+</ul>
+<div class="tip">✅ In short: one level with rooms of its own → individual lock. Two or more levels sharing one wing → global lock.</div>
+
+<h4>Other constraint cards</h4>
 <table class="t">
   <tr><th>Constraint</th><th>Meaning</th></tr>
-  <tr><td>IDs constraint</td><td>For each level, IDs that must not repeat in the same time slot (such as ف1, ف2). Matching is exact: “ف1” does not match “ف10”.</td></tr>
-  <tr><td>Teachers' working days (most important)</td><td>Allowed or forbidden days for each teacher, the number of days they attend, and grouping or spreading their sessions.</td></tr>
-  <tr><td>General time and space constraints</td><td>Maximum sessions per day, consecutive large rooms, maximum consecutive lectures for a level, rest periods (such as Tuesday afternoon).</td></tr>
-  <tr><td>Permanent halls and rooms</td><td>A fixed lecture hall for a level's lectures, permanent rooms for tutorials (wings system), with the option of locking them to their levels.</td></tr>
-  <tr><td>Restricted day and last sessions</td><td>Choose a day with a lighter load, and forbid the last session or the last two sessions.</td></tr>
+  <tr><td>General time and space constraints</td><td>Maximum sessions per day, consecutive large rooms, maximum consecutive lectures for a level, rest periods (such as Tuesday afternoon or the afternoon of the last day).</td></tr>
+  <tr><td>Fixed lecture hall for a level</td><td>A fixed lecture hall for a level's lectures.</td></tr>
+  <tr><td>Restricted day and last sessions</td><td>Choose a day with a lighter load (and who may work on it), and forbid the last session or the last two sessions for a given teacher.</td></tr>
   <tr><td>Sharing working days</td><td>Force two teachers to work on the same days, or prevent it.</td></tr>
   <tr><td>Optimization algorithm (gap filling)</td><td>The teachers whose timetables are compacted after distribution to reduce gaps.</td></tr>
   <tr><td>Flexible distribution teachers (Domino)</td><td>Spreads a teacher's timetable over 3 days with one session that can later be compacted into 2 days.</td></tr>
 </table>
-<p>Remember to click <span class="kbd">💾 Save All Constraints</span> before leaving the stage.</p>
+<p>Remember to click <span class="kbd">💾 Save All Constraints</span>. (If you move to another tab without saving, your changes are saved automatically when you leave the tab.)</p>
 {{ fig('t5', 'Stage 5: constraint weights and condition cards') }}
-{{ fig('t5_ident', 'The IDs constraint: each level\'s IDs on separate lines') }}
 
 <h3 id="teaching-6">Stage 6: Generate Timetables</h3>
-<ol>
-  <li>Choose the algorithm settings. The defaults suit most departments; the helper optimisation algorithms can also be enabled: Large Neighbourhood Search (LNS) and Variable Neighbourhood Search (VNS).</li>
+<ol class="steps">
+  <li>Tick the algorithm: <b>Large Neighbourhood Search (LNS)</b> or <b>Variable Neighbourhood Search (VNS)</b>, or both, which then run one after the other. The default settings suit most departments.</li>
   <li>Click <span class="kbd">🚀 Start Generating Timetables</span>. <b>Live monitoring</b> and the penalty analysis appear during the search. The search can be stopped at any moment with <span class="kbd">🛑 Stop Search</span>, and the best solution found up to that moment is then shown.</li>
-  <li>On success, the timetables appear by level, with the export buttons.</li>
+  <li>When it finishes, the timetables appear by level, with the save, optimisation and export buttons.</li>
 </ol>
 {{ fig('t6', 'Stage 6: algorithm settings and live monitoring') }}
-<h4>Optimisation tools after generation</h4>
+
+<h4>Reading the live monitoring</h4>
+<p>The monitoring window shows lines such as these:</p>
+<pre dir="ltr" style="background:#1e272e; color:#dfe6e9; padding:12px 16px; border-radius:8px; font-size:14px; line-height:1.7; overflow-x:auto;">--- Starting Large Neighborhood Search (LNS) algorithm ---
+   - Generating initial solution using the Greedy algorithm...
+   - Initial fitness (unplaced, hard, soft) = (0, 5, 0=0)
+   &gt;&gt;&gt; New breakthrough! Errors (unplaced, hard, soft)=(0, 3, 0=0)
+   &gt;&gt;&gt; New breakthrough! Errors (unplaced, hard, soft)=(0, 1, 0=0)
+   &gt;&gt;&gt; New breakthrough! Errors (unplaced, hard, soft)=(0, 0, 17=80)
+   &gt;&gt;&gt; New breakthrough! Errors (unplaced, hard, soft)=(0, 0, 15=69)</pre>
+<p>In the line <b>(unplaced, hard, soft) = (0, 5, 0=0)</b>:</p>
 <ul>
-  <li><span class="kbd">✨ Compress and optimize teacher timetables (Gap filling)</span>, with five depths: simple restricted to the same day (the safest), simple open, balanced (recommended), deep, and deep with load balancing.</li>
+  <li><b>unplaced = 0</b>: every subject was placed; no session is missing.</li>
+  <li><b>hard = 5</b>: the timetable has 5 hard errors; the following lines show the algorithm removing them one by one.</li>
+  <li><b>soft = 0=0</b>: this does not mean there are no soft errors. While hard errors remain, the algorithm does not look at soft ones, so that it does not get busy with them and leave the hard ones. As soon as hard errors reach 0, the soft ones appear: <b>(0, 0, 17=80)</b> means 17 soft errors whose penalties add up to 80 points.</li>
+</ul>
+<div class="note">💡 To have the algorithm see all errors at once, untick <b>“Enable Strict Error Hierarchy”</b>.</div>
+
+<h4>Judging the result</h4>
+<table class="t">
+  <tr><th>Situation</th><th>Meaning</th><th>What to do</th></tr>
+  <tr><td>Missing subjects or hard errors remain</td><td>Failed timetable</td><td>Run the distribution again; it sometimes helps to change the algorithm settings a little.</td></tr>
+  <tr><td>Nothing unplaced, no hard errors, more than 10 soft errors</td><td>Weak timetable</td><td>Better to run the distribution again.</td></tr>
+  <tr><td>Nothing unplaced, no hard errors, fewer than 10 soft errors</td><td>Acceptable timetable</td><td>Adopt it, or keep it with <span class="kbd">💾 Save Result 1</span> and try again to find a better one and compare.</td></tr>
+</table>
+
+<h4>Optimisation tools after generation</h4>
+<p>Once you have an acceptable timetable, you may want to move afternoon sessions to the morning and close the gaps in teachers' days. The <span class="kbd">✨ Compress and optimize teacher timetables (Gap filling)</span> button has five depths:</p>
+<table class="t">
+  <tr><th>Depth</th><th>What it does</th></tr>
+  <tr><td>Simple (same day)</td><td>Moves sessions of the last slots forward to fill free slots on the same day only. The safest.</td></tr>
+  <tr><td>Simple (open)</td><td>Moves sessions of the last slots forward to fill free slots on any working day available to the teacher.</td></tr>
+  <tr><td>Balanced (recommended)</td><td>Moves most sessions to the earliest possible time, not only the last slots. Below it is the <b>“Avoid gaps”</b> box: when ticked, a session is not moved earlier if that opens a gap in the teacher's day.</td></tr>
+  <tr><td>Deep (slower)</td><td>Takes teachers' timetables apart and rebuilds them for the best shape: sessions in the morning, without gaps.</td></tr>
+  <tr><td>Deep (load balancing)</td><td>Takes the timetables apart and redistributes them so that each teacher has an even number of sessions per day.</td></tr>
+</table>
+<ul>
   <li><span class="kbd">💾 Save Result 1 / 2</span> and <span class="kbd">📂 Restore</span>: keep two results, compare them and return to the better one.</li>
-  <li>The timetable can be edited by hand: move or add a session from within the grid.</li>
+  <li><b>Manual editing</b>: after turning on edit mode, click a session and then another place in the same level's timetable to move or swap it. The program refuses the move if the teacher is busy at the new time or if no suitable room is free, and a subject shared by several levels moves in all their timetables together.</li>
 </ul>
 <h4>Exports</h4>
-<p>Level timetables (Word), teacher timetables (Word), empty rooms (Excel), room timetables (Excel), pedagogical load (Excel), comprehensive list (Excel).</p>
+<p>Then use the export buttons: level timetables (Word), teacher timetables (Word), empty rooms (Excel), room timetables (Excel), pedagogical load (Excel), comprehensive list (Excel).</p>
 {{ fig('t6_results', 'Scheduling result and export buttons') }}
 
 <h3 id="teaching-7">Stage 7: Backup and publishing</h3>

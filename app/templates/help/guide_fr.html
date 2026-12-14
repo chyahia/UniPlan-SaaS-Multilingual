@@ -191,65 +191,207 @@
 <p>Ce système construit l'emploi du temps hebdomadaire de chaque niveau, dont on tire les emplois du temps des enseignants, des salles et la charge pédagogique.</p>
 
 <h3 id="teaching-1">Étape 1 : Données de base</h3>
-<p>Quatre zones : <b>Enseignants</b>, <b>Salles</b>, <b>Niveaux</b> et <b>Matières</b>. Saisissez un élément par ligne, puis cliquez sur <span class="kbd">Ajouter</span>. Sous chaque zone s'affiche un aperçu de la saisie ; les matières y sont regroupées par niveau.</p>
-<h4>Deux façons d'ajouter des matières</h4>
+<p>Quatre zones : <b>Enseignants</b>, <b>Salles</b> (avec le type de salle : ordinaire, amphithéâtre ou laboratoire), <b>Niveaux</b> et <b>Matières</b>. Saisissez un élément par ligne, puis cliquez sur <span class="kbd">Ajouter</span>. Sous chaque zone s'affiche un aperçu de la saisie ; les matières y sont regroupées par niveau.</p>
+<p>Chaque matière est rattachée à son niveau (ou à plusieurs niveaux si elle est commune) et reçoit sa <b>nature</b> (cours, TD, TP) et le <b>type de salle</b> où elle est enseignée (amphithéâtre, salle ordinaire, laboratoire). Deux zones facultatives permettent d'indiquer la <b>filière</b> et la <b>spécialité</b>.</p>
+
+<h4>D'abord : les paramètres des symboles</h4>
+<p>Avant de saisir les matières, cliquez sur le bouton <span class="kbd">⚙️</span> placé à côté de « Générer les groupes ou les spécialités ». La fenêtre <b>Paramètres des symboles</b> s'ouvre ; elle contient le symbole ajouté automatiquement au nom de chaque matière selon sa nature :</p>
+<table class="t">
+  <tr><th>Zone</th><th>Signification</th><th>Exemple</th></tr>
+  <tr><td>Cours</td><td>Le symbole placé après une matière enseignée en cours magistral</td><td>[مح]</td></tr>
+  <tr><td>TD</td><td>Le symbole placé après une matière enseignée en travaux dirigés</td><td>[أم]</td></tr>
+  <tr><td>TP</td><td>Le symbole placé après une matière enseignée en travaux pratiques</td><td>[أت]</td></tr>
+  <tr><td>Symbole du groupe</td><td>La lettre écrite avant le numéro du groupe</td><td>ف (les groupes deviennent ف1, ف2, ف3…)</td></tr>
+</table>
+
+<h4>Ensuite : deux façons d'ajouter des matières</h4>
+<p><b>Méthode 1 : Générer les groupes ou les spécialités</b> (la plus simple pour les matières à groupes)</p>
+<ol class="steps">
+  <li>Saisissez le nom de la matière dans la zone des matières, puis cliquez sur <span class="kbd">Générer les groupes ou les spécialités</span>.</li>
+  <li>Dans la fenêtre qui s'ouvre, indiquez la nature de la matière (cours seul, cours et TD, ou TP) et le <b>nombre de groupes</b>. On peut aussi ajouter les spécialités et leurs groupes.</li>
+  <li>Cliquez sur <span class="kbd">✅ Confirmer et générer les matières</span> : la séance de cours et une séance par groupe sont créées avec leurs noms et leurs symboles.</li>
+</ol>
+<p><b>Méthode 2 : Ajout direct</b></p>
 <ul>
-  <li><b>Ajout direct</b> : choisissez le ou les niveaux visés (maintenez Ctrl pour en choisir plusieurs), indiquez la nature de la matière, saisissez les noms des matières, puis cliquez sur <span class="kbd">Ajout direct</span>.</li>
-  <li><b>Générer les groupes ou les spécialités</b> <span class="kbd">⚙️</span> : pour une matière enseignée en cours magistral commun <b>[مح]</b> avec des TD <b>[أم]</b> répartis en groupes ou en spécialités. Réglez le cours commun, ajoutez les spécialités et leurs groupes, puis cliquez sur <span class="kbd">✅ Confirmer et générer les matières</span> : la séance de cours et les séances des groupes sont créées automatiquement.</li>
+  <li>Cochez le ou les niveaux visés, indiquez la nature et le type de salle, saisissez les noms des matières (un par ligne), puis cliquez sur <span class="kbd">Ajout direct</span>.</li>
+  <li>Le symbole de la nature (comme [مح] ou [أم]) est ajouté automatiquement à la fin du nom si vous ne l'avez pas écrit.</li>
+  <li>Les groupes, en revanche, sont saisis par vous : si une matière a des TD pour trois groupes, écrivez son nom trois fois, chaque fois avec le symbole et le numéro du groupe, par exemple :<br>
+  « بلاغة عربية [أم] ف1 », puis « بلاغة عربية [أم] ف2 », puis « بلاغة عربية [أم] ف3 ».</li>
 </ul>
 {{ fig('t1', 'Étape 1 : saisie des données de base') }}
-<div class="note">💡 Le nom d'une séance se compose généralement de la matière, de son type et du groupe, par exemple « بلاغة عربية [أم] ف2 ». Ces codes (مح pour le cours, أم pour le TD, ف1, ف2… pour les groupes) sont ceux sur lesquels s'appuie la « contrainte des identifiants » de l'étape 5.</div>
+<div class="note">💡 Le nom d'une séance se compose généralement de la matière, de son type et du groupe, par exemple « بلاغة عربية [أم] ف2 ». Ces codes (مح pour le cours, أم pour le TD, ف1, ف2… pour les groupes) sont ceux sur lesquels s'appuie la « contrainte des identifiants » de l'étape 5 : gardez-les uniformes.</div>
 
 <h3 id="teaching-2">Étape 2 : Gestion des données</h3>
-<p>Des tableaux pour vérifier les enseignants, les salles, les niveaux et les matières, avec modification et suppression. Plusieurs matières peuvent être sélectionnées et modifiées en une seule fois.</p>
+<p>Des tableaux pour vérifier tout ce qui a été saisi à l'étape 1 (enseignants, salles, niveaux et matières), avec modification des noms et suppression. Plusieurs matières peuvent être sélectionnées et modifiées en une seule fois.</p>
 <p>La liste des enseignants comporte un bouton <span class="kbd">🔑 Compte</span> pour créer ou modifier l'accès d'un enseignant (nom d'utilisateur et mot de passe).</p>
+<div class="note">💡 Renommer un niveau ou une salle ici se répercute sur les contraintes et la structure de l'emploi du temps, et supprimer un élément le retire aussi des contraintes : rien ne renvoie à un élément qui n'existe plus.</div>
 {{ fig('t2', 'Étape 2 : vérification des données et création des comptes des enseignants') }}
 
 <h3 id="teaching-3">Étape 3 : Attribution des matières</h3>
-<p>Choisissez un enseignant dans la liste, sélectionnez les matières, puis cliquez sur <span class="kbd">Attribuer</span>. Un double-clic sur une matière attribuée annule l'attribution. En bas figure la liste <b>⚠️ Matières non attribuées</b> ; une matière en disparaît dès qu'elle est attribuée.</p>
+<p>Cet onglet comporte deux colonnes séparées par un bouton <span class="kbd">🔗 Attribuer</span> : une colonne d'enseignants et une colonne de matières.</p>
+<ol class="steps">
+  <li>Cliquez sur le nom d'un enseignant pour le sélectionner.</li>
+  <li>Dans la colonne des matières, cliquez sur chaque matière à lui confier, même si elles sont dispersées dans la liste.</li>
+  <li>Cliquez sur <span class="kbd">🔗 Attribuer</span> : toutes les matières sélectionnées sont attribuées en une fois.</li>
+</ol>
+<ul>
+  <li>Un double-clic sur une matière attribuée annule son attribution.</li>
+  <li>Un double-clic sur le nom d'un enseignant annule toutes ses attributions (après confirmation).</li>
+  <li>En bas figure la liste <b>⚠️ Matières non attribuées</b>, regroupées par niveau ; une matière en disparaît dès qu'elle est attribuée.</li>
+</ul>
 {{ fig('t3', 'Étape 3 : attribution des matières aux enseignants') }}
 
 <h3 id="teaching-4">Étape 4 : Structure de l'emploi du temps</h3>
-<p>On construit les jours de la semaine et les créneaux de chaque jour (par exemple 08:00–09:30). Ajoutez un jour avec <span class="kbd">➕ Ajouter un nouveau jour</span>, modifiez ses créneaux, puis enregistrez le tout avec <span class="kbd">💾 Enregistrer la structure</span>.</p>
+<ol class="steps">
+  <li><b>Les jours</b> : ajoutez les jours de travail avec <span class="kbd">➕ Ajouter un nouveau jour</span>. Les jours sont rangés automatiquement dans l'ordre de la semaine, et un même jour ne peut pas être ajouté deux fois. Un jour peut être copié avec ses créneaux et ses contraintes grâce à <span class="kbd">🔂 Dupliquer ce jour</span>.</li>
+  <li><b>Les créneaux</b> : dans chaque jour, ajoutez les créneaux quotidiens (par exemple 08:00–09:30). Les créneaux sont triés par heure de début à l'enregistrement, et un créneau qui se termine avant de commencer est refusé.</li>
+  <li><b>Les contraintes du créneau</b> : dans chaque créneau, cliquez sur <span class="kbd">➕ Ajouter une contrainte</span>. Tous les niveaux apparaissent, à cocher, avec le type de salles disponibles sur ce créneau :
+    <ul>
+      <li>Les niveaux cochés sont ceux auxquels ce créneau est ouvert. Si vous cochez tous les niveaux, le créneau leur est ouvert à tous.</li>
+      <li>Pour qu'un niveau n'ait pas cours sur ce créneau, laissez-le décoché. Faites de même pour les autres créneaux.</li>
+      <li>Type de salle : tous les amphithéâtres et salles, salles ordinaires uniquement, <b>amphithéâtres précisés</b> (on peut en choisir plusieurs ; la séance est acceptée dans n'importe lequel), ou aucune salle (le créneau est fermé à ces niveaux).</li>
+    </ul>
+  </li>
+  <li>Enregistrez avec <span class="kbd">💾 Enregistrer la structure</span>.</li>
+</ol>
+<div class="note">💡 Quand les jours n'ont pas le même nombre de créneaux (un jour à cinq créneaux, un autre à quatre), les créneaux manquants du jour le plus court sont considérés comme indisponibles, et l'algorithme n'y place rien.</div>
+<div class="tip">✅ Si vous modifiez la structure puis passez à un autre onglet sans enregistrer, vos modifications sont enregistrées automatiquement en quittant l'onglet.</div>
 {{ fig('t4', 'Étape 4 : jours et créneaux') }}
 
 <h3 id="teaching-5">Étape 5 : Contraintes et conditions</h3>
-<p>C'est ici que les règles du département deviennent des conditions respectées par l'algorithme. En haut se trouve le tableau du <b>poids des contraintes</b> :</p>
+<p>C'est ici que les règles du département deviennent des conditions respectées par l'algorithme. En haut de l'onglet se trouve un tableau des contraintes strictes et souples.</p>
+
+<h4>Les contraintes strictes</h4>
+<p>L'algorithme doit les respecter lors de la répartition ; un emploi du temps qui en enfreint une seule est un échec. Certaines sont fixes, essentielles au fonctionnement du programme, et ne peuvent pas être modifiées :</p>
 <ul>
-  <li><b>🔒 Contraintes strictes (toujours fixes)</b> : non modifiables, comme l'interdiction qu'un enseignant, une salle ou un niveau soit dans deux séances au même moment.</li>
-  <li><b>⚙️ Contraintes réglables</b> : pour chacune, choisissez « souple » (une préférence respectée autant que possible) ou « stricte » (une condition obligatoire).</li>
+  <li>Conflit d'enseignant (même enseignant au même moment).</li>
+  <li>Conflit de salle (même salle au même moment).</li>
+  <li>Conflit de grande salle (plus d'un cours dans une grande salle).</li>
+  <li>Conflit d'identifiants (par exemple deux TD du même groupe dans un même niveau).</li>
+  <li>Répartition incohérente des matières communes (une matière commune à deux niveaux doit être au même moment et dans la même salle).</li>
+  <li>Non-respect de la pause générale (par exemple le mardi après-midi).</li>
+  <li>Non-respect des règles du créneau (par exemple une matière en grande salle sur un créneau réservé aux petites salles).</li>
+  <li>Non-respect des jours fixés manuellement pour l'enseignant.</li>
 </ul>
-<p>Viennent ensuite les cartes détaillées des contraintes :</p>
+<p>S'y ajoute toute contrainte souple que l'utilisateur choisit de rendre stricte.</p>
+
+<h4>Les contraintes souples (réglables)</h4>
+<p>Pour chacune, choisissez son importance : <b>stricte</b> (obligatoire), souple avec une pénalité de 20, 10 ou 1 point (une préférence respectée autant que possible), ou <b>sans importance</b> (désactivée). Ce sont :</p>
+<ul>
+  <li>Contrainte de répartition (jours consécutifs ou séparés).</li>
+  <li>Non-partage des jours entre enseignants.</li>
+  <li>Travail le jour restreint.</li>
+  <li>Interdiction des dernières séances.</li>
+  <li>Nombre maximal de séances par jour.</li>
+  <li>Jours communs pour les binômes d'enseignants.</li>
+  <li>Interdiction de succession en grande salle.</li>
+  <li>Interdiction de succession des cours magistraux d'un niveau.</li>
+  <li>Heures de début et de fin (répartition automatique).</li>
+</ul>
+<div class="tip">✅ Règle pratique : enfreindre des contraintes souples ne fait pas échouer l'emploi du temps. Avec moins de 10 erreurs souples, l'emploi du temps est acceptable ; au-delà de dix, il est faible et loin du résultat souhaité, et il vaut mieux relancer la répartition.</div>
+
+<h4>La contrainte des identifiants (pas de répétition sur un même créneau)</h4>
+<p>Dans un même niveau, l'algorithme ne place jamais un cours avec une autre séance sur le même créneau, mais il accepte deux TD ensemble, par exemple le groupe 1 de la première matière avec le groupe 2 de la seconde. Il pourrait cependant aussi réunir le groupe 1 de la première matière et le groupe 1 de la seconde, ce qui est impossible, puisque les étudiants d'un même groupe ne peuvent pas suivre deux séances à la fois.</p>
+<p>Les <b>identifiants</b> l'en empêchent. Dans la zone de chaque niveau, écrivez les identifiants qui ne doivent pas se répéter sur un créneau, un par ligne :</p>
+<ul>
+  <li><b>Un nom de groupe</b>, comme « ف1 » : deux séances dont le nom contient « ف1 » ne partagent jamais un créneau. (La correspondance est exacte : « ف1 » ne correspond pas à « ف10 ».)</li>
+  <li><b>Un nom de spécialité</b>, comme « د.نقدية » : deux séances dont le nom contient cette expression ne partagent jamais un créneau.</li>
+  <li><b>Un symbole</b>, comme « [أم] », quand le niveau n'a qu'un seul groupe : deux TD de ce niveau ne partagent jamais un créneau. Tout autre symbole fonctionne de la même façon.</li>
+</ul>
+{{ fig('t5_ident', 'La contrainte des identifiants : les identifiants de chaque niveau, un par ligne') }}
+
+<h4>Jours de travail des enseignants et leurs limites (le plus important)</h4>
+<p>Un tableau des enseignants ; devant chaque enseignant figurent les jours de travail, à cocher pour les jours où il travaille, puis les cases suivantes :</p>
+<table class="t">
+  <tr><th>Case</th><th>Signification une fois cochée</th></tr>
+  <tr><td>Début S2</td><td>Le premier de ses jours de travail, l'enseignant commence à la séance 2 ou après.</td></tr>
+  <tr><td>Début S3</td><td>Le premier de ses jours de travail, l'enseignant commence à la séance 3 ou après.</td></tr>
+  <tr><td>Fin à S3</td><td>Le dernier de ses jours de travail, l'enseignant termine à la séance 3 ou avant.</td></tr>
+  <tr><td>Fin à S4</td><td>Le dernier de ses jours de travail, l'enseignant termine à la séance 4 ou avant.</td></tr>
+  <tr><td>Début S2 + fin S4 (remplace les précédents)</td><td>Chacun de ses jours de travail, l'enseignant commence à la séance 2 ou après et termine à la séance 4 ou avant.</td></tr>
+</table>
+<div class="note">💡 Quand les jours d'un enseignant sont fixés manuellement, ces limites de début et de fin sont strictes pour lui. Sinon, leur importance est réglée par « Heures de début et de fin (répartition automatique) » dans le tableau des contraintes souples.</div>
+<p><b>Règle de répartition</b> : une liste déroulante devant chaque enseignant, qui <b>ne s'applique que si ses jours de travail ne sont pas fixés manuellement</b> :</p>
+<table class="t">
+  <tr><th>Option</th><th>Signification</th></tr>
+  <tr><td>Regrouper sur 2 jours</td><td>L'enseignant travaille deux jours consécutifs.</td></tr>
+  <tr><td>Regrouper sur 3 jours</td><td>L'enseignant travaille trois jours consécutifs.</td></tr>
+  <tr><td>2 jours séparés</td><td>L'enseignant travaille exactement deux jours, pas forcément consécutifs (consécutifs ou séparés sont acceptés).</td></tr>
+  <tr><td>3 jours séparés</td><td>L'enseignant travaille exactement trois jours, pas forcément consécutifs.</td></tr>
+  <tr><td>Non précisé</td><td>Aucune règle sur ses jours ; l'algorithme choisit.</td></tr>
+</table>
+
+<h4>Salles permanentes des TD (système des ailes)</h4>
+<p>En TD, où les groupes sont nombreux, il est pénible pour les étudiants d'un même niveau (par exemple la première année de licence) de circuler toute la journée entre des étages ou des bâtiments éloignés. Les départements attribuent donc à un niveau une « aile », un couloir de salles voisines, ce qui facilite aussi la tâche des enseignants et des agents de sécurité et de nettoyage. Le programme prend en compte ce besoin à trois degrés :</p>
+<ul>
+  <li><b>Affectation simple (une préférence)</b> : choisissez une liste de salles pour chaque niveau ; l'algorithme y place autant que possible les TD de ce niveau.</li>
+  <li><b>🔒 Verrouillage individuel du niveau (exclusivité totale)</b> : réserve exclusivement ses salles au niveau, qu'aucun autre niveau ne partage. Il lie un seul niveau à ses salles ; il ne convient donc pas à deux niveaux qui partagent les mêmes salles, car chacun en écarterait l'autre.</li>
+  <li><b>🔒 Verrouillage global (protection des ailes communes)</b> : la case « Réserver toutes les salles choisies à leurs niveaux uniquement (fermer les ailes communes aux autres niveaux) ». Elle permet à deux niveaux ou plus de partager librement un même ensemble de salles, et en écarte tout autre niveau, même lorsqu'elles sont libres à ce moment-là.</li>
+</ul>
+<div class="tip">✅ En résumé : un niveau avec ses propres salles → verrouillage individuel. Deux niveaux ou plus qui partagent une aile → verrouillage global.</div>
+
+<h4>Autres cartes de contraintes</h4>
 <table class="t">
   <tr><th>Contrainte</th><th>Signification</th></tr>
-  <tr><td>Contrainte des identifiants</td><td>Pour chaque niveau, des identifiants qui ne doivent pas se répéter sur un même créneau (comme ف1, ف2). La correspondance est exacte : « ف1 » ne correspond pas à « ف10 ».</td></tr>
-  <tr><td>Jours de travail des enseignants (le plus important)</td><td>Les jours autorisés ou interdits pour chaque enseignant, son nombre de jours de présence, et le regroupement ou l'étalement de ses séances.</td></tr>
-  <tr><td>Contraintes générales de temps et de lieu</td><td>Nombre maximal de séances par jour, succession des grandes salles, nombre maximal de cours consécutifs pour un niveau, périodes de repos (comme le mardi après-midi).</td></tr>
-  <tr><td>Amphithéâtres et salles permanents</td><td>Un amphithéâtre fixe pour les cours d'un niveau, des salles permanentes pour les TD (système des ailes), avec la possibilité de les réserver à leurs niveaux.</td></tr>
-  <tr><td>Jour restreint et dernières séances</td><td>Choisir un jour allégé, et interdire la dernière séance ou les deux dernières.</td></tr>
+  <tr><td>Contraintes générales de temps et de lieu</td><td>Nombre maximal de séances par jour, succession des grandes salles, nombre maximal de cours consécutifs pour un niveau, périodes de repos (comme le mardi après-midi ou l'après-midi du dernier jour).</td></tr>
+  <tr><td>Amphithéâtre fixe d'un niveau</td><td>Un amphithéâtre fixe pour les cours d'un niveau.</td></tr>
+  <tr><td>Jour restreint et dernières séances</td><td>Choisir un jour allégé (et qui peut y travailler), et interdire la dernière séance ou les deux dernières à un enseignant donné.</td></tr>
   <tr><td>Partage des jours de travail</td><td>Obliger deux enseignants à travailler les mêmes jours, ou l'empêcher.</td></tr>
   <tr><td>Algorithme d'optimisation (comblement des trous)</td><td>Les enseignants dont l'emploi du temps est compacté après la répartition pour réduire les trous.</td></tr>
   <tr><td>Enseignants à répartition souple (Domino)</td><td>Répartit l'emploi du temps d'un enseignant sur 3 jours avec une séance qui peut ensuite être compactée sur 2 jours.</td></tr>
 </table>
-<p>N'oubliez pas de cliquer sur <span class="kbd">💾 Enregistrer toutes les contraintes</span> avant de quitter l'étape.</p>
+<p>N'oubliez pas de cliquer sur <span class="kbd">💾 Enregistrer toutes les contraintes</span>. (Si vous passez à un autre onglet sans enregistrer, vos modifications sont enregistrées automatiquement en quittant l'onglet.)</p>
 {{ fig('t5', 'Étape 5 : poids des contraintes et cartes des conditions') }}
-{{ fig('t5_ident', 'La contrainte des identifiants : les identifiants de chaque niveau, un par ligne') }}
 
 <h3 id="teaching-6">Étape 6 : Génération des emplois du temps</h3>
-<ol>
-  <li>Choisissez les paramètres de l'algorithme. Les valeurs par défaut conviennent à la plupart des départements ; on peut aussi activer les algorithmes d'optimisation auxiliaires : la recherche à voisinage large (LNS) et la recherche à voisinage variable (VNS).</li>
+<ol class="steps">
+  <li>Cochez l'algorithme : <b>recherche à voisinage large (LNS)</b> ou <b>recherche à voisinage variable (VNS)</b>, ou les deux, qui s'exécutent alors l'un après l'autre. Les paramètres par défaut conviennent à la plupart des départements.</li>
   <li>Cliquez sur <span class="kbd">🚀 Lancer la génération des emplois du temps</span>. Le <b>suivi en direct</b> et l'analyse des pénalités s'affichent pendant la recherche. La recherche peut être interrompue à tout moment avec <span class="kbd">🛑 Arrêter la recherche</span>, et la meilleure solution trouvée jusqu'à l'arrêt est alors affichée.</li>
-  <li>En cas de succès, les emplois du temps s'affichent par niveau, avec les boutons d'exportation.</li>
+  <li>À la fin, les emplois du temps s'affichent par niveau, avec les boutons d'enregistrement, d'optimisation et d'exportation.</li>
 </ol>
 {{ fig('t6', "Étape 6 : paramètres de l'algorithme et suivi en direct") }}
-<h4>Outils d'optimisation après la génération</h4>
+
+<h4>Lire le suivi en direct</h4>
+<p>La fenêtre de suivi affiche des lignes comme celles-ci :</p>
+<pre dir="ltr" style="background:#1e272e; color:#dfe6e9; padding:12px 16px; border-radius:8px; font-size:14px; line-height:1.7; overflow-x:auto;">--- Lancement de l'algorithme de recherche à grand voisinage (LNS) ---
+   - Création d'une solution initiale avec l'algorithme glouton...
+   - Score initial (manque, strict, souple) = (0, 5, 0=0)
+   &gt;&gt;&gt; Nouvelle amélioration ! Erreurs (manque, strict, souple) = (0, 3, 0=0)
+   &gt;&gt;&gt; Nouvelle amélioration ! Erreurs (manque, strict, souple) = (0, 1, 0=0)
+   &gt;&gt;&gt; Nouvelle amélioration ! Erreurs (manque, strict, souple) = (0, 0, 17=80)
+   &gt;&gt;&gt; Nouvelle amélioration ! Erreurs (manque, strict, souple) = (0, 0, 15=69)</pre>
+<p>Dans la ligne <b>(manque, strict, souple) = (0, 5, 0=0)</b> :</p>
 <ul>
-  <li><span class="kbd">✨ Compacter et optimiser les emplois du temps des enseignants (combler les trous)</span>, avec cinq niveaux de profondeur : simple limité au même jour (le plus sûr), simple ouvert, équilibré (recommandé), profond, et profond avec équilibrage de la charge.</li>
+  <li><b>manque = 0</b> : toutes les matières ont été placées ; aucune séance ne manque.</li>
+  <li><b>strict = 5</b> : l'emploi du temps contient 5 erreurs strictes ; les lignes suivantes montrent l'algorithme les éliminer une à une.</li>
+  <li><b>souple = 0=0</b> : cela ne veut pas dire qu'il n'y a pas d'erreurs souples. Tant qu'il reste des erreurs strictes, l'algorithme ne regarde pas les souples, pour ne pas s'y attarder en laissant les strictes. Dès que les erreurs strictes tombent à 0, les souples apparaissent : <b>(0, 0, 17=80)</b> signifie 17 erreurs souples dont les pénalités totalisent 80 points.</li>
+</ul>
+<div class="note">💡 Pour que l'algorithme voie toutes les erreurs à la fois, décochez <b>« Activer la hiérarchie stricte des erreurs »</b>.</div>
+
+<h4>Évaluer le résultat</h4>
+<table class="t">
+  <tr><th>Situation</th><th>Signification</th><th>Que faire</th></tr>
+  <tr><td>Il reste des matières non placées ou des erreurs strictes</td><td>Emploi du temps en échec</td><td>Relancez la répartition ; il est parfois utile de modifier un peu les paramètres de l'algorithme.</td></tr>
+  <tr><td>Aucun manque, aucune erreur stricte, plus de 10 erreurs souples</td><td>Emploi du temps faible</td><td>Mieux vaut relancer la répartition.</td></tr>
+  <tr><td>Aucun manque, aucune erreur stricte, moins de 10 erreurs souples</td><td>Emploi du temps acceptable</td><td>Adoptez-le, ou gardez-le avec <span class="kbd">💾 Enregistrer le résultat 1</span> et relancez pour en chercher un meilleur et comparer.</td></tr>
+</table>
+
+<h4>Outils d'optimisation après la génération</h4>
+<p>Une fois un emploi du temps acceptable obtenu, on peut vouloir ramener les séances de l'après-midi au matin et combler les trous dans les journées des enseignants. Le bouton <span class="kbd">✨ Compacter et optimiser les emplois du temps des enseignants (combler les trous)</span> propose cinq niveaux de profondeur :</p>
+<table class="t">
+  <tr><th>Profondeur</th><th>Ce qu'elle fait</th></tr>
+  <tr><td>Simple (même jour)</td><td>Avance les séances des derniers créneaux pour combler les créneaux libres du même jour uniquement. La plus sûre.</td></tr>
+  <tr><td>Simple (ouvert)</td><td>Avance les séances des derniers créneaux pour combler les créneaux libres de n'importe quel jour de travail disponible pour l'enseignant.</td></tr>
+  <tr><td>Équilibré (recommandé)</td><td>Avance la plupart des séances au plus tôt, pas seulement celles des derniers créneaux. En dessous se trouve la case <b>« Éviter les trous »</b> : cochée, elle refuse d'avancer une séance si cela ouvre un trou dans la journée de l'enseignant.</td></tr>
+  <tr><td>Profond (plus lent)</td><td>Démonte entièrement les emplois du temps des enseignants et les reconstruit pour la meilleure forme : les séances le matin, sans trous.</td></tr>
+  <tr><td>Profond (équilibrage de la charge)</td><td>Démonte les emplois du temps et les redistribue pour que chaque enseignant ait un nombre égal de séances par jour.</td></tr>
+</table>
+<ul>
   <li><span class="kbd">💾 Enregistrer le résultat 1 / 2</span> et <span class="kbd">📂 Restaurer</span> : garder deux résultats, les comparer et revenir au meilleur.</li>
-  <li>L'emploi du temps peut être modifié à la main : déplacer ou ajouter une séance directement dans la grille.</li>
+  <li><b>Modification manuelle</b> : après avoir activé le mode modification, cliquez sur une séance puis sur un autre emplacement de l'emploi du temps du même niveau pour la déplacer ou l'échanger. Le programme refuse le déplacement si l'enseignant est occupé à la nouvelle heure ou si aucune salle convenable n'est libre, et une matière commune à plusieurs niveaux se déplace dans tous leurs emplois du temps à la fois.</li>
 </ul>
 <h4>Exportations</h4>
-<p>Emplois du temps des niveaux (Word), des enseignants (Word), salles libres (Excel), emplois du temps des salles (Excel), charge pédagogique (Excel), liste globale (Excel).</p>
+<p>Utilisez ensuite les boutons d'exportation : emplois du temps des niveaux (Word), des enseignants (Word), salles libres (Excel), emplois du temps des salles (Excel), charge pédagogique (Excel), liste globale (Excel).</p>
 {{ fig('t6_results', "Résultat de la planification et boutons d'exportation") }}
 
 <h3 id="teaching-7">Étape 7 : Sauvegarde et publication</h3>
