@@ -887,6 +887,220 @@ def _valid_at_position(prof, exam, index, prof_assignments, prof_large_counts, s
     return is_assignment_valid(prof, view, prof_assignments, prof_large_counts, settings, date_map)
 
 
+def _pattern_ok(pattern, days_idx):
+    """هل تحقق مجموعة أيام (أرقامها في خريطة الأيام) نمط الأستاذ؟ لا حراسة إطلاقاً لا تُعدّ مخالفة."""
+    n = len(days_idx)
+    if n == 0 or pattern == 'unlimited':
+        return True
+    if pattern == 'one_day_only':
+        return n == 1
+    if pattern == 'flexible_2_days':
+        return n == 2
+    if pattern == 'consecutive_strict':
+        s = sorted(days_idx)
+        return n == 2 and s[1] - s[0] == 1
+    if pattern == 'flexible_3_days':
+        return 2 <= n <= 3
+    return True
+
+
+def _hard_targets(prof_duties, settings, duty_patterns, date_map, locked_guards):
+    """ما يُصلح الأخطاء الصارمة القائمة:
+    - إزالة حراسة بعينها (يوم غياب، تعارض في الفترة، تجاوز السقف أو سقف الكبيرة)،
+    - إزالة يوم كامل (نمط زائد الأيام، أو يوم يجمعه بمن يُمنع اجتماعه به)،
+    - إضافة يوم (نمط ناقص الأيام)،
+    - مواءمة شريكين (يأخذ أحدهما أيام الآخر).
+    يعيد (إزالات مفردة، إزالات أيام، إضافات، أزواج)."""
+    unavailable = settings.get('unavailableDays', {})
+    max_shifts = _parse_limit(settings.get('maxShifts'), '0')
+    max_large = _parse_limit(settings.get('maxLargeHallShifts'), '2')
+    per_large = int(settings.get('guardsLargeHall', 4))
+    single, days_out, adds, pairs = [], [], [], []
+
+    def free(prof, duty):
+        return (duty['exam'].get('uuid'), prof) not in locked_guards
+
+    days_of = {}
+    for prof, duties in prof_duties.items():
+        by_day = defaultdict(list)
+        for d in duties:
+            by_day[d['exam']['date']].append(d)
+        days_of[prof] = by_day
+        movable = [d for d in duties if free(prof, d)]
+        seen = set()
+        for d in movable:
+            slot = (d['exam']['date'], d['exam']['time'])
+            if d['exam']['date'] in unavailable.get(prof, []) or slot in seen:
+                single.append((prof, d))
+            seen.add(slot)
+        if len(duties) > max_shifts and movable:
+            single.append((prof, random.choice(movable)))
+        large = [d for d in movable if d['guard_index'] < per_large * sum(1 for h in d['exam'].get('halls', []) if h.get('type') == 'كبيرة')]
+        if large and len(large) > max_large:
+            single.append((prof, random.choice(large)))
+        pattern = duty_patterns.get(prof, 'flexible_2_days')
+        idx = [date_map.get(day, -1) for day in by_day]
+        if _pattern_ok(pattern, idx):
+            continue
+        n = len(by_day)
+        need_more = pattern in ('flexible_2_days', 'consecutive_strict', 'flexible_3_days') and n == 1
+        if not need_more:
+            fewest = min(by_day, key=lambda day: (len(by_day[day]), random.random()))
+            days_out.append((prof, fewest))
+        if need_more or (pattern == 'consecutive_strict' and n == 2):
+            adds.append(prof)
+
+    def days(p):
+        return set(days_of.get(p, {}).keys())
+
+    for pair in settings.get('professorPartnerships', []) or []:
+        if len(pair) == 2:
+            a, b = str(pair[0]).strip(), str(pair[1]).strip()
+            if days(a) != days(b):
+                pairs.append((a, b))
+    for pair in settings.get('exclusiveProfessors', []) or []:
+        if len(pair) == 2:
+            a, b = str(pair[0]).strip(), str(pair[1]).strip()
+            for day in days(a) & days(b):
+                days_out.append((random.choice((a, b)), day))
+    return single, days_out, adds, pairs
+
+
+def _apply_hard_move(prof_duties, prof_assignments, prof_large_counts, prof_stats, settings, duty_patterns,
+                     date_map, locked_guards, all_professors, weights):
+    """حركة تستهدف خطأً صارماً. لا تُحدث في غير المستهدف مخالفة نمط جديدة:
+    لا يُعطى أستاذ يوماً لا يسمح به نمطه، ولا يُؤخذ من أستاذ آخرُ حراسة في يوم إن كان ذلك يكسر نمطه.
+    تعيد True إن عُدِّل الجدول (القبول بعدها لدالة التكلفة كالعادة)."""
+    single, days_out, adds, pairs = _hard_targets(prof_duties, settings, duty_patterns, date_map, locked_guards)
+    kinds = [k for k, lst in (('single', single), ('day', days_out), ('add', adds), ('pair', pairs)) if lst]
+    if not kinds:
+        return False
+
+    def load(p):
+        s = prof_stats.get(p, {'large': 0, 'other': 0})
+        return s['large'] * weights[0] + s['other'] * weights[1]
+
+    def pdays(p):
+        return {e['date'] for e in prof_assignments.get(p, [])}
+
+    def pattern_after(p, gained=(), lost=()):
+        d = (pdays(p) | set(gained)) - set(lost)
+        return _pattern_ok(duty_patterns.get(p, 'flexible_2_days'), [date_map.get(x, -1) for x in d])
+
+    def can_take(p, duty, exclude=()):
+        exam, idx, day = duty['exam'], duty['guard_index'], duty['exam']['date']
+        if p in exclude or p in exam.get('guards', []):
+            return False
+        if day not in pdays(p) and not pattern_after(p, gained=[day]):
+            return False              # يوم جديد يكسر نمطه
+        return _valid_at_position(p, exam, idx, prof_assignments, prof_large_counts, settings, date_map)
+
+    def can_give(p, duty):
+        """يمكن أن يتنازل p عن هذه الحراسة دون أن ينكسر نمطه؟"""
+        if (duty['exam'].get('uuid'), p) in locked_guards:
+            return False
+        day = duty['exam']['date']
+        same_day = sum(1 for e in prof_assignments.get(p, []) if e['date'] == day)
+        return same_day > 1 or pattern_after(p, lost=[day])
+
+    def recipient(duty, donor, exclude=()):
+        day = duty['exam']['date']
+        cands = [p for p in all_professors if p != donor and can_take(p, duty, exclude)]
+        if not cands:
+            return None
+        # من يعمل في ذلك اليوم أولاً، ثم الأخف عبئاً
+        cands.sort(key=lambda p: (day not in pdays(p), load(p), random.random()))
+        return cands[0]
+
+    def move(duty, frm, to):
+        prof_assignments[frm] = [e for e in prof_assignments.get(frm, []) if e is not duty['exam']]
+        prof_assignments[to].append(duty['exam'])
+
+    def give_day(prof, day, plan, exclude=()):
+        """يخطط نقل كل حراسات prof في يوم day إلى غيره. False إن تعذّر واحدة منها."""
+        for d in [d for d in prof_duties.get(prof, []) if d['exam']['date'] == day]:
+            if (d['exam'].get('uuid'), prof) in locked_guards:
+                return False
+            r = recipient(d, prof, exclude)
+            if not r:
+                return False
+            plan.append((d, r))
+            move(d, prof, r)
+        return True
+
+    def take_day(prof, day, plan, exclude=()):
+        """يخطط إعطاء prof حراسة واحدة في يوم day من أستاذ يستطيع التنازل عنها (غير من في exclude)."""
+        pool = [(donor, d) for donor, duties in prof_duties.items() if donor != prof and donor not in exclude
+                for d in duties if d['exam']['date'] == day and prof not in d['exam'].get('guards', [])]
+        random.shuffle(pool)
+        pool.sort(key=lambda x: -load(x[0]))      # الأثقل يتبرع أولاً
+        for donor, d in pool[:300]:
+            if any(d is q for q, _r in plan):
+                continue
+            if can_give(donor, d) and _valid_at_position(prof, d['exam'], d['guard_index'], prof_assignments, prof_large_counts, settings, date_map):
+                plan.append((d, prof))
+                move(d, donor, prof)
+                return True
+        return False
+
+    plan = []
+    kind = random.choice(kinds)
+    if kind == 'single':
+        prof, duty = random.choice(single)
+        r = recipient(duty, prof)
+        if not r:
+            return False
+        plan.append((duty, r))
+    elif kind == 'day':
+        prof, day = random.choice(days_out)
+        if not give_day(prof, day, plan):
+            return False
+    elif kind == 'add':
+        prof = random.choice(adds)
+        mine = pdays(prof)
+        options = [d for d in date_map if d not in mine]
+        random.shuffle(options)
+        # يوم يجعل نمطه صحيحاً
+        options = [d for d in options if pattern_after(prof, gained=[d])]
+        if not (options and take_day(prof, options[0], plan)):
+            # تعذّر إكمال أيامه حول يومه الحالي (مثلاً اليوم المجاور غير متاح): ننقله إلى أيام أخرى صالحة
+            pattern = duty_patterns.get(prof, 'flexible_2_days')
+            ordered = sorted(date_map, key=date_map.get)
+            if pattern == 'consecutive_strict':
+                sets = [(x, y) for x, y in zip(ordered, ordered[1:]) if date_map[y] - date_map[x] == 1]
+            else:
+                sets = [(x, y) for i, x in enumerate(ordered) for y in ordered[i + 1:]]
+            unavailable = set(settings.get('unavailableDays', {}).get(prof, []))
+            sets = [s for s in sets if not (set(s) & unavailable) and set(s) != mine]
+            if not sets:
+                return False
+            chosen = random.choice(sets)
+            for day in sorted(mine - set(chosen)):
+                if not give_day(prof, day, plan):
+                    return False
+            for day in chosen:
+                if day not in pdays(prof) and not take_day(prof, day, plan):
+                    return False
+    else:
+        a, b = random.choice(pairs)
+        da, db = pdays(a), pdays(b)
+        # الأيام المشتركة المطلوبة: أيام أحدهما، أو ما يشتركان فيه، أو مجموع أيامهما، مما يناسب نمطيهما
+        options = [da, db] + ([da & db] if da & db else []) + [da | db]
+        fits = [t for t in options if all(_pattern_ok(duty_patterns.get(p, 'flexible_2_days'), [date_map.get(x, -1) for x in t]) for p in (a, b))]
+        target = random.choice(fits or [da, db])
+        for p, other in ((a, b), (b, a)):
+            for day in sorted(pdays(p) - target):
+                if not give_day(p, day, plan, exclude=(other,)):
+                    return False
+        for p, other in ((a, b), (b, a)):
+            for day in sorted(target - pdays(p)):
+                if not take_day(p, day, plan, exclude=(other,)):   # لا يُؤخذ اليوم من الشريك نفسه
+                    return False
+    for d, r in plan:
+        d['exam']['guards'][d['guard_index']] = r
+    return bool(plan)
+
+
 def run_unified_lns_optimizer(initial_schedule, settings, all_professors, assignments, duty_patterns, date_map, all_subjects, log_q, all_levels_list, locked_guards=set(), stop_event=None):
     log_q.put(_(">>> بدء تشغيل المُحسِّن الهجين (V16)..."))
 
@@ -1019,6 +1233,10 @@ def run_unified_lns_optimizer(initial_schedule, settings, all_professors, assign
                     chosen = min(cands, key=lambda p: (prof_stats[p]['large'] * lhw + prof_stats[p]['other'] * ohw + offs.get(p, 0.0), random.random()))
                 exam_s['guards'][idx_s] = chosen
                 move_made = True
+        elif current_cost[1] > 0 and tool_choice < 0.5:
+            # أخطاء صارمة قائمة: حركة تستهدفها مباشرة
+            move_made = _apply_hard_move(prof_duties, prof_assignments, prof_large_counts, prof_stats, settings,
+                                         duty_patterns, date_map, locked_guards, all_professors, (lhw, ohw))
         elif tool_choice < 0.6: # فرصة لمحاولة تحسين الانحراف والموازنة
             recipients = list(all_professors)
             if use_targets:
