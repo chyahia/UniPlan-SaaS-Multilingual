@@ -101,6 +101,17 @@
         .system-card.resit .card-btn { background: var(--primary-resit); }
         .system-card.resit:hover .card-btn { background: var(--hover-resit); transform: scale(1.05); }
 
+        /* زرّا بطاقة الحراسة */
+        .dual-btns { display: flex; gap: 10px; width: 100%; margin-top: auto; }
+        .dual-btn { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px;
+                    border-radius: 10px; color: #fff; text-decoration: none; transition: transform 0.2s ease, background 0.2s ease; }
+        .dual-btn .dual-name { font-weight: bold; font-size: 15px; }
+        .dual-btn .dual-term { font-size: 11.5px; opacity: 0.92; }
+        .dual-btn.semester { background: var(--primary-exams); }
+        .dual-btn.semester:hover { background: var(--hover-exams); transform: scale(1.04); }
+        .dual-btn.resit { background: var(--primary-resit); }
+        .dual-btn.resit:hover { background: var(--hover-resit); transform: scale(1.04); }
+
         .card-icon {
             width: 62px;
             height: 62px;
@@ -220,20 +231,13 @@
 
         <div class="header">
             <div style="font-size: 42px; margin-bottom: 4px;">🏛️</div>
-            {% if view == 'invigilation' %}
-            <h1>{{ _('حراسة الامتحانات') }}</h1>
-            <p>{{ _('اختر نوع الامتحانات') }}</p>
-            <a href="/" style="display: inline-block; margin-top: 8px; color: #2980b9; font-weight: bold; text-decoration: none;">↩️ {{ _('العودة للبوابة') }}</a>
-            {% else %}
             <h1>{{ _('مرحباً بك في منصة UniPlan السحابية') }}</h1>
             <p>{{ _('بوابة رئيس القسم - يرجى اختيار النظام لإدارة العمليات الأكاديمية') }}</p>
-            {% endif %}
         </div>
 
         <div class="cards-wrapper">
             
-            {% if view == 'invigilation' %}
-            {% elif tenant.has_teaching %}
+            {% if tenant.has_teaching %}
             <a href="/teaching" class="system-card teaching">
                 <div class="card-icon">🗓️</div>
                 <div class="card-title">{{ _('نظام الجداول الدراسية') }}</div>
@@ -250,50 +254,23 @@
             </div>
             {% endif %}
 
-            {% if view == 'invigilation' %}
-            {# صفحة «حراسة الامتحانات»: الاختيار بين السداسية والاستدراكية #}
             {% if tenant.has_exams %}
-            <a href="/exams" class="system-card exams">
-                <div class="card-icon">🎓</div>
-                <div class="card-title">{{ _('حراسة الامتحانات (السداسية)') }}</div>
-                {% set term_lbl = current_term_label('exams') %}<div class="term-badge{{ '' if term_lbl else ' term-unset' }}">📅 {{ term_lbl or _('لم يُحدَّد السداسي بعد') }}</div>
-                <div class="card-desc">{{ _('سحب الأساتذة من التدريس، توزيع الحراسات، تحقيق التوازن العادل، وتوليد جداول الامتحانات النهائية.') }}</div>
-                <div class="card-btn">{{ _('الدخول للنظام') }}</div>
-            </a>
-            {% else %}
-            <div class="system-card" style="opacity: 0.6; filter: grayscale(100%); cursor: not-allowed; border-top-color: #95a5a6;">
-                <div class="card-icon" style="background: #ecf0f1; color: #7f8c8d;">🔒</div>
-                <div class="card-title" style="color: #7f8c8d;">{{ _('حراسة الامتحانات (السداسية)') }}</div>
-                <div class="card-desc">{{ _('هذا النظام غير مفعل لقسمك حالياً. يرجى التواصل مع الإدارة المركزية لتفعيله.') }}</div>
-                <div class="card-btn" style="background: #95a5a6;">{{ _('غير مصرح') }}</div>
-            </div>
-            {% endif %}
-
-            {% if tenant.has_exams %}
-            <a href="/resit_exams/" class="system-card resit">
-                <div class="card-icon">♻️</div>
-                <div class="card-title">{{ _('الامتحانات الاستدراكية') }}</div>
-                {% set term_lbl = current_term_label('resit') %}<div class="term-badge{{ '' if term_lbl else ' term-unset' }}">📅 {{ term_lbl or _('لم يُحدَّد السداسي بعد') }}</div>
-                <div class="card-desc">{{ _('إدارة حراسات الاستدراكي مع استيراد سريع للبيانات المشتركة، وتوزيع مخصص يتناسب مع معايير الأولوية للأساتذة.') }}</div>
-                <div class="card-btn">{{ _('الدخول للنظام') }}</div>
-            </a>
-            {% else %}
-            <div class="system-card" style="opacity: 0.6; filter: grayscale(100%); cursor: not-allowed; border-top-color: #95a5a6;">
-                <div class="card-icon" style="background: #ecf0f1; color: #7f8c8d;">🔒</div>
-                <div class="card-title" style="color: #7f8c8d;">{{ _('الامتحانات الاستدراكية') }}</div>
-                <div class="card-desc">{{ _('هذا النظام غير مفعل لقسمك حالياً. يرجى التواصل مع الإدارة المركزية لتفعيله.') }}</div>
-                <div class="card-btn" style="background: #95a5a6;">{{ _('غير مصرح') }}</div>
-            </div>
-            {% endif %}
-
-            {% elif tenant.has_exams %}
-            <a href="/invigilation" class="system-card exams">
+            {# بطاقة واحدة للحراسة بزرين: السداسية والاستدراكية (نقرة واحدة لكل منهما) #}
+            <div class="system-card exams">
                 <div class="card-icon">🎓</div>
                 <div class="card-title">{{ _('حراسة الامتحانات') }}</div>
-                {% set term_lbl = current_term_label('exams') %}<div class="term-badge{{ '' if term_lbl else ' term-unset' }}">📅 {{ term_lbl or _('لم يُحدَّد السداسي بعد') }}</div>
                 <div class="card-desc">{{ _('حراسة الامتحانات السداسية والامتحانات الاستدراكية: توزيع الحراسات، وتحقيق التوازن العادل، وتوليد جداول الامتحانات.') }}</div>
-                <div class="card-btn">{{ _('الدخول للنظام') }}</div>
-            </a>
+                <div class="dual-btns">
+                    <a href="/exams" class="dual-btn semester">
+                        <span class="dual-name">🎓 {{ _('السداسية') }}</span>
+                        {% set term_lbl = current_term_label('exams') %}<span class="dual-term">📅 {{ term_lbl or _('لم يُحدَّد السداسي بعد') }}</span>
+                    </a>
+                    <a href="/resit_exams/" class="dual-btn resit">
+                        <span class="dual-name">♻️ {{ _('الاستدراكية') }}</span>
+                        {% set term_lbl = current_term_label('resit') %}<span class="dual-term">📅 {{ term_lbl or _('لم يُحدَّد السداسي بعد') }}</span>
+                    </a>
+                </div>
+            </div>
             {% else %}
             <div class="system-card" style="opacity: 0.6; filter: grayscale(100%); cursor: not-allowed; border-top-color: #95a5a6;">
                 <div class="card-icon" style="background: #ecf0f1; color: #7f8c8d;">🔒</div>

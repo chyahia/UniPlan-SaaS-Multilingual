@@ -8653,8 +8653,10 @@ msgstr "Exam Invigilation"
 msgid "حراسة الامتحانات السداسية والامتحانات الاستدراكية: توزيع الحراسات، وتحقيق التوازن العادل، وتوليد جداول الامتحانات."
 msgstr "Semester and resit exam invigilation: distributing duties, balancing fairly and generating exam schedules."
 
-msgid "اختر نوع الامتحانات"
-msgstr "Choose the type of exams"
 
-msgid "↩️ حراسة الامتحانات"
-msgstr "↩️ Exam Invigilation"
+
+msgid "السداسية"
+msgstr "Semester"
+
+msgid "الاستدراكية"
+msgstr "Resit"

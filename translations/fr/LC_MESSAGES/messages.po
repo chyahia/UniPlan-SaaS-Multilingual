@@ -8049,8 +8049,10 @@ msgstr "Surveillance des examens"
 msgid "حراسة الامتحانات السداسية والامتحانات الاستدراكية: توزيع الحراسات، وتحقيق التوازن العادل، وتوليد جداول الامتحانات."
 msgstr "Surveillance des examens semestriels et de rattrapage : répartition des surveillances, équilibre équitable et génération des plannings d’examens."
 
-msgid "اختر نوع الامتحانات"
-msgstr "Choisissez le type d’examens"
 
-msgid "↩️ حراسة الامتحانات"
-msgstr "↩️ Surveillance des examens"
+
+msgid "السداسية"
+msgstr "Semestriels"
+
+msgid "الاستدراكية"
+msgstr "Rattrapage"

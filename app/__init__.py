@@ -173,20 +173,7 @@ def create_app():
         from app.database import Tenant
         current_tenant = Tenant.query.get(session.get('tenant_id'))
         
-        return render_template('hod_portal.html', tenant=current_tenant, view='main')
-
-    @app.route('/invigilation')
-    def invigilation_portal():
-        # بطاقة «حراسة الامتحانات» في البوابة تقود إلى هنا: الاختيار بين السداسية والاستدراكية
-        if 'user_id' not in session:
-            return redirect(url_for('auth.login'))
-        if session.get('role') != 'tenant_admin':
-            return redirect('/')
-        from app.database import Tenant
-        current_tenant = Tenant.query.get(session.get('tenant_id'))
-        if not current_tenant or not current_tenant.has_exams:
-            return redirect('/')
-        return render_template('hod_portal.html', tenant=current_tenant, view='invigilation')
+        return render_template('hod_portal.html', tenant=current_tenant)
         
     @app.route('/teaching')
     def teaching_index():
