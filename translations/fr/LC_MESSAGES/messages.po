@@ -7955,3 +7955,81 @@ msgstr "⚠️ Le plan manuel contient un jour {date} absent des jours d’exame
 
 msgid "⚠️ عدد فترات يوم {date} في المخطط اليدوي ({n_old}) يختلف عن المرحلة 4 ({n_new}). راجع المخطط."
 msgstr "⚠️ Le jour {date} compte {n_old} périodes dans le plan manuel mais {n_new} à l’étape 4. Vérifiez le plan."
+
+msgid "معنى «يومين متتاليين» في نمط الحراسة:"
+msgstr "Sens de « deux jours consécutifs » dans les modèles de surveillance :"
+
+msgid "حسب أيام الامتحان (الخميس ثم الأحد متتاليان إن لم يكن بينهما امتحان)"
+msgstr "Selon les jours d’examen (jeudi puis dimanche sont consécutifs s’il n’y a pas d’examen entre eux)"
+
+msgid "حسب التقويم (اليوم التالي في التقويم فقط)"
+msgstr "Selon le calendrier (le jour suivant du calendrier uniquement)"
+
+msgid "تصدير امتحانات مبسط (Word)"
+msgstr "Export simplifié des examens (Word)"
+
+msgid "📑 تصدير تقرير الجودة (HTML)"
+msgstr "📑 Exporter le rapport de qualité (HTML)"
+
+msgid "يُختار من الأنماط المعرَّفة في «أداة حساب التوزيع العادل والأنماط المخصصة»"
+msgstr "À choisir parmi les modèles définis dans l’outil « répartition équitable et modèles personnalisés »"
+
+msgid "النمط المستهدف"
+msgstr "Modèle visé"
+
+msgid "الأساتذة الذين اختير لهم هذا النمط بالاسم في جدول قيود الأساتذة"
+msgstr "Enseignants à qui ce modèle a été attribué nommément dans le tableau des contraintes des enseignants"
+
+msgid "المعيَّنون بالاسم"
+msgstr "Attribués nommément"
+
+msgid "قاعات الامتحان"
+msgstr "Salles d’examen"
+
+msgid "القاعة:"
+msgstr "Salle :"
+
+msgid "🟠 نمط مستهدف: الأستاذ [{prof}] حرس {a_large} كبيرة + {a_other} أخرى، والمطلوب {t_large} كبيرة + {t_other} أخرى."
+msgstr "🟠 Modèle visé : [{prof}] a surveillé {a_large} grande(s) + {a_other} autre(s), l’objectif est {t_large} grande(s) + {t_other} autre(s)."
+
+msgid "تقرير جودة جدول الحراسة"
+msgstr "Rapport de qualité du planning de surveillance"
+
+msgid "تاريخ التصدير:"
+msgstr "Exporté le :"
+
+msgid "الملخص"
+msgstr "Résumé"
+
+msgid "مواد لم تتم جدولتها"
+msgstr "Matières non planifiées"
+
+msgid "نقص في الحراسة"
+msgstr "Manque de surveillants"
+
+msgid "أخطاء صارمة"
+msgstr "Erreurs strictes"
+
+msgid "ملاحظات مرنة (تجاوزات إدارية)"
+msgstr "Remarques souples (écarts administratifs)"
+
+msgid "أخطاء صارمة ونقص"
+msgstr "Erreurs strictes et manques"
+
+msgid "تقرير توازن توزيع الحراسة"
+msgstr "Rapport d’équilibre de la surveillance"
+
+msgid "رسم بياني لتوزيع عبء الحراسة"
+msgstr "Graphique de la charge de surveillance"
+
+msgid "تلقائي"
+msgstr "Automatique"
+
+msgid "فعّل «تحديد أنماط التوزيع المستهدفة يدوياً» أولاً"
+msgstr "Activez d’abord « Définir manuellement les modes de répartition visés »"
+
+msgid "عدد المعيَّنين بالاسم أكبر من عدد النمط"
+msgstr "Plus d’enseignants attribués nommément que l’effectif du modèle"
+
+msgid "✅ رائع! جميع القيود المرنة والحدود القصوى محترمة 100%."
+msgstr "✅ Excellent ! Toutes les contraintes souples et les limites maximales sont respectées à 100 %."

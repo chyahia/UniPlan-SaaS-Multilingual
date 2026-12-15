@@ -1,4 +1,5 @@
 let lastGeneratedSchedule = null;
+let lastGenerationData = null;   // آخر نتيجة كاملة (للتقرير)
 let eventSource = null;
 let workloadChartInstance = null;
 
@@ -362,6 +363,99 @@ async function exportScheduleWord() {
     finally { button.disabled = false; button.textContent = _t('تصدير الامتحانات (Word)'); }
 }
 
+// ==========================================
+// 📑 تقرير الجودة (HTML مستقل): الملخص، الأخطاء الصارمة والنقص، الملاحظات المرنة،
+// تقرير التوازن (جدولاً)، والرسم البياني (صورة مضمَّنة في الملف)
+// ==========================================
+function exportQualityReport() {
+    const data = lastGenerationData;
+    if (!data || !data.schedule) { alert(_t("يرجى إنشاء جدول أولاً قبل التصدير.")); return; }
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]));
+    const lang = document.documentElement.lang || 'ar';
+    const dir = lang === 'ar' ? 'rtl' : 'ltr';
+    const stats = data.stats || {};
+    const strict = (data.violations && data.violations.strict) || [];
+    const soft = (data.violations && data.violations.soft) || [];
+    const shortages = stats.shortage_reports || [];
+    const unscheduled = stats.unscheduled_subjects_report || [];
+    const list = (items, okText) => items.length
+        ? `<ul>${items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`
+        : `<p class="ok">${esc(okText)}</p>`;
+    const balance = document.getElementById('balance-report-area')?.innerHTML || '';
+    let chartImg = '';
+    try { if (workloadChartInstance) chartImg = workloadChartInstance.toBase64Image('image/png', 1); } catch (e) { /* لا رسم */ }
+    const now = new Date();
+    const stamp = now.toLocaleString(lang === 'ar' ? 'ar-DZ' : lang);
+    const title = _t('تقرير جودة جدول الحراسة');
+
+    const html = `<!DOCTYPE html>
+<html lang="${lang}" dir="${dir}"><head><meta charset="UTF-8"><title>${esc(title)}</title>
+<style>
+ body{font-family:'Segoe UI',Tahoma,Arial,sans-serif;max-width:1000px;margin:24px auto;padding:0 18px;color:#2d3436;line-height:1.7}
+ h1{color:#3f51b5;border-bottom:3px solid #3f51b5;padding-bottom:6px;margin-bottom:4px}
+ .meta{color:#777;margin-bottom:18px}
+ h2{font-size:19px;margin:26px 0 8px;padding:6px 10px;border-radius:5px}
+ h2.red{background:#ffebee;color:#c62828} h2.orange{background:#fff8e1;color:#e65100} h2.blue{background:#e8eaf6;color:#283593}
+ table.sum{border-collapse:collapse;width:100%} table.sum td{border:1px solid #ddd;padding:8px 12px}
+ table.sum td:first-child{width:60%;background:#fafafa}
+ .ok{color:#2e7d32;font-weight:bold} li{margin:3px 0}
+ img.chart{max-width:100%;border:1px solid #ddd;border-radius:6px}
+ @media print{body{margin:0}}
+</style></head><body>
+<h1>📑 ${esc(title)}</h1>
+<div class="meta">${esc(_t('تاريخ التصدير:'))} ${esc(stamp)}</div>
+<h2 class="blue">${esc(_t('الملخص'))}</h2>
+<table class="sum">
+ <tr><td>${esc(_t('مواد لم تتم جدولتها'))}</td><td>${unscheduled.length}</td></tr>
+ <tr><td>${esc(_t('نقص في الحراسة'))}</td><td>${shortages.length}</td></tr>
+ <tr><td>${esc(_t('أخطاء صارمة'))}</td><td>${strict.length}</td></tr>
+ <tr><td>${esc(_t('ملاحظات مرنة (تجاوزات إدارية)'))}</td><td>${soft.length}</td></tr>
+</table>
+<h2 class="red">🔴 ${esc(_t('أخطاء صارمة ونقص'))}</h2>
+${unscheduled.length ? `<h3>${esc(_t('مواد لم تتم جدولتها'))}</h3>${list(unscheduled, '')}` : ''}
+${shortages.length ? `<h3>${esc(_t('نقص في الحراسة'))}</h3>${list(shortages, '')}` : ''}
+${list(strict, _t('✅ ممتاز! لا توجد أي أخطاء صارمة أو نقص في الحراس. الجدول سليم أساسياً.'))}
+<h2 class="orange">🟠 ${esc(_t('ملاحظات مرنة (تجاوزات إدارية)'))}</h2>
+${list(soft, _t('✅ رائع! جميع القيود المرنة والحدود القصوى محترمة 100%.'))}
+${balance ? `<h2 class="blue">⚖️ ${esc(_t('تقرير توازن توزيع الحراسة'))}</h2>${balance}` : ''}
+${chartImg ? `<h2 class="blue">📈 ${esc(_t('رسم بياني لتوزيع عبء الحراسة'))}</h2><img class="chart" src="${chartImg}" alt="">` : ''}
+</body></html>`;
+
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const ymd = now.toISOString().slice(0, 10);
+    a.href = url;
+    a.download = (lang === 'en' ? 'Invigilation_Quality_Report_' : (lang === 'fr' ? 'Rapport_Qualite_Surveillance_' : 'تقرير_جودة_الحراسة_')) + ymd + '.html';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// جدول امتحانات مبسّط دون حراس: المادة وصاحبها، وقاعات كل مستوى في عمود أخير
+async function exportSimplifiedWord() {
+    if (!lastGeneratedSchedule) { alert(_t("يرجى إنشاء جدول أولاً قبل التصدير.")); return; }
+    const button = document.getElementById('export-simplified-word-button');
+    const original = button.textContent;
+    button.disabled = true; button.textContent = _t('جاري التصدير...');
+    const lang = (document.documentElement.lang || 'ar');
+    const fileName = lang === 'en' ? 'Exams_Schedule_Simplified.docx' : (lang === 'fr' ? 'Emplois_Examens_Simplifie.docx' : 'جداول_الامتحانات_مبسطة.docx');
+    try {
+        const response = await fetch(`/exams/api/export/word/simplified?lang=${lang}`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(lastGeneratedSchedule)
+        });
+        if (!response.ok) throw new Error(_t('فشل التصدير من الخادم'));
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.style.display = 'none'; a.href = url; a.download = fileName;
+        document.body.appendChild(a); a.click();
+        document.body.removeChild(a);
+        setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+    } catch (err) { alert(_t('حدث خطأ أثناء تصدير الملف.')); console.error(err); }
+    finally { button.disabled = false; button.textContent = original; }
+}
+
 async function exportProfScheduleWord() {
     if (!lastGeneratedSchedule) { alert(_t("يرجى إنشاء جدول أولاً قبل التصدير.")); return; }
     
@@ -669,6 +763,7 @@ function unpublishExamSchedule() {
 // رسم نتيجة التوليد (تُستعمل بعد انتهاء التوليد، وعند فتح الصفحة لعرض آخر جدول محفوظ)
 function showGenerationResult(data) {
         lastGeneratedSchedule = data.schedule;
+        lastGenerationData = data;
         document.getElementById('generation-results-area').style.display = 'block';
         displayStatsDashboard(data.stats);
         displayBalanceReport(data.stats.balance_report_data);

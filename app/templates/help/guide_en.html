@@ -446,13 +446,27 @@
 <p>The stage opens with a guide to the constraints the algorithm applies. The most important: no teacher has two duties in the same period, teachers' days off are respected, the maximum number of duties is not exceeded, filling missing invigilators comes first, and then the load is balanced among teachers.</p>
 <table class="t">
   <tr><th>Card</th><th>Contents</th></tr>
-  <tr><td>A. General and organisational constraints</td><td>The subject's teacher invigilates its exam, grouping a teacher's subjects into as few days as possible (stage 1.5), the number of invigilators per room type (large, medium, small), and the load points of each type.</td></tr>
-  <tr><td>B. Teachers' constraints</td><td>Each teacher's invigilation pattern (one day, two days, consecutive…) and unavailable days; the dates from stage 4 appear here.</td></tr>
+  <tr><td>A. General and organisational constraints</td><td>The subject's teacher invigilates its exam, grouping a teacher's subjects into as few days as possible (stage 1.5), the number of invigilators per room type (large, medium, small), the load points of each type, and the meaning of “two consecutive days” (see below).</td></tr>
+  <tr><td>B. Teachers' constraints</td><td>Each teacher's invigilation pattern (one day, two days, consecutive…) and unavailable days; the dates from stage 4 appear here. Its <b>Target pattern</b> column assigns a distribution pattern to a particular teacher (see below).</td></tr>
   <tr><td>C. Teachers working together</td><td>Two teachers who work on the same days.</td></tr>
   <tr><td>D. Teachers kept apart</td><td>Two teachers who never share a day.</td></tr>
   <tr><td>E. Isolation groups</td><td>Each level inside a group reserves its reserve period for its own group; free levels (the “joker”) may enter any group's reserve period.</td></tr>
   <tr><td>F. Fair distribution calculator</td><td>Simulates the number of large and other duties per teacher, with the option of imposing distribution patterns by hand.</td></tr>
 </table>
+<h4>Meaning of “two consecutive days”</h4>
+<p>A list among the general constraints decides when two exam days count as consecutive for a teacher whose pattern is “two consecutive days (mandatory)”:</p>
+<ul>
+  <li><b>By exam days</b> (default): two exam days next to each other in the list are consecutive, even with a weekend between them. With exams on Monday to Thursday, then Sunday and Monday of the following week, Thursday and Sunday are consecutive.</li>
+  <li><b>By calendar</b>: they are consecutive only if the second is the next calendar day. Thursday and Sunday are then not consecutive, and are not given to a teacher whose pattern is two consecutive days.</li>
+</ul>
+<h4>A target pattern for a particular teacher</h4>
+<ol class="steps">
+  <li>Enable “Set target distribution patterns manually” in card F, and define the patterns and their counts, such as “2 large + 3 other for 18 teachers”.</li>
+  <li>In the teachers' constraints table (B), choose a teacher's pattern in the <b>Target pattern</b> column. The others stay on “Automatic”.</li>
+  <li>The <b>Assigned by name</b> column of the patterns table shows how many teachers were assigned by name out of each pattern's count (such as 3 / 18), in red if the count is exceeded.</li>
+</ol>
+<p>The algorithm judges each named teacher against their own pattern, never gives them more large rooms or duties than the pattern, and spreads the remaining patterns over the other teachers. If a pattern cannot be met (because of the teacher's days or absences, for example), it appears as a soft note in the report (“🟠 Target pattern…”), not as a hard error.</p>
+<div class="note">💡 The more teachers are assigned by name, the less freedom the algorithm has; assign by name only those who need it.</div>
 {{ fig('e5', 'Stage 5: invigilation constraints') }}
 
 <h3 id="exams-6">Stage 6: Generation and timetable view</h3>
@@ -461,6 +475,8 @@
   <li><b>Manual subjects distribution</b> (optional): export the subjects layout to Excel, edit it, then import it to fix it before invigilation is generated.</li>
   <li><span class="kbd">🚀 Start Generation and Sequencing</span>, with a live monitoring screen and a stop button.</li>
   <li>After generation: the <b>errors report</b> (🔴 hard errors and shortages, 🟠 soft remarks), then the final results and export buttons: exam timetables (Word), teacher timetables (Word), teacher timetables (simplified), and publishing or withdrawing.</li>
+  <li><span class="kbd">Simplified exams export (Word)</span>: one table per level without invigilators, on landscape pages. Rows are exam periods and columns are exam days; each cell holds the subject and its teacher, and the last column lists the level's rooms. If an exam took place in a room outside the level's rooms, that room is written in its cell. A subject shared by two levels appears in both tables.</li>
+  <li><span class="kbd">📑 Export quality report (HTML)</span>: a single file that opens in any browser and can be printed, with a numeric summary, the hard errors and shortages, the soft notes, the balance report and the invigilation workload chart. The file is self-contained and can be sent by email.</li>
   <li>The <b>statistical dashboard</b> and a chart of the invigilation load per teacher, with the distribution balance report.</li>
 </ul>
 {{ fig('e6', 'Stage 6: algorithms and monitoring screen') }}

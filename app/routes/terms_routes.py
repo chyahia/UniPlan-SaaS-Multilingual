@@ -160,7 +160,8 @@ def _export_view(program, kind):
                 'free_rooms': ex.export_free_rooms, 'rooms': ex.export_rooms_schedule_excel}.get(kind)
     if program == 'exams':
         from app.routes.exams_routes import exams_export as ex
-        return {'exams': ex.export_exams_word, 'profs': ex.export_profs_word,
+        return {'exams': ex.export_exams_word, 'simplified': ex.export_exams_simplified_word,
+                'profs': ex.export_profs_word,
                 'profs_anonymous': ex.export_profs_anonymous_word, 'excel': ex.export_final_excel}.get(kind)
     from app.routes import resit_exams_routes as rx
     return {'levels': lambda: rx.download_doc('levels'), 'teachers': lambda: rx.download_doc('teachers'),

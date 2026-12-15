@@ -49,6 +49,60 @@ def _parse_limit(value, default):
     return int(n)
 
 
+_NAMED_CACHE = {}
+
+
+def named_targets(settings):
+    """{الأستاذ: (كبيرة، أخرى)} لمن اختير له نمط مستهدف بالاسم (المرحلة 5)،
+    ما دامت الأنماط المستهدفة مفعّلة والنمط ما زال معرَّفاً."""
+    if not settings.get('enableCustomTargets') or not settings.get('customTargetPatterns') \
+            or not settings.get('professorTargets'):
+        return {}
+    # تُستدعى في كل فحص إسناد: نحفظ النتيجة ما دامت الأنماط والتعيينات نفسها
+    sig = (id(settings.get('customTargetPatterns')), id(settings.get('professorTargets')))
+    hit = _NAMED_CACHE.get(sig)
+    if hit is not None and hit[0] is settings.get('customTargetPatterns') and hit[1] is settings.get('professorTargets'):
+        return hit[2]
+    result = _compute_named_targets(settings)
+    if len(_NAMED_CACHE) > 64:
+        _NAMED_CACHE.clear()
+    _NAMED_CACHE[sig] = (settings.get('customTargetPatterns'), settings.get('professorTargets'), result)
+    return result
+
+
+def _compute_named_targets(settings):
+    keys = set()
+    for p in settings.get('customTargetPatterns') or []:
+        try:
+            keys.add((int(p.get('large', 0)), int(p.get('other', 0))))
+        except (TypeError, ValueError):
+            continue
+    out = {}
+    for prof, key in (settings.get('professorTargets') or {}).items():
+        try:
+            large, other = (int(x) for x in str(key).split('-', 1))
+        except ValueError:
+            continue
+        if (large, other) in keys:
+            out[str(prof).strip()] = (large, other)
+    return out
+
+
+def build_date_map(dates, settings=None):
+    """رقم كل يوم امتحان لحساب «التوالي» في نمط اليومين المتتاليين.
+    - حسب أيام الامتحان (الافتراضي): يوما امتحان متجاوران في القائمة متتاليان، ولو فصلت بينهما عطلة
+      (الخميس ثم الأحد التالي).
+    - حسب التقويم (consecutiveMode = calendar): متتاليان فقط إذا كان الثاني هو اليوم التالي في التقويم."""
+    import datetime
+    dates = sorted(dates)
+    if (settings or {}).get('consecutiveMode') == 'calendar':
+        try:
+            return {d: datetime.date.fromisoformat(str(d)[:10]).toordinal() for d in dates}
+        except ValueError:
+            pass   # تاريخ بصيغة غير معروفة: نرجع إلى ترتيب أيام الامتحان
+    return {d: i for i, d in enumerate(dates)}
+
+
 def is_assignment_valid(prof, exam, prof_assignments, prof_large_counts, settings, date_map):
     duty_patterns = settings.get('dutyPatterns', {})
     unavailable_days = settings.get('unavailableDays', {})
@@ -78,6 +132,12 @@ def is_assignment_valid(prof, exam, prof_assignments, prof_large_counts, setting
     max_large_hall_shifts = _parse_limit(settings.get('maxLargeHallShifts'), '2')
     
     if is_large_hall_position and prof_large_counts.get(prof_clean, 0) >= max_large_hall_shifts: return False
+
+    # الأستاذ المعيَّن له نمط بالاسم لا يتجاوز نمطه (عدد الكبيرة، والمجموع)
+    target = named_targets(settings).get(prof_clean)
+    if target:
+        if is_large_hall_position and prof_large_counts.get(prof_clean, 0) >= target[0]: return False
+        if len(prof_assignments.get(prof_clean, [])) >= target[0] + target[1]: return False
 
     # ج. فحص الأنماط (مع استثناء unlimited)
     prof_pattern = duty_patterns.get(prof_clean, 'flexible_2_days')
@@ -185,9 +245,14 @@ def calculate_cost(schedule, settings, all_professors, duty_patterns, date_map):
 
     if enable_custom_targets and custom_target_patterns:
         target_counts = Counter((p['large'], p['other']) for p in custom_target_patterns for _dummy in range(p.get('count', 0)))
-        actual_counts = Counter((s['large'], s['other']) for s in prof_stats.values())
+        # المعيَّنون بالاسم: يُحاسَب كلٌّ منهم على نمطه هو، ويُطرحون من أعداد الأنماط قبل مقارنة الباقين
+        named = {p: t for p, t in named_targets(settings).items() if p in prof_stats}
+        named_mismatch = sum(1 for p, t in named.items() if (prof_stats[p]['large'], prof_stats[p]['other']) != t)
+        target_counts.subtract(Counter(named.values()))
+        target_counts = Counter({k: v for k, v in target_counts.items() if v > 0})
+        actual_counts = Counter((s['large'], s['other']) for p, s in prof_stats.items() if p not in named)
         total_deviation = sum(abs(actual_counts.get(p, 0) - target_counts.get(p, 0)) for p in set(target_counts.keys()) | set(actual_counts.keys()))
-        deviation_component = total_deviation * 2.0
+        deviation_component = (total_deviation + 2 * named_mismatch) * 2.0
     else:
         prof_workload = {p: s['large'] * large_hall_weight + s['other'] for p, s in prof_stats.items()}
         if prof_workload:
@@ -477,7 +542,10 @@ def complete_schedule_with_guards(subject_schedule, settings, all_professors, as
         'maxShifts': settings.get('maxShifts', '0'),
         'maxLargeHallShifts': settings.get('maxLargeHallShifts', '2'),
         'exclusiveProfessors': settings.get('exclusiveProfessors', []),
-        'guardsLargeHall': settings.get('guardsLargeHall', 4)
+        'guardsLargeHall': settings.get('guardsLargeHall', 4),
+        'enableCustomTargets': settings.get('enableCustomTargets', False),
+        'customTargetPatterns': settings.get('customTargetPatterns', []),
+        'professorTargets': settings.get('professorTargets', {})
     }
 
     duties_to_fill = []
@@ -576,7 +644,10 @@ def run_large_neighborhood_search(
         'maxShifts': settings.get('maxShifts', '0'),
         'maxLargeHallShifts': settings.get('maxLargeHallShifts', '2'),
         'exclusiveProfessors': settings.get('exclusiveProfessors', []),
-        'guardsLargeHall': settings.get('guardsLargeHall', 4)
+        'guardsLargeHall': settings.get('guardsLargeHall', 4),
+        'enableCustomTargets': settings.get('enableCustomTargets', False),
+        'customTargetPatterns': settings.get('customTargetPatterns', []),
+        'professorTargets': settings.get('professorTargets', {})
     }
     large_hall_weight = float(settings.get('largeHallWeight', 3.0))
     other_hall_weight = float(settings.get('otherHallWeight', 1.0))
@@ -925,7 +996,10 @@ def run_post_processing_swaps(schedule, prof_assignments, prof_workload, prof_la
         'maxShifts': max_shifts,
         'maxLargeHallShifts': max_large_hall_shifts,
         'exclusiveProfessors': settings.get('exclusiveProfessors', []),
-        'guardsLargeHall': settings.get('guardsLargeHall', 4)
+        'guardsLargeHall': settings.get('guardsLargeHall', 4),
+        'enableCustomTargets': settings.get('enableCustomTargets', False),
+        'customTargetPatterns': settings.get('customTargetPatterns', []),
+        'professorTargets': settings.get('professorTargets', {})
     }
     # مع «الأنماط المستهدفة» يُقاس الانحراف بمطابقة الأنماط لا بتساوي الأعباء،
     # فموازنة الأعباء هنا تُبعد الحل عن هدفه: نتركه للبحث نفسه
@@ -1011,7 +1085,10 @@ def run_variable_neighborhood_search(initial_schedule, settings, all_professors,
         'maxShifts': settings.get('maxShifts', '0'),
         'maxLargeHallShifts': settings.get('maxLargeHallShifts', '2'),
         'exclusiveProfessors': settings.get('exclusiveProfessors', []),
-        'guardsLargeHall': settings.get('guardsLargeHall', 4)
+        'guardsLargeHall': settings.get('guardsLargeHall', 4),
+        'enableCustomTargets': settings.get('enableCustomTargets', False),
+        'customTargetPatterns': settings.get('customTargetPatterns', []),
+        'professorTargets': settings.get('professorTargets', {})
     }
 
     current_solution = copy.deepcopy(initial_schedule)
@@ -1201,9 +1278,9 @@ def generate_violation_report(schedule, settings, all_professors):
     max_large_hall_shifts = _parse_limit(settings.get('maxLargeHallShifts'), '2')
     guards_per_large_hall = int(settings.get('guardsLargeHall', 4))
 
-    # خريطة الأيام لحساب التتالي
+    # خريطة الأيام لحساب التتالي (حسب أيام الامتحان أو حسب التقويم)
     sorted_dates = sorted(schedule.keys())
-    date_map = {date: i for i, date in enumerate(sorted_dates)}
+    date_map = build_date_map(sorted_dates, settings)
 
     # 1. المسح الشامل للجدول لجمع الإحصائيات
     for day, slots in schedule.items():
@@ -1293,6 +1370,14 @@ def generate_violation_report(schedule, settings, all_professors):
         if len(sub_days) > 2:
             extra = len(sub_days) - 2
             soft_warnings.append(_("🟠 تشتت المواد (-{points} نقاط): مواد الأستاذ [{p_name}] موزعة على {count} أيام.").format(points=extra * 5, p_name=p_name, count=len(sub_days)))
+
+    # 6. الأنماط المستهدفة بالاسم: عدم تحققها ملاحظة لا خطأ صارم
+    for prof, (t_large, t_other) in named_targets(settings).items():
+        a_large = prof_large_counts.get(prof, 0)
+        a_other = prof_shift_counts.get(prof, 0) - a_large
+        if (a_large, a_other) != (t_large, t_other):
+            soft_warnings.append(_("🟠 نمط مستهدف: الأستاذ [{prof}] حرس {a_large} كبيرة + {a_other} أخرى، والمطلوب {t_large} كبيرة + {t_other} أخرى.")
+                                 .format(prof=prof, a_large=a_large, a_other=a_other, t_large=t_large, t_other=t_other))
 
     return {"strict": strict_errors, "soft": soft_warnings}
 

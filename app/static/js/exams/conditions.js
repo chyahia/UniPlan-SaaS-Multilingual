@@ -4,6 +4,8 @@ let currentProfessorPartnerships = [];
 let customTargetPatterns = [];
 let currentExclusiveProfessors = [];
 let currentIsolationGroups = {};
+// أساتذة بأعينهم في الأنماط المستهدفة: {اسم الأستاذ: "كبيرة-أخرى"}
+let currentProfessorTargets = {};
 
 document.addEventListener('DOMContentLoaded', () => {
     // سيتم استدعاء loadConditionsData بواسطة main.js عند فتح التبويب
@@ -54,6 +56,8 @@ function loadConditionsData() {
         if(settings.guardsMediumHall !== undefined) document.getElementById('guards-medium-hall').value = settings.guardsMediumHall;
         if(settings.guardsSmallHall !== undefined) document.getElementById('guards-small-hall').value = settings.guardsSmallHall;
         if(settings.lastDayRestriction !== undefined) document.getElementById('last_day_restriction').value = settings.lastDayRestriction;
+        const consecutiveSel = document.getElementById('consecutive-mode');
+        if (consecutiveSel) consecutiveSel.value = settings.consecutiveMode === 'calendar' ? 'calendar' : 'exam_days';
         if(settings.largeHallWeight !== undefined) document.getElementById('large-hall-weight').value = settings.largeHallWeight;
         if(settings.otherHallWeight !== undefined) document.getElementById('other-hall-weight').value = settings.otherHallWeight;
         
@@ -69,6 +73,8 @@ function loadConditionsData() {
             toggleCustomTargets();
         }
         customTargetPatterns = settings.customTargetPatterns || [];
+        currentProfessorTargets = settings.professorTargets || {};
+        refreshTargetSelects();
         renderCustomTargetsTable();
         examConditionsLoaded = true;
         examConditionsDirty = false;
@@ -98,8 +104,8 @@ function renderProfConstraintsTable(settings) {
         });
 
         tbody.innerHTML += `
-            <tr data-prof-id="${p.id}" data-prof-name="${p.name}">
-                <td style="padding:10px; border-bottom:1px solid #eee; font-weight:bold;">${p.name}</td>
+            <tr data-prof-id="${p.id}" data-prof-name="${escHtmlText(p.name)}">
+                <td style="padding:10px; border-bottom:1px solid #eee; font-weight:bold;">${escHtmlText(p.name)}</td>
                 <td style="padding:10px; border-bottom:1px solid #eee;">
                     <select class="pattern-select" style="padding:5px; border-radius:4px; font-size:13px; font-weight:bold;">
                         <option value="one_day_only" ${pattern==='one_day_only'?'selected':''}>${_t('يوم واحد فقط')}</option>
@@ -110,6 +116,9 @@ function renderProfConstraintsTable(settings) {
                     </select>
                 </td>
                 <td style="padding:10px; border-bottom:1px solid #eee;">${datesHtml}</td>
+                <td style="padding:10px; border-bottom:1px solid #eee;">
+                    <select class="target-select" onchange="renderCustomTargetsTable()" style="padding:5px; border-radius:4px; font-size:13px;"></select>
+                </td>
             </tr>
         `;
     });
@@ -207,6 +216,36 @@ function removeExclusivePair(idx) {
 // --- الأنماط المخصصة ---
 function toggleCustomTargets() {
     document.getElementById('custom-targets-controls').style.display = document.getElementById('enable-custom-targets-checkbox').checked ? 'block' : 'none';
+    refreshTargetSelects();
+}
+
+const patternKey = p => `${parseInt(p.large) || 0}-${parseInt(p.other) || 0}`;
+const patternLabel = p => `${p.large}${_t(' كبيرة + ')}${p.other}${_t(' أخرى')}`;
+
+// قائمة «النمط المستهدف» في صف كل أستاذ: «تلقائي» + الأنماط المعرَّفة.
+// تُعطَّل إن لم تُفعَّل الأنماط المستهدفة، والاختيار الذي حُذف نمطه يعود «تلقائي»
+function refreshTargetSelects() {
+    const enabled = !!document.getElementById('enable-custom-targets-checkbox')?.checked;
+    const keys = new Set(customTargetPatterns.map(patternKey));
+    document.querySelectorAll('#prof-constraints-tbody tr').forEach(tr => {
+        const sel = tr.querySelector('.target-select');
+        if (!sel) return;
+        const name = tr.dataset.profName;
+        const current = sel.options.length ? sel.value : (currentProfessorTargets[name] || '');
+        sel.innerHTML = `<option value="">${_t('تلقائي')}</option>` +
+            customTargetPatterns.map(p => `<option value="${patternKey(p)}">${patternLabel(p)}</option>`).join('');
+        sel.value = keys.has(current) ? current : '';
+        sel.disabled = !enabled;
+        sel.title = enabled ? '' : _t('فعّل «تحديد أنماط التوزيع المستهدفة يدوياً» أولاً');
+    });
+}
+
+function namedTargetCounts() {
+    const counts = {};
+    document.querySelectorAll('#prof-constraints-tbody .target-select').forEach(sel => {
+        if (sel.value) counts[sel.value] = (counts[sel.value] || 0) + 1;
+    });
+    return counts;
 }
 
 function addCustomTarget() {
@@ -216,6 +255,7 @@ function addCustomTarget() {
     if(isNaN(c) || c <= 0) return showNotification(_t('أدخل عدد أساتذة صحيح'), 'error');
     
     customTargetPatterns.push({ large: l, other: o, count: c });
+    refreshTargetSelects();
     renderCustomTargetsTable();
 }
 
@@ -225,13 +265,18 @@ function renderCustomTargetsTable() {
     
     tableBody.innerHTML = '';
     let totalCustomProfs = 0;
+    const named = namedTargetCounts();
 
     // رسم الجدول
     customTargetPatterns.forEach((pattern, index) => {
         const row = document.createElement('tr');
+        const k = named[patternKey(pattern)] || 0;
+        const over = k > pattern.count;
         row.innerHTML = `
             <td style="padding: 10px; border: 1px solid #eee;">${pattern.count}</td>
-            <td style="padding: 10px; border: 1px solid #eee;">${pattern.large}${_t(' كبيرة + ')}${pattern.other}${_t(' أخرى')}</td>
+            <td style="padding: 10px; border: 1px solid #eee;">${patternLabel(pattern)}</td>
+            <td style="padding: 10px; border: 1px solid #eee; font-weight: bold; color: ${over ? '#dc3545' : '#2e7d32'};"
+                title="${over ? _t('عدد المعيَّنين بالاسم أكبر من عدد النمط') : ''}">${k} / ${pattern.count}${over ? ' ⚠️' : ''}</td>
             <td style="padding: 10px; border: 1px solid #eee;">
                 <button type="button" onclick="removeCustomTarget(${index})" style="background: #dc3545; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer;">&times;</button>
             </td>
@@ -272,6 +317,7 @@ function renderCustomTargetsTable() {
 
 function removeCustomTarget(idx) {
     customTargetPatterns.splice(idx, 1);
+    refreshTargetSelects();
     renderCustomTargetsTable();
 }
 
@@ -496,6 +542,7 @@ async function saveAllConditions(showMsg = true) {
         settingsData.guardsMediumHall = document.getElementById('guards-medium-hall').value;
         settingsData.guardsSmallHall = document.getElementById('guards-small-hall').value;
         settingsData.lastDayRestriction = document.getElementById('last_day_restriction').value;
+        settingsData.consecutiveMode = document.getElementById('consecutive-mode')?.value || 'exam_days';
         settingsData.largeHallWeight = document.getElementById('large-hall-weight').value;
         settingsData.otherHallWeight = document.getElementById('other-hall-weight').value;
         settingsData.dutyPatterns = dutyPatterns;
@@ -504,6 +551,13 @@ async function saveAllConditions(showMsg = true) {
         settingsData.exclusiveProfessors = currentExclusiveProfessors;
         settingsData.enableCustomTargets = document.getElementById('enable-custom-targets-checkbox').checked;
         settingsData.customTargetPatterns = customTargetPatterns;
+        const professorTargets = {};
+        document.querySelectorAll('#prof-constraints-tbody tr').forEach(tr => {
+            const v = tr.querySelector('.target-select')?.value;
+            if (v) professorTargets[tr.dataset.profName] = v;
+        });
+        settingsData.professorTargets = professorTargets;
+        currentProfessorTargets = professorTargets;
         settingsData.isolation_groups = currentIsolationGroups;
 
         // 3. حفظ البيانات المدمجة

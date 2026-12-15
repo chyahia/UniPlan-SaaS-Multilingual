@@ -5,7 +5,7 @@ from app.errors import public_error  # تسجيل الخطأ ورسالة آمن
 import json
 import uuid
 import random
-from collections import defaultdict
+from collections import defaultdict, Counter
 from flask_babel import _
 
 # استدعاء نماذج قاعدة البيانات السحابية الخاصة بالامتحانات
@@ -16,7 +16,8 @@ from app.services.exams_algorithms import (
     _run_initial_subject_placement, run_subject_optimization_phase, clean_string_for_matching,
     complete_schedule_with_guards, run_unified_lns_optimizer,
     run_large_neighborhood_search, run_variable_neighborhood_search,
-    desperation_repair_pass, calculate_cost, format_cost_tuple, generate_violation_report
+    desperation_repair_pass, calculate_cost, format_cost_tuple, generate_violation_report,
+    build_date_map, named_targets
 )
 
 # 🌟 استدعاء أدوات السحابة (Celery و Redis)
@@ -425,7 +426,7 @@ def background_exam_generation_task(tenant_id, algorithm_choices, algo_params, l
 
         locked_guards = set()
         sorted_dates = sorted(exam_schedule.keys())
-        date_map = {date: i for i, date in enumerate(sorted_dates)}
+        date_map = build_date_map(sorted_dates, main_settings)
         duty_patterns = main_settings.get('dutyPatterns', {})
 
         for day in subject_schedule.values():
@@ -531,22 +532,29 @@ def background_exam_generation_task(tenant_id, algorithm_choices, algo_params, l
             
             if num_profs > 0:
                 if enable_custom_targets and custom_target_patterns:
+                    # المعيَّنون بالاسم يأخذون أنماطهم أولاً، ثم توزَّع بقية الأنماط على الباقين
+                    named = {p: t for p, t in named_targets(main_settings).items() if p in all_professors}
+                    named_left = Counter(named.values())
                     prof_targets_list = []
                     for pattern in custom_target_patterns:
+                        key = (int(pattern.get('large', 0)), int(pattern.get('other', 0)))
                         count = int(pattern.get('count', 0))
-                        for _dummy in range(count): 
-                            prof_targets_list.append({'large': int(pattern.get('large', 0)), 'other': int(pattern.get('other', 0))})
+                        used = min(named_left.get(key, 0), count)
+                        named_left[key] -= used
+                        for _dummy in range(count - used):
+                            prof_targets_list.append({'large': key[0], 'other': key[1]})
                     
-                    num_to_fill = num_profs - len(prof_targets_list)
+                    num_to_fill = num_profs - len(named) - len(prof_targets_list)
                     if num_to_fill > 0:
-                        rem_large = total_large - sum(p['large'] for p in prof_targets_list)
-                        rem_other = total_other - sum(p['other'] for p in prof_targets_list)
+                        rem_large = total_large - sum(p['large'] for p in prof_targets_list) - sum(t[0] for t in named.values())
+                        rem_other = total_other - sum(p['other'] for p in prof_targets_list) - sum(t[1] for t in named.values())
                         if rem_large >= 0 and rem_other >= 0:
                             prof_targets_list.extend(calculate_balanced_distribution(rem_large, rem_other, num_to_fill, large_weight, other_weight))
                     
-                    shuffled_profs = list(all_professors) 
+                    shuffled_profs = [p for p in all_professors if p not in named]
                     random.shuffle(shuffled_profs)
                     prof_targets_map = {prof: prof_targets_list[i] for i, prof in enumerate(shuffled_profs) if i < len(prof_targets_list)}
+                    prof_targets_map.update({p: {'large': t[0], 'other': t[1]} for p, t in named.items()})
                 else:
                     prof_targets_list = calculate_balanced_distribution(total_large, total_other, num_profs, large_weight, other_weight)
                     if prof_targets_list: 

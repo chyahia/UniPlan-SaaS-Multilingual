@@ -32,6 +32,7 @@ EXAM_TRANSLATIONS = {
         'other_halls': _('القاعات الأخرى'), 'not_specified': _('غير محدد'), 'no_level': _('بدون مستوى'),
         'no_guards': _('(لا يوجد)'), 'shortage_alert': _('نقص!'), 'empty': _('- فراغ -'),
         'is_guarding': _('(حراسة)'), 'no_guarding': _('(دون حراسة)'), 'assigned_guard': _('(تكليف بحراسة)'),
+        'exam_halls': _('قاعات الامتحان'), 'hall': _('القاعة:'),
         'days': [_("الأحد"), _("الاثنين"), _("الثلاثاء"), _("الأربعاء"), _("الخميس"), _("الجمعة"), _("السبت")]
     },
     'en': {
@@ -41,6 +42,7 @@ EXAM_TRANSLATIONS = {
         'other_halls': 'Other Halls', 'not_specified': 'Not Specified', 'no_level': 'No Level',
         'no_guards': '(None)', 'shortage_alert': 'Shortage!', 'empty': '- Empty -',
         'is_guarding': '(Invigilation)', 'no_guarding': '(No Invigilation)', 'assigned_guard': '(Assigned Invigilator)',
+        'exam_halls': 'Exam rooms', 'hall': 'Room:',
         'days': ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
     },
     'fr': {
@@ -50,6 +52,7 @@ EXAM_TRANSLATIONS = {
         'other_halls': 'Autres Salles', 'not_specified': 'Non Spécifié', 'no_level': 'Sans Niveau',
         'no_guards': '(Aucun)', 'shortage_alert': 'Manque!', 'empty': '- Vide -',
         'is_guarding': '(Surveillance)', 'no_guarding': '(Sans Surveillance)', 'assigned_guard': '(Assigné à surveiller)',
+        'exam_halls': "Salles d'examen", 'hall': 'Salle :',
         'days': ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"]
     }
 }
@@ -254,6 +257,91 @@ def export_exams_word():
     doc.save(buffer)
     buffer.seek(0)
     return send_file(buffer, as_attachment=True, download_name="export.docx", mimetype="application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+
+def _level_halls(tenant_id):
+    """{المستوى: [قاعاته المخصصة في المرحلة 3]} من قاعدة البيانات أو من السداسي المؤرشف."""
+    src = _archive_source()
+    if src is not None:
+        return {lr.get('level_name'): list(lr.get('rooms') or []) for lr in src.get('level_rooms', [])}
+    return {l.name: [r.name for r in l.rooms] for l in ExamLevel.query.filter_by(tenant_id=tenant_id).all()}
+
+
+def _split_levels(level_name):
+    return [p.strip() for p in str(level_name or '').split(' + ') if p.strip()]
+
+
+@exams_export_bp.route('/exams/api/export/word/simplified', methods=['POST'])
+def export_exams_simplified_word():
+    """جدول امتحانات مبسّط دون حراس: لكل مستوى جدول (الفترات × الأيام) فيه المادة وصاحبها،
+    وعمود أخير بقاعات المستوى. الامتحان الذي جرى في قاعة غير قاعات المستوى تُذكر قاعته داخل خانته.
+    المادة المشتركة بين مستويين تظهر في جدول كل منهما."""
+    tenant_id = session.get('tenant_id')
+    if not tenant_id: return jsonify({"error": _("غير مصرح")}), 403
+    schedule_data = _export_schedule()
+    if not schedule_data: return jsonify({"error": "No schedule data provided"}), 400
+
+    lang = request.args.get('lang', 'ar')
+    t = EXAM_TRANSLATIONS.get(lang, EXAM_TRANSLATIONS['ar'])
+
+    subject_owners = {}
+    for prof_name, subs in _teachers_with_subjects(tenant_id):
+        for subj_name, level_names in subs:
+            combined = " + ".join(sorted(level_names or [])) if level_names else t['no_level']
+            subject_owners[(subj_name, combined)] = prof_name
+    level_halls = _level_halls(tenant_id)
+
+    doc = Document()
+    section = doc.sections[0]
+    section.orientation = WD_ORIENT.LANDSCAPE
+    section.page_width, section.page_height = section.page_height, section.page_width
+    margin = Cm(1)
+    section.top_margin, section.bottom_margin, section.left_margin, section.right_margin = margin, margin, margin, margin
+
+    all_dates = sorted(schedule_data.keys())
+    all_times = sorted({time for date_slots in schedule_data.values() for time in date_slots})
+    exams = [(d, tm, e) for d, slots in schedule_data.items() for tm, lst in slots.items() for e in lst]
+    levels_in_schedule = {lv for _d, _t, e in exams for lv in _split_levels(e.get('level'))}
+    ordered_levels = [l for l in level_halls if l in levels_in_schedule] + \
+                     sorted(levels_in_schedule - set(level_halls))
+    day_names = t['days']
+    headers = [t['period']] + [f"{day_names[datetime.strptime(d, '%Y-%m-%d').isoweekday() % 7]}\n{d}" for d in all_dates] \
+        + [t['exam_halls']]
+
+    for level in ordered_levels:
+        own_halls = level_halls.get(level, [])
+        grid = []
+        for row_i, time in enumerate(all_times):
+            row = [time]
+            for date in all_dates:
+                cell = []
+                for e in schedule_data.get(date, {}).get(time, []):
+                    if level not in _split_levels(e.get('level')):
+                        continue
+                    owner = subject_owners.get((e.get('subject'), e.get('level')), t['not_specified'])
+                    text = f"{e.get('subject', '')}\n{owner}"
+                    other = [h['name'] for h in e.get('halls', []) if h.get('name') not in own_halls]
+                    if other:
+                        text += f"\n{t['hall']} {', '.join(other)}"
+                    cell.append(text)
+                row.append('\n\n'.join(cell))
+            # عمود القاعات: في الصف الأول فقط، ويُدمج على طول الجدول
+            row.append('\n'.join(own_halls) if row_i == 0 else '')
+            grid.append(row)
+        create_word_document_with_table(doc, f"{t['exam_schedule']}: {level}", headers, grid, lang)
+        table = doc.tables[-1]
+        if len(table.rows) > 2:
+            top, bottom = table.cell(1, len(headers) - 1), table.cell(len(table.rows) - 1, len(headers) - 1)
+            merged = top.merge(bottom)
+            for p in merged.paragraphs[1:]:          # الدمج يُلحق فقرات الخانات الفارغة
+                if not p.text.strip():
+                    p._element.getparent().remove(p._element)
+
+    buffer = io.BytesIO()
+    doc.save(buffer)
+    buffer.seek(0)
+    return send_file(buffer, as_attachment=True, download_name="export.docx",
+                     mimetype="application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+
 
 # ==============================================================
 # 2. تصدير جداول الحراسة المفصلة للأساتذة

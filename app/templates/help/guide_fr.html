@@ -446,13 +446,27 @@
 <p>L'étape commence par un guide des contraintes appliquées par l'algorithme. Les principales : pas deux surveillances pour un même enseignant sur un même créneau, respect des jours d'absence, plafond de surveillances non dépassé, priorité au comblement du manque de surveillants, puis équilibrage de la charge entre les enseignants.</p>
 <table class="t">
   <tr><th>Carte</th><th>Contenu</th></tr>
-  <tr><td>A. Contraintes générales et organisationnelles</td><td>L'enseignant de la matière surveille son examen, regroupement des matières d'un même enseignant sur le moins de jours possible (étape 1.5), nombre de surveillants par type de salle (grande, moyenne, petite) et points de charge de chaque type.</td></tr>
-  <tr><td>B. Contraintes des enseignants</td><td>Le mode de surveillance de chaque enseignant (un jour, deux jours, consécutifs…) et ses jours d'indisponibilité ; les dates de l'étape 4 y apparaissent.</td></tr>
+  <tr><td>A. Contraintes générales et organisationnelles</td><td>L'enseignant de la matière surveille son examen, regroupement des matières d'un même enseignant sur le moins de jours possible (étape 1.5), nombre de surveillants par type de salle (grande, moyenne, petite), points de charge de chaque type, et sens de « deux jours consécutifs » (voir ci-dessous).</td></tr>
+  <tr><td>B. Contraintes des enseignants</td><td>Le mode de surveillance de chaque enseignant (un jour, deux jours, consécutifs…) et ses jours d'indisponibilité ; les dates de l'étape 4 y apparaissent. Sa colonne <b>Modèle visé</b> attribue un modèle de répartition à un enseignant précis (voir ci-dessous).</td></tr>
   <tr><td>C. Enseignants associés</td><td>Deux enseignants qui travaillent les mêmes jours.</td></tr>
   <tr><td>D. Enseignants séparés</td><td>Deux enseignants qui ne se retrouvent jamais le même jour.</td></tr>
   <tr><td>E. Groupes d'isolement</td><td>Chaque niveau d'un groupe réserve son créneau de réserve à son groupe ; les niveaux libres (le « joker ») peuvent entrer dans le créneau de réserve de n'importe quel groupe.</td></tr>
   <tr><td>F. Calculateur de répartition équitable</td><td>Simule le nombre de surveillances en grande salle et autres par enseignant, avec la possibilité d'imposer des modes de répartition à la main.</td></tr>
 </table>
+<h4>Sens de « deux jours consécutifs »</h4>
+<p>Une liste dans les contraintes générales décide quand deux jours d'examen sont consécutifs pour un enseignant dont le mode est « deux jours consécutifs (obligatoire) » :</p>
+<ul>
+  <li><b>Selon les jours d'examen</b> (par défaut) : deux jours d'examen voisins dans la liste sont consécutifs, même séparés par un week-end. Avec des examens du lundi au jeudi, puis le dimanche et le lundi de la semaine suivante, jeudi et dimanche sont consécutifs.</li>
+  <li><b>Selon le calendrier</b> : ils ne sont consécutifs que si le second est le jour suivant du calendrier. Jeudi et dimanche ne sont alors pas consécutifs, et ne sont pas donnés à un enseignant dont le mode est deux jours consécutifs.</li>
+</ul>
+<h4>Un modèle visé pour un enseignant précis</h4>
+<ol class="steps">
+  <li>Activez « Définir manuellement les modes de répartition visés » dans la carte F, et définissez les modèles et leurs effectifs, par exemple « 2 grandes + 3 autres pour 18 enseignants ».</li>
+  <li>Dans le tableau des contraintes des enseignants (B), choisissez le modèle d'un enseignant dans la colonne <b>Modèle visé</b>. Les autres restent sur « Automatique ».</li>
+  <li>La colonne <b>Attribués nommément</b> du tableau des modèles indique combien d'enseignants ont été attribués nommément sur l'effectif de chaque modèle (par exemple 3 / 18), en rouge si l'effectif est dépassé.</li>
+</ol>
+<p>L'algorithme évalue chaque enseignant nommé par rapport à son propre modèle, ne lui donne jamais plus de grandes salles ni de surveillances que son modèle, et répartit les modèles restants sur les autres. Si un modèle ne peut être atteint (à cause des jours ou des absences de l'enseignant, par exemple), il apparaît comme remarque souple dans le rapport (« 🟠 Modèle visé… »), et non comme erreur stricte.</p>
+<div class="note">💡 Plus il y a d'enseignants attribués nommément, moins l'algorithme a de liberté ; n'attribuez nommément que ceux qui en ont besoin.</div>
 {{ fig('e5', 'Étape 5 : contraintes de surveillance') }}
 
 <h3 id="exams-6">Étape 6 : Génération et affichage des plannings</h3>
@@ -461,6 +475,8 @@
   <li><b>Répartition manuelle des matières</b> (facultatif) : exporter le plan des matières vers Excel, le modifier, puis l'importer pour le figer avant la génération des surveillances.</li>
   <li><span class="kbd">🚀 Lancer la génération</span>, avec un écran de suivi en direct et un bouton d'arrêt.</li>
   <li>Après la génération : le <b>rapport des erreurs</b> (🔴 erreurs strictes et manques, 🟠 remarques souples), puis les résultats finaux et les boutons d'exportation : examens (Word), enseignants (Word), enseignants (simplifié), et publication ou retrait.</li>
+  <li><span class="kbd">Export simplifié des examens (Word)</span> : un tableau par niveau sans surveillants, sur des pages en paysage. Les lignes sont les créneaux d'examen et les colonnes les jours ; chaque case contient la matière et son enseignant, et la dernière colonne liste les salles du niveau. Si un examen a eu lieu dans une salle hors de celles du niveau, cette salle est écrite dans sa case. Une matière commune à deux niveaux figure dans les deux tableaux.</li>
+  <li><span class="kbd">📑 Exporter le rapport de qualité (HTML)</span> : un seul fichier qui s'ouvre dans n'importe quel navigateur et s'imprime, avec un résumé chiffré, les erreurs strictes et les manques, les remarques souples, le rapport d'équilibre et le graphique de la charge de surveillance. Le fichier est autonome et peut être envoyé par courriel.</li>
   <li>Le <b>tableau de bord statistique</b> et un graphique de la charge de surveillance par enseignant, avec le rapport d'équilibre de la répartition.</li>
 </ul>
 {{ fig('e6', "Étape 6 : algorithmes et écran de suivi") }}

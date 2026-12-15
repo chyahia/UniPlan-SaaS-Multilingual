@@ -340,6 +340,13 @@
                         <option value="last_3">{{ _('منع المواد والحراسة في آخر 3 حصص') }}</option>
                     </select>
                 </div>
+                <div style="flex: 1; min-width: 250px;">
+                    <h5 style="margin-bottom: 10px;">{{ _('معنى «يومين متتاليين» في نمط الحراسة:') }}</h5>
+                    <select id="consecutive-mode" style="width: 100%; padding: 8px; border-radius: 4px;">
+                        <option value="exam_days" selected>{{ _('حسب أيام الامتحان (الخميس ثم الأحد متتاليان إن لم يكن بينهما امتحان)') }}</option>
+                        <option value="calendar">{{ _('حسب التقويم (اليوم التالي في التقويم فقط)') }}</option>
+                    </select>
+                </div>
             </div>
             
             <div style="margin-top: 20px;">
@@ -360,6 +367,7 @@
                             <th style="padding: 10px; border-bottom: 1px solid #ddd;">{{ _('الأستاذ') }}</th>
                             <th style="padding: 10px; border-bottom: 1px solid #ddd;">{{ _('نمط أيام الحراسة') }}</th>
                             <th style="padding: 10px; border-bottom: 1px solid #ddd;">{{ _('الأيام غير المتاحة (غياب)') }}</th>
+                            <th style="padding: 10px; border-bottom: 1px solid #ddd;" title="{{ _('يُختار من الأنماط المعرَّفة في «أداة حساب التوزيع العادل والأنماط المخصصة»') }}">{{ _('النمط المستهدف') }}</th>
                         </tr>
                     </thead>
                     <tbody id="prof-constraints-tbody"></tbody>
@@ -446,7 +454,7 @@
                     </div>
                     <table style="width: 100%; border-collapse: collapse; margin-top: 15px; background: #fff; text-align: center;">
                         <thead style="background: #f1f1f1;">
-                            <tr><th>{{ _('عدد الأساتذة') }}</th><th>{{ _('النمط') }}</th><th>{{ _('حذف') }}</th></tr>
+                            <tr><th>{{ _('عدد الأساتذة') }}</th><th>{{ _('النمط') }}</th><th title="{{ _('الأساتذة الذين اختير لهم هذا النمط بالاسم في جدول قيود الأساتذة') }}">{{ _('المعيَّنون بالاسم') }}</th><th>{{ _('حذف') }}</th></tr>
                         </thead>
                         <tbody id="custom-targets-tbody"></tbody>
                     </table>
@@ -549,6 +557,8 @@
                     <!-- 🟢 الصف الأول: أزرار التصدير الثلاثة -->
                     <div style="display: flex; justify-content: center; gap: 15px; flex-wrap: wrap; width: 100%;">
                         <button id="export-schedule-word-button" class="action-button" style="flex: 1; max-width: 250px; background-color: #2a5599; color: white; border: none; padding: 12px 15px; border-radius: 6px; font-weight: bold; font-size: 14px; cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">{{ _('تصدير الامتحانات (Word)') }}</button>
+                        <button id="export-simplified-word-button" class="action-button" onclick="exportSimplifiedWord()" style="flex: 1; max-width: 250px; background-color: #3c6e9f; color: white; border: none; padding: 12px 15px; border-radius: 6px; font-weight: bold; font-size: 14px; cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">{{ _('تصدير امتحانات مبسط (Word)') }}</button>
+                        <button id="export-quality-report-button" class="action-button" onclick="exportQualityReport()" style="flex: 1; max-width: 250px; background-color: #6a4c93; color: white; border: none; padding: 12px 15px; border-radius: 6px; font-weight: bold; font-size: 14px; cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">{{ _('📑 تصدير تقرير الجودة (HTML)') }}</button>
                         <button id="export-prof-word-button" class="action-button" style="flex: 1; max-width: 250px; background-color: #2a5599; color: white; border: none; padding: 12px 15px; border-radius: 6px; font-weight: bold; font-size: 14px; cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">{{ _('تصدير الأساتذة (Word)') }}</button>
                         <button id="export-prof-anonymous-word-button" class="action-button" style="flex: 1; max-width: 250px; background-color: #5a9955; color: white; border: none; padding: 12px 15px; border-radius: 6px; font-weight: bold; font-size: 14px; cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">{{ _('تصدير الأساتذة (مُبسَّط)') }}</button>
                     </div>

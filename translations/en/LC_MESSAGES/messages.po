@@ -8556,3 +8556,84 @@ msgstr "⚠️ The manual plan has a day {date} that is not among the exam days 
 
 msgid "⚠️ عدد فترات يوم {date} في المخطط اليدوي ({n_old}) يختلف عن المرحلة 4 ({n_new}). راجع المخطط."
 msgstr "⚠️ Day {date} has {n_old} periods in the manual plan but {n_new} in step 4. Check the plan."
+
+msgid "معنى «يومين متتاليين» في نمط الحراسة:"
+msgstr "Meaning of “two consecutive days” in duty patterns:"
+
+msgid "حسب أيام الامتحان (الخميس ثم الأحد متتاليان إن لم يكن بينهما امتحان)"
+msgstr "By exam days (Thursday then Sunday count as consecutive if no exam falls between them)"
+
+msgid "حسب التقويم (اليوم التالي في التقويم فقط)"
+msgstr "By calendar (only the next calendar day)"
+
+msgid "تصدير امتحانات مبسط (Word)"
+msgstr "Simplified exams export (Word)"
+
+msgid "📑 تصدير تقرير الجودة (HTML)"
+msgstr "📑 Export quality report (HTML)"
+
+msgid "يُختار من الأنماط المعرَّفة في «أداة حساب التوزيع العادل والأنماط المخصصة»"
+msgstr "Chosen from the patterns defined in the “fair distribution and custom patterns” tool"
+
+msgid "النمط المستهدف"
+msgstr "Target pattern"
+
+msgid "الأساتذة الذين اختير لهم هذا النمط بالاسم في جدول قيود الأساتذة"
+msgstr "Teachers given this pattern by name in the teachers’ constraints table"
+
+msgid "المعيَّنون بالاسم"
+msgstr "Assigned by name"
+
+msgid "قاعات الامتحان"
+msgstr "Exam rooms"
+
+msgid "القاعة:"
+msgstr "Room:"
+
+msgid "🟠 نمط مستهدف: الأستاذ [{prof}] حرس {a_large} كبيرة + {a_other} أخرى، والمطلوب {t_large} كبيرة + {t_other} أخرى."
+msgstr "🟠 Target pattern: [{prof}] invigilated {a_large} large + {a_other} other, the target is {t_large} large + {t_other} other."
+
+msgid "تقرير جودة جدول الحراسة"
+msgstr "Invigilation schedule quality report"
+
+msgid "تاريخ التصدير:"
+msgstr "Exported on:"
+
+msgid "الملخص"
+msgstr "Summary"
+
+msgid "مواد لم تتم جدولتها"
+msgstr "Unscheduled subjects"
+
+msgid "نقص في الحراسة"
+msgstr "Invigilator shortage"
+
+msgid "أخطاء صارمة"
+msgstr "Hard errors"
+
+msgid "ملاحظات مرنة (تجاوزات إدارية)"
+msgstr "Soft notes (administrative deviations)"
+
+msgid "أخطاء صارمة ونقص"
+msgstr "Hard errors and shortage"
+
+msgid "تقرير توازن توزيع الحراسة"
+msgstr "Invigilation balance report"
+
+msgid "رسم بياني لتوزيع عبء الحراسة"
+msgstr "Invigilation workload chart"
+
+msgid "تلقائي"
+msgstr "Automatic"
+
+msgid "فعّل «تحديد أنماط التوزيع المستهدفة يدوياً» أولاً"
+msgstr "Enable “Set target distribution patterns manually” first"
+
+msgid "عدد المعيَّنين بالاسم أكبر من عدد النمط"
+msgstr "More teachers are assigned by name than the pattern’s count"
+
+msgid "✅ رائع! جميع القيود المرنة والحدود القصوى محترمة 100%."
+msgstr "✅ Great! All soft constraints and maximum limits are 100% respected."
+
+msgid "تحديد أنماط التوزيع المستهدفة يدوياً (يتجاوز الموازنة التلقائية للخوارزمية)"
+msgstr "Set target distribution patterns manually (overrides the algorithm's automatic balancing)"

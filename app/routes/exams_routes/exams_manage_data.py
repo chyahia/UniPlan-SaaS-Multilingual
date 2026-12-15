@@ -29,7 +29,7 @@ def rename_professor_refs(tenant_id, old, new):
     setting, st = _exam_setting(tenant_id, 'main_settings')
     if not isinstance(st, dict):
         return
-    for key in ('dutyPatterns', 'unavailableDays'):
+    for key in ('dutyPatterns', 'unavailableDays', 'professorTargets'):
         d = st.get(key)
         if isinstance(d, dict) and old in d:
             d[new] = d.pop(old)
@@ -61,7 +61,7 @@ def purge_professor_refs(tenant_id, name):
     setting, st = _exam_setting(tenant_id, 'main_settings')
     if not isinstance(st, dict):
         return
-    for key in ('dutyPatterns', 'unavailableDays'):
+    for key in ('dutyPatterns', 'unavailableDays', 'professorTargets'):
         if isinstance(st.get(key), dict):
             st[key].pop(name, None)
     for key in ('professorPartnerships', 'exclusiveProfessors'):
