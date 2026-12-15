@@ -17,7 +17,7 @@ from app.services.exams_algorithms import (
     complete_schedule_with_guards, run_unified_lns_optimizer,
     run_large_neighborhood_search, run_variable_neighborhood_search,
     desperation_repair_pass, calculate_cost, format_cost_tuple, generate_violation_report,
-    build_date_map, named_targets
+    build_date_map, named_targets, professor_reductions, reduce_pattern, reduced_targets
 )
 
 # 🌟 استدعاء أدوات السحابة (Celery و Redis)
@@ -308,9 +308,155 @@ def last_generation():
     if not row or not row.value:
         return jsonify({'success': False})
     try:
-        return jsonify(json.loads(row.value))
+        data = json.loads(row.value)
     except ValueError:
         return jsonify({'success': False})
+    if isinstance(data, dict) and 'hall_guards' not in data:
+        # نتائج محفوظة قبل إضافة هذا الحقل: عدد حراس كل قاعة من الإعدادات الحالية
+        row_main = ExamSetting.query.filter_by(key='main_settings', tenant_id=tenant_id).first()
+        try:
+            data['hall_guards'] = hall_guards_counts(json.loads(row_main.value) if row_main and row_main.value else {})
+        except ValueError:
+            pass
+    return jsonify(data)
+
+
+def build_generation_results(schedule, main_settings, all_professors, all_subjects_list, _):
+    """إحصائيات لوحة المعلومات وتقرير الأخطاء لجدول حراسة.
+    تُستعمل بعد التوليد، وبعد استبدال حارس يدوياً. _ دالة الترجمة (المعامل باسم _ ليبقى النص قابلاً للاستخراج)."""
+    # --- حساب الإحصائيات للوحة المعلومات ---
+    all_exams_flat = [exam for day in schedule.values() for slot in day.values() for exam in slot]
+    prof_stats = {p: {'large': 0, 'other': 0} for p in all_professors}
+    shortage_reports = []
+    duties_per_day = defaultdict(int)
+    
+    guards_large_hall = int(main_settings.get('guardsLargeHall', 4))
+    for exam in all_exams_flat:
+        for guard in exam.get('guards', []):
+            if guard == '**نقص**':
+                shortage_reports.append(f"{exam['subject']} ({exam['level']})")
+            else:
+                duties_per_day[exam['date']] += 1
+        
+        guards_copy = [g for g in exam.get('guards', []) if g != '**نقص**']
+        large_guards_needed = sum(guards_large_hall for h in exam.get('halls', []) if h.get('type') == 'كبيرة')
+        
+        for guard in guards_copy[:large_guards_needed]:
+            if guard in prof_stats: prof_stats[guard]['large'] += 1
+        for guard in guards_copy[large_guards_needed:]:
+            if guard in prof_stats: prof_stats[guard]['other'] += 1
+
+    total_large = sum(s['large'] for s in prof_stats.values())
+    total_other = sum(s['other'] for s in prof_stats.values())
+    total_duties = total_large + total_other
+    num_profs = len(all_professors)
+    
+    large_weight = float(main_settings.get('largeHallWeight', 3.0))
+    other_weight = float(main_settings.get('otherHallWeight', 1.0))
+    prof_workload = {p: (s['large'] * large_weight) + (s['other'] * other_weight) for p, s in prof_stats.items() if (s['large']+s['other']) > 0}
+    sorted_profs = sorted(prof_workload.items(), key=lambda item: item[1])
+
+    busiest_day_date = max(duties_per_day, key=duties_per_day.get) if duties_per_day else 'N/A'
+    busiest_day_duties = duties_per_day[busiest_day_date] if duties_per_day else 0
+
+    enable_custom_targets = main_settings.get('enableCustomTargets', False)
+    custom_target_patterns = main_settings.get('customTargetPatterns', [])
+    prof_targets_map = {}
+    
+    if num_profs > 0:
+        if enable_custom_targets and custom_target_patterns:
+            # المعيَّنون بالاسم يأخذون أنماطهم أولاً، ثم توزَّع بقية الأنماط على الباقين
+            named = {p: t for p, t in named_targets(main_settings).items() if p in all_professors}
+            # المخفَّف عنهم: نمط أخف، ويأخذون أماكن من النمط الأساسي (كالمعيَّنين بالاسم)
+            reduced, base = reduced_targets(main_settings)
+            reduced = {p: t for p, t in reduced.items() if p in all_professors}
+            named_left = Counter(named.values())
+            if base and reduced:
+                named_left[base] += len(reduced)
+            prof_targets_list = []
+            for pattern in custom_target_patterns:
+                key = (int(pattern.get('large', 0)), int(pattern.get('other', 0)))
+                count = int(pattern.get('count', 0))
+                used = min(named_left.get(key, 0), count)
+                named_left[key] -= used
+                for _dummy in range(count - used):
+                    prof_targets_list.append({'large': key[0], 'other': key[1]})
+            
+            fixed = list(named.values()) + list(reduced.values())
+            num_to_fill = num_profs - len(fixed) - len(prof_targets_list)
+            if num_to_fill > 0:
+                rem_large = total_large - sum(p['large'] for p in prof_targets_list) - sum(t[0] for t in fixed)
+                rem_other = total_other - sum(p['other'] for p in prof_targets_list) - sum(t[1] for t in fixed)
+                if rem_large >= 0 and rem_other >= 0:
+                    prof_targets_list.extend(calculate_balanced_distribution(rem_large, rem_other, num_to_fill, large_weight, other_weight))
+            
+            shuffled_profs = [p for p in all_professors if p not in named and p not in reduced]
+            random.shuffle(shuffled_profs)
+            prof_targets_map = {prof: prof_targets_list[i] for i, prof in enumerate(shuffled_profs) if i < len(prof_targets_list)}
+            prof_targets_map.update({p: {'large': t[0], 'other': t[1]} for p, t in list(named.items()) + list(reduced.items())})
+        else:
+            prof_targets_list = calculate_balanced_distribution(total_large, total_other, num_profs, large_weight, other_weight)
+            reductions = {p: r for p, r in professor_reductions(main_settings).items() if p in all_professors}
+            if prof_targets_list and reductions and len(reductions) < num_profs:
+                # المخفَّف عنه: حصة الأستاذ العادية منقوصاً منها (الكبيرة أولاً)، ويُوزَّع الفرق على الباقين
+                share = {'large': round(total_large / num_profs), 'other': round(total_other / num_profs)}   # كما في دالة التكلفة
+                red_map = {}
+                for p, r in reductions.items():
+                    l, o = reduce_pattern(share['large'], share['other'], r)
+                    red_map[p] = {'large': l, 'other': o}
+                others = sorted(p for p in all_professors if p not in red_map)
+                rest = calculate_balanced_distribution(total_large - sum(t['large'] for t in red_map.values()),
+                                                       total_other - sum(t['other'] for t in red_map.values()),
+                                                       len(others), large_weight, other_weight)
+                prof_targets_map = {prof: rest[i % len(rest)] for i, prof in enumerate(others)} if rest else {}
+                prof_targets_map.update(red_map)
+            elif prof_targets_list:
+                prof_targets_map = {prof: prof_targets_list[i % len(prof_targets_list)] for i, prof in enumerate(sorted(all_professors))}
+
+    balance_report_data = generate_balance_report(prof_stats, prof_targets_map)
+
+    # ✨ التعديل 4: فحص المواد غير المبرمجة بالاعتماد على الاسم المدمج
+    scheduled_subject_keys = {(exam['subject'], exam['level']) for day in schedule.values() for slot in day.values() for exam in slot}
+    unscheduled_subjects = []
+    for subj in all_subjects_list:
+        if (subj['subj_name'], subj['level_name']) not in scheduled_subject_keys:
+            unscheduled_subjects.append(f"{subj['subj_name']} ({subj['level_name']})")
+
+    chart_data = {
+        'labels': [],
+        'datasets': [
+            {'label': _('حصص القاعات الأخرى'), 'data': [], 'backgroundColor': 'rgba(54, 162, 235, 0.7)'},
+            {'label': _('حصص القاعة الكبيرة'), 'data': [], 'backgroundColor': 'rgba(255, 99, 132, 0.7)'}
+        ]
+    }
+    for prof_name in sorted(prof_stats.keys()):
+        chart_data['labels'].append(prof_name)
+        chart_data['datasets'][0]['data'].append(prof_stats[prof_name]['other'])
+        chart_data['datasets'][1]['data'].append(prof_stats[prof_name]['large'])
+
+    stats_dashboard = {
+        'total_large_duties': total_large,
+        'total_other_duties': total_other,
+        'total_duties': total_duties,
+        'avg_duties_per_prof': total_duties / num_profs if num_profs > 0 else 0,
+        'busiest_day': {'date': busiest_day_date, 'duties': busiest_day_duties},
+        'least_burdened_profs': [{'name': p[0], 'workload': round(p[1], 2)} for p in sorted_profs[:3]],
+        'most_burdened_profs': [{'name': p[0], 'workload': round(p[1], 2)} for p in sorted_profs[-3:]][::-1],
+        'shortage_reports': shortage_reports,
+        'unscheduled_subjects_report': unscheduled_subjects,
+        'chart_data': chart_data,
+        'balance_report_data': balance_report_data 
+    }
+
+    violations_report = generate_violation_report(schedule, main_settings, all_professors)
+    return stats_dashboard, violations_report
+
+
+def hall_guards_counts(settings):
+    """عدد حراس كل نوع قاعة كما في الإعدادات (لعرض الحراس حسب قاعاتهم)."""
+    return {'كبيرة': int(settings.get('guardsLargeHall', 4)),
+            'متوسطة': int(settings.get('guardsMediumHall', 2)),
+            'صغيرة': int(settings.get('guardsSmallHall', 1))}
 
 
 @celery_app.task
@@ -491,117 +637,14 @@ def background_exam_generation_task(tenant_id, algorithm_choices, algo_params, l
             final_cost = calculate_cost(best_schedule, main_settings, all_professors, duty_patterns, date_map)
             log_queue.put(_("✓ اكتمل جبر النقص. النتيجة النهائية: {cost}").format(cost=format_cost_tuple(final_cost)))
             
-            # --- حساب الإحصائيات للوحة المعلومات ---
-            all_exams_flat = [exam for day in best_schedule.values() for slot in day.values() for exam in slot]
-            prof_stats = {p: {'large': 0, 'other': 0} for p in all_professors}
-            shortage_reports = []
-            duties_per_day = defaultdict(int)
-            
-            guards_large_hall = int(main_settings.get('guardsLargeHall', 4))
-            for exam in all_exams_flat:
-                for guard in exam.get('guards', []):
-                    if guard == '**نقص**':
-                        shortage_reports.append(f"{exam['subject']} ({exam['level']})")
-                    else:
-                        duties_per_day[exam['date']] += 1
-                
-                guards_copy = [g for g in exam.get('guards', []) if g != '**نقص**']
-                large_guards_needed = sum(guards_large_hall for h in exam.get('halls', []) if h.get('type') == 'كبيرة')
-                
-                for guard in guards_copy[:large_guards_needed]:
-                    if guard in prof_stats: prof_stats[guard]['large'] += 1
-                for guard in guards_copy[large_guards_needed:]:
-                    if guard in prof_stats: prof_stats[guard]['other'] += 1
-
-            total_large = sum(s['large'] for s in prof_stats.values())
-            total_other = sum(s['other'] for s in prof_stats.values())
-            total_duties = total_large + total_other
-            num_profs = len(all_professors)
-            
-            large_weight = float(main_settings.get('largeHallWeight', 3.0))
-            other_weight = float(main_settings.get('otherHallWeight', 1.0))
-            prof_workload = {p: (s['large'] * large_weight) + (s['other'] * other_weight) for p, s in prof_stats.items() if (s['large']+s['other']) > 0}
-            sorted_profs = sorted(prof_workload.items(), key=lambda item: item[1])
-
-            busiest_day_date = max(duties_per_day, key=duties_per_day.get) if duties_per_day else 'N/A'
-            busiest_day_duties = duties_per_day[busiest_day_date] if duties_per_day else 0
-
-            enable_custom_targets = main_settings.get('enableCustomTargets', False)
-            custom_target_patterns = main_settings.get('customTargetPatterns', [])
-            prof_targets_map = {}
-            
-            if num_profs > 0:
-                if enable_custom_targets and custom_target_patterns:
-                    # المعيَّنون بالاسم يأخذون أنماطهم أولاً، ثم توزَّع بقية الأنماط على الباقين
-                    named = {p: t for p, t in named_targets(main_settings).items() if p in all_professors}
-                    named_left = Counter(named.values())
-                    prof_targets_list = []
-                    for pattern in custom_target_patterns:
-                        key = (int(pattern.get('large', 0)), int(pattern.get('other', 0)))
-                        count = int(pattern.get('count', 0))
-                        used = min(named_left.get(key, 0), count)
-                        named_left[key] -= used
-                        for _dummy in range(count - used):
-                            prof_targets_list.append({'large': key[0], 'other': key[1]})
-                    
-                    num_to_fill = num_profs - len(named) - len(prof_targets_list)
-                    if num_to_fill > 0:
-                        rem_large = total_large - sum(p['large'] for p in prof_targets_list) - sum(t[0] for t in named.values())
-                        rem_other = total_other - sum(p['other'] for p in prof_targets_list) - sum(t[1] for t in named.values())
-                        if rem_large >= 0 and rem_other >= 0:
-                            prof_targets_list.extend(calculate_balanced_distribution(rem_large, rem_other, num_to_fill, large_weight, other_weight))
-                    
-                    shuffled_profs = [p for p in all_professors if p not in named]
-                    random.shuffle(shuffled_profs)
-                    prof_targets_map = {prof: prof_targets_list[i] for i, prof in enumerate(shuffled_profs) if i < len(prof_targets_list)}
-                    prof_targets_map.update({p: {'large': t[0], 'other': t[1]} for p, t in named.items()})
-                else:
-                    prof_targets_list = calculate_balanced_distribution(total_large, total_other, num_profs, large_weight, other_weight)
-                    if prof_targets_list: 
-                        prof_targets_map = {prof: prof_targets_list[i % len(prof_targets_list)] for i, prof in enumerate(sorted(all_professors))}
-
-            balance_report_data = generate_balance_report(prof_stats, prof_targets_map)
-
-            # ✨ التعديل 4: فحص المواد غير المبرمجة بالاعتماد على الاسم المدمج
-            scheduled_subject_keys = {(exam['subject'], exam['level']) for day in best_schedule.values() for slot in day.values() for exam in slot}
-            unscheduled_subjects = []
-            for subj in all_subjects_list:
-                if (subj['subj_name'], subj['level_name']) not in scheduled_subject_keys:
-                    unscheduled_subjects.append(f"{subj['subj_name']} ({subj['level_name']})")
-
-            chart_data = {
-                'labels': [],
-                'datasets': [
-                    {'label': _('حصص القاعات الأخرى'), 'data': [], 'backgroundColor': 'rgba(54, 162, 235, 0.7)'},
-                    {'label': _('حصص القاعة الكبيرة'), 'data': [], 'backgroundColor': 'rgba(255, 99, 132, 0.7)'}
-                ]
-            }
-            for prof_name in sorted(prof_stats.keys()):
-                chart_data['labels'].append(prof_name)
-                chart_data['datasets'][0]['data'].append(prof_stats[prof_name]['other'])
-                chart_data['datasets'][1]['data'].append(prof_stats[prof_name]['large'])
-
-            stats_dashboard = {
-                'total_large_duties': total_large,
-                'total_other_duties': total_other,
-                'total_duties': total_duties,
-                'avg_duties_per_prof': total_duties / num_profs if num_profs > 0 else 0,
-                'busiest_day': {'date': busiest_day_date, 'duties': busiest_day_duties},
-                'least_burdened_profs': [{'name': p[0], 'workload': round(p[1], 2)} for p in sorted_profs[:3]],
-                'most_burdened_profs': [{'name': p[0], 'workload': round(p[1], 2)} for p in sorted_profs[-3:]][::-1],
-                'shortage_reports': shortage_reports,
-                'unscheduled_subjects_report': unscheduled_subjects,
-                'chart_data': chart_data,
-                'balance_report_data': balance_report_data 
-            }
-
-            violations_report = generate_violation_report(best_schedule, main_settings, all_professors)
+            stats_dashboard, violations_report = build_generation_results(best_schedule, main_settings, all_professors, all_subjects_list, _)
 
             result_json = json.dumps({
                 "success": True, 
                 "schedule": best_schedule, 
                 "stats": stats_dashboard,
-                "violations": violations_report 
+                "violations": violations_report,
+                "hall_guards": hall_guards_counts(main_settings)
             })
             # 💾 حفظ آخر نتيجة توليد في قاعدة البيانات، حتى لا تضيع بإغلاق الصفحة قبل النشر
             save_last_generation(tenant_id, result_json)
@@ -616,3 +659,119 @@ def background_exam_generation_task(tenant_id, algorithm_choices, algo_params, l
         log_queue.put("DONE:{\"success\": false, \"message\": \"" + _("حدث خطأ داخلي في الخادم السحابي.") + "\"}")
     finally:
         log_queue.set_running(False)
+
+
+# ==============================================================
+# 🔁 استبدال حارس بعد التوليد (غياب يوم الامتحان مثلاً) دون إعادة التوليد
+# ==============================================================
+def _replacement_context(tenant_id):
+    """الإعدادات وأسماء الأساتذة والمواد كما يستعملها التوليد."""
+    row_main = ExamSetting.query.filter_by(key='main_settings', tenant_id=tenant_id).first()
+    main_settings = json.loads(row_main.value) if row_main and row_main.value else {}
+    all_professors = [p.name for p in ExamTeacher.query.filter_by(tenant_id=tenant_id).all()]
+    all_subjects_list = []
+    for s in ExamSubject.query.filter_by(tenant_id=tenant_id).all():
+        levels_list = sorted([l.name for l in s.levels]) if s.levels else []
+        all_subjects_list.append({'subj_id': s.id, 'subj_name': s.name, 'levels': levels_list,
+                                  'level_name': " + ".join(levels_list) if levels_list else 'غير محدد'})
+    return main_settings, all_professors, all_subjects_list
+
+
+def _load_last_generation(tenant_id):
+    row = ExamSetting.query.filter_by(key=LAST_GENERATION_KEY, tenant_id=tenant_id).first()
+    try:
+        data = json.loads(row.value) if row and row.value else None
+    except ValueError:
+        data = None
+    return row, (data if data and data.get('success') and data.get('schedule') else None)
+
+
+def _replace_request(tenant_id):
+    """يتحقق من الطلب: يعيد (البيانات، خطأ JSON أو None)."""
+    if not tenant_id:
+        return None, (jsonify({'success': False, 'error': _('غير مصرح')}), 403)
+    if get_log_queue(tenant_id).is_running():
+        return None, (jsonify({'success': False, 'error': _('عملية التوزيع تعمل حالياً في قسمك.')}), 400)
+    body = request.get_json(silent=True) or {}
+    try:
+        index = int(body.get('index'))
+    except (TypeError, ValueError):
+        return None, (jsonify({'success': False, 'error': _('طلب غير صالح')}), 400)
+    if not body.get('uuid'):
+        return None, (jsonify({'success': False, 'error': _('طلب غير صالح')}), 400)
+    body['index'] = index
+    return body, None
+
+
+@exams_generation_bp.route('/exams/api/replace-guard/candidates', methods=['POST'])
+def replace_guard_candidates():
+    from app.services.exams_algorithms import set_exam_algorithm_language
+    from app.services.guard_replacement import replacement_candidates
+    tenant_id = session.get('tenant_id')
+    body, err = _replace_request(tenant_id)
+    if err: return err
+    _row, data = _load_last_generation(tenant_id)
+    if not data:
+        return jsonify({'success': False, 'error': _('لا يوجد جدول مولَّد.')}), 404
+    set_exam_algorithm_language(session.get('lang', 'ar'))
+    main_settings, all_professors, _subjects = _replacement_context(tenant_id)
+    result = replacement_candidates(data['schedule'], main_settings, all_professors, body['uuid'], body['index'])
+    if result is None:
+        return jsonify({'success': False, 'error': _('تغيّر الجدول، أعد فتح الصفحة.')}), 409
+    result['success'] = True
+    return jsonify(result)
+
+
+@exams_generation_bp.route('/exams/api/replace-guard', methods=['POST'])
+def replace_guard():
+    from datetime import datetime
+    from app.services import exams_algorithms
+    from app.services.guard_replacement import apply_replacement, find_exam, SHORTAGE
+    tenant_id = session.get('tenant_id')
+    body, err = _replace_request(tenant_id)
+    if err: return err
+    new_guard = str(body.get('new_guard') or '').strip()
+    expected_old = body.get('old')
+    row, data = _load_last_generation(tenant_id)
+    if not data:
+        return jsonify({'success': False, 'error': _('لا يوجد جدول مولَّد.')}), 404
+
+    main_settings, all_professors, all_subjects_list = _replacement_context(tenant_id)
+    if new_guard not in all_professors:
+        return jsonify({'success': False, 'error': _('الأستاذ غير موجود في قائمة الأساتذة.')}), 400
+    date, time, exam = find_exam(data['schedule'], body['uuid'])
+    if exam and any(g.strip() == new_guard for e in data['schedule'][date][time] for g in e.get('guards', []) if g != SHORTAGE):
+        return jsonify({'success': False, 'error': _('هذا الأستاذ يحرس في الفترة نفسها.')}), 400
+    applied = apply_replacement(data['schedule'], body['uuid'], body['index'], new_guard, expected_old)
+    if not applied:
+        return jsonify({'success': False, 'error': _('تغيّر الجدول، أعد فتح الصفحة.')}), 409
+    exam, date, time = applied
+
+    exams_algorithms.set_exam_algorithm_language(session.get('lang', 'ar'))
+    data['stats'], data['violations'] = build_generation_results(
+        data['schedule'], main_settings, all_professors, all_subjects_list, exams_algorithms._)
+    data['hall_guards'] = hall_guards_counts(main_settings)
+    data.setdefault('replacements', []).append({
+        'at': datetime.now().strftime('%Y-%m-%d %H:%M'), 'date': date, 'time': time,
+        'subject': exam.get('subject'), 'level': exam.get('level'),
+        'old': '' if expected_old == SHORTAGE else expected_old, 'new': new_guard})
+
+    # الجدول المنشور: يُعدَّل الامتحان نفسه فيه إن كان هو الجدول نفسه (الحارس القديم في موضعه)
+    published_updated = False
+    pub_row = ExamSetting.query.filter_by(key='published_exam_schedule', tenant_id=tenant_id).first()
+    if pub_row and pub_row.value:
+        try:
+            published = json.loads(pub_row.value)
+        except ValueError:
+            published = None
+        if published and apply_replacement(published, body['uuid'], body['index'], new_guard, expected_old):
+            pub_row.value = json.dumps(published)
+            flag = ExamSetting.query.filter_by(key='is_exam_published', tenant_id=tenant_id).first()
+            published_updated = bool(flag and flag.value == '1')
+
+    saved_at = data.get('saved_at')
+    data.pop('saved_at', None)
+    save_last_generation(tenant_id, data, saved_at=saved_at)
+    data['saved_at'] = saved_at
+    data['published_updated'] = published_updated
+    return jsonify(data)

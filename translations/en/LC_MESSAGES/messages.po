@@ -8660,3 +8660,153 @@ msgstr "Semester"
 
 msgid "الاستدراكية"
 msgstr "Resit"
+
+msgid "⏳ جاري البحث عن البدلاء المتاحين..."
+msgstr "⏳ Looking for available replacements..."
+
+msgid "قاعة أخرى"
+msgstr "other room"
+
+msgid "بعد إزالة الحارس الحالي:"
+msgstr "After removing the current invigilator:"
+
+msgid "✅ لا يحدث أي خطأ"
+msgstr "✅ No error"
+
+msgid "🔁 سد نقص في الحراسة"
+msgstr "🔁 Fill a missing invigilator"
+
+msgid "🔁 استبدال حارس"
+msgstr "🔁 Replace an invigilator"
+
+msgid "الحارس الحالي:"
+msgstr "Current invigilator:"
+
+msgid "حراساته الحالية"
+msgstr "Current duties"
+
+msgid "يحرس هذا اليوم"
+msgstr "On duty that day"
+
+msgid "ما يحدث إن اختير"
+msgstr "Effect if chosen"
+
+msgid "لا يوجد أستاذ غير مشغول في هذه الفترة."
+msgstr "No teacher is free in this period."
+
+msgid "المرتَّبون أولاً لا يُحدثون أخطاء صارمة، ثم من يحرس في اليوم نفسه، ثم الأقل عبئاً."
+msgstr "Listed first: those causing no hard error, then those already on duty that day, then the least loaded."
+
+msgid "✅ اعتماد الاستبدال"
+msgstr "✅ Confirm replacement"
+
+msgid "اختر أستاذاً أولاً."
+msgstr "Choose a teacher first."
+
+msgid "⚠️ هذا الاختيار يُحدث أخطاء صارمة في الجدول. هل تريد المتابعة؟"
+msgstr "⚠️ This choice causes hard errors in the schedule. Continue?"
+
+msgid "✅ تم الاستبدال."
+msgstr "✅ Replacement done."
+
+msgid "وحُدّث الجدول المنشور في حسابات الأساتذة."
+msgstr "The schedule published to teachers was updated too."
+
+msgid "🔁 سجل الاستبدالات اليدوية"
+msgstr "🔁 Manual replacements log"
+
+msgid "انقر لاستبدال الحارس"
+msgstr "Click to replace the invigilator"
+
+msgid "🔁 لاستبدال حارس (غياب يوم الامتحان مثلاً) أو سد نقص، انقر على اسمه أو على «نقص!» في الجدول."
+msgstr "🔁 To replace an invigilator (absent on exam day, for example) or fill a gap, click their name or “Shortage!” in the table."
+
+msgid "لا يوجد جدول مولَّد."
+msgstr "There is no generated schedule."
+
+msgid "تغيّر الجدول، أعد فتح الصفحة."
+msgstr "The schedule has changed; reload the page."
+
+msgid "طلب غير صالح"
+msgstr "Invalid request"
+
+msgid "الأستاذ غير موجود في قائمة الأساتذة."
+msgstr "This teacher is not in the teachers list."
+
+msgid "هذا الأستاذ يحرس في الفترة نفسها."
+msgstr "This teacher already invigilates in the same period."
+
+msgid "🔁 استبدال حارس (غياب يوم الامتحان مثلاً)"
+msgstr "🔁 Replace an invigilator (absent on exam day, for example)"
+
+msgid "1. الحراسة:"
+msgstr "1. The duty:"
+
+msgid "— اختر الحراسة —"
+msgstr "— Choose the duty —"
+
+msgid "بدون حارس"
+msgstr "no invigilator"
+
+msgid "2. البديل:"
+msgstr "2. The replacement:"
+
+msgid "يظهر أولاً من يحرس في اليوم نفسه، ثم الأقل حراسة. ولا يمكن اختيار من يحرس في قاعة أخرى في الفترة نفسها."
+msgstr "Listed first: those already on duty that day, then those with the fewest duties. Teachers invigilating another room in the same period cannot be chosen."
+
+msgid "🔁 استبدال الحارس"
+msgstr "🔁 Replace the invigilator"
+
+msgid "بدلاً من"
+msgstr "instead of"
+
+msgid "— اختر البديل —"
+msgstr "— Choose the replacement —"
+
+msgid "حراسات"
+msgstr "duties"
+
+msgid "مشغول في"
+msgstr "busy in"
+
+msgid "متاحون"
+msgstr "Available"
+
+msgid "مشغولون في الفترة نفسها"
+msgstr "Busy in the same period"
+
+msgid "اختر أستاذاً غير الحارس الحالي."
+msgstr "Choose a teacher other than the current invigilator."
+
+msgid "الأستاذ {teacher} يحرس في الفترة نفسها في: {rooms}."
+msgstr "{teacher} already invigilates in the same period in: {rooms}."
+
+msgid "الأستاذ {teacher} يحرس في قاعتين في الفترة نفسها: {day} ({time}): {rooms}."
+msgstr "{teacher} invigilates two rooms in the same period: {day} ({time}): {rooms}."
+
+msgid "الاسم «{teacher}» ليس في قائمة الأساتذة."
+msgstr "The name “{teacher}” is not in the teachers list."
+
+msgid "و{count} ملاحظات أخرى."
+msgstr "and {count} more notes."
+
+msgid "⚠️ تنبيهات في الجدول المستورد:"
+msgstr "⚠️ Warnings in the imported schedule:"
+
+msgid "النمط المعيَّن بالاسم هو المعتمد لهذا الأستاذ"
+msgstr "The pattern assigned by name applies to this teacher"
+
+msgid "عدد الحراسات الأقل من حصته (من القاعات الكبيرة أولاً)"
+msgstr "How many duties fewer than their share (large rooms first)"
+
+msgid "التخفيف عن أساتذة (عددهم {n}): يُعطى كلٌّ منهم النمط «{p}» منقوصاً منه. فيبقى من الحراسات الكبيرة {l} ومن الأخرى {o}، أضفها إلى أنماط الباقين ليطابق المجموع."
+msgstr "Reduction for {n} teachers: each gets the pattern {p} minus their reduction. That leaves {l} large and {o} other duties; add them to the others' patterns so the totals match."
+
+msgid "التخفيف"
+msgstr "Reduction"
+
+msgid "التخفيف عن أستاذ:"
+msgstr "Reducing a teacher's load:"
+
+msgid "السعي لأن يحرس الأستاذ المخفَّف عنه (عمود «التخفيف») حراسة أو اثنتين أو ثلاثاً أقل من حصته، من القاعات الكبيرة أولاً."
+msgstr "Aim for a teacher marked in the “Reduction” column to have one, two or three duties fewer than their share, large rooms first."

@@ -490,6 +490,7 @@
       <li><b>Présence</b> : les jours de surveillance d'un enseignant devraient être ceux des examens de ses matières, pour qu'il ne vienne jamais pour sa matière seule sans surveiller.</li>
       <li><b>Pas de dispersion des matières</b> : les examens des matières d'un enseignant tiennent en deux jours au plus.</li>
       <li><b>Modèle visé pour un enseignant précis</b> : l'enseignant à qui un modèle est attribué surveille exactement son nombre de grandes salles et d'autres salles.</li>
+      <li><b>Allègement d'un enseignant</b> : l'enseignant allégé a une, deux ou trois surveillances de moins que sa part, en commençant par les grandes salles.</li>
     </ul>
   </td></tr>
 </table>
@@ -511,7 +512,18 @@
   <tr><td>Mode de jours de surveillance</td><td>Une liste déroulante : <b>Un seul jour</b> ; <b>Souple (2 jours)</b> : exactement deux jours, pas forcément consécutifs ; <b>2 jours consécutifs (obligatoire)</b> ; <b>Souple (2 ou 3 jours)</b> ; <b>Non précisé</b> : sans contrainte.</td></tr>
   <tr><td>Jours indisponibles (absence)</td><td>Cocher les dates d'examen où l'enseignant ne travaille pas.</td></tr>
   <tr><td>Modèle visé</td><td>Un mode de répartition pour cet enseignant précis, par exemple « 2 grandes (amphithéâtre) + 3 autres (ordinaires) », choisi parmi les modes définis dans la carte F.</td></tr>
+  <tr><td>Allègement</td><td>« — », « -1 », « -2 » ou « -3 » : le nombre de surveillances en moins par rapport à sa part (voir ci-dessous).</td></tr>
 </table>
+
+<h4>Allègement d'un enseignant</h4>
+<p>Pour un enseignant dont vous voulez alléger la charge (beaucoup de surveillances à la session précédente, ou une situation particulière), choisissez « -1 », « -2 » ou « -3 » dans la colonne <b>Allègement</b>. Il prend alors une, deux ou trois surveillances de moins que la part d'un enseignant ordinaire, retirées <b>d'abord des grandes salles</b>, puis des autres salles s'il n'en reste plus de grandes. Par exemple, avec une part de « 2 grandes + 3 autres », « -1 » donne « 1 grande + 3 autres » et « -3 » donne « 0 grande + 2 autres ».</p>
+<ul>
+  <li>Les surveillances retirées ne disparaissent pas : elles vont aux autres enseignants, comme le montre le rapport d'équilibre.</li>
+  <li>Avec l'équilibrage automatique, la part est le nombre moyen de surveillances de chaque sorte par enseignant.</li>
+  <li>Avec les modes visés, l'enseignant reçoit le mode le plus fréquent diminué de son allègement, et un message sous le tableau des modes indique les surveillances retirées, à ajouter aux modes des autres.</li>
+  <li>Un enseignant à qui un modèle est attribué nommément garde ce modèle : l'allègement est désactivé pour lui.</li>
+  <li>L'allègement est une contrainte souple incluse dans l'écart : il ne crée jamais de manque.</li>
+</ul>
 
 <h4>Sens de « deux jours consécutifs »</h4>
 <p>Une liste dans les contraintes générales décide quand deux jours d'examen sont consécutifs pour un enseignant dont le mode est « 2 jours consécutifs (obligatoire) » :</p>
@@ -604,6 +616,16 @@
 </ul>
 {{ fig('e6_results', "Résultats finaux et rapport d'équilibre") }}
 
+<h4>🔁 Remplacer un surveillant après la génération</h4>
+<p>Si un enseignant est absent le jour de l'examen, ou s'il reste un manque, inutile de relancer la génération :</p>
+<ol class="steps">
+  <li>Cliquez sur le nom du surveillant dans le tableau des résultats, ou sur « Manque ! ».</li>
+  <li>Une fenêtre affiche l'examen, sa salle et le surveillant actuel, avec la liste des enseignants libres sur ce créneau : leurs surveillances actuelles, s'ils surveillent déjà ce jour-là, et l'effet de leur choix sur le planning : erreur stricte en rouge, remarque souple en orange, ou « Aucune erreur ».</li>
+  <li>Viennent d'abord ceux qui ne causent aucune erreur stricte, puis ceux déjà de surveillance ce jour-là (ils ne viennent pas un jour de plus), puis les moins chargés. Choisissez le remplaçant et cliquez sur <span class="kbd">✅ Valider le remplacement</span>.</li>
+</ol>
+<p>Le remplaçant prend la même place (la même salle) ; les statistiques, le rapport des erreurs et le rapport d'équilibre sont recalculés, et le remplacement est noté dans le « Journal des remplacements manuels ». Si le planning est publié, la copie publiée aux enseignants est mise à jour automatiquement. Exportez à nouveau les fichiers Word après un remplacement.</p>
+<div class="note">💡 Ce qui apparaît sous « Après le retrait du surveillant actuel » vient du retrait de l'absent lui-même (par exemple, il ne surveille plus deux jours comme l'exige son mode), et non du remplaçant.</div>
+
 <h3 id="exams-7">Étape 7 : Sauvegarde et publication</h3>
 <p>Les archives des semestres, le téléchargement ou la restauration de la copie des données de surveillance (.json), distincte de celle des emplois du temps, l'exportation du planning final vers Excel pour une modification manuelle puis sa réimportation, et l'envoi aux enseignants ou le retrait. Un avertissement liste les enseignants sans compte sur le portail, qui ne peuvent donc pas voir leurs surveillances. Enfin, la zone sensible (réinitialisation des données d'examen).</p>
 {{ fig('e7', "Étape 7 du système de surveillance") }}
@@ -648,6 +670,8 @@
 
 <h3 id="resit-7">Étape 7 : Gestion des résultats et communication</h3>
 <p>Les archives, la modification manuelle via Excel (télécharger le planning, le modifier, l'envoyer et cliquer sur <span class="kbd">🔄 Valider les modifications et mettre à jour le système</span>), et la publication du planning aux enseignants ou son masquage.</p>
+<p><b>🔁 Remplacer un surveillant</b> : dans la carte « Remplacer un surveillant », choisissez la surveillance (jour, heure, salle et surveillant), puis le remplaçant, puis cliquez sur <span class="kbd">🔁 Remplacer le surveillant</span>. Ceux déjà de surveillance ce jour-là viennent d'abord, puis ceux qui ont le moins de surveillances ; un enseignant qui surveille une autre salle sur le même créneau ne peut pas être choisi. Dans une salle commune à plusieurs niveaux, le surveillant est remplacé pour tous. Le planning publié est mis à jour automatiquement, et le remplacement est noté dans la carte.</p>
+<p>À l'envoi d'un planning Excel modifié, le programme signale un enseignant qui surveille deux salles sur le même créneau et les noms absents de la liste des enseignants, sans bloquer l'importation.</p>
 {{ fig('r7', 'Étape 7 du système de rattrapage') }}
 </section>
 

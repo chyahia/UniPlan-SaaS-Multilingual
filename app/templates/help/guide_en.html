@@ -490,6 +490,7 @@
       <li><b>Attendance efficiency</b>: a teacher's invigilation days should be the days of their own subjects' exams, so they never come in for their subject alone without invigilating.</li>
       <li><b>No scattering of subjects</b>: a teacher's subject exams fit in two days at most.</li>
       <li><b>Target pattern for a particular teacher</b>: a teacher given a pattern invigilates exactly its number of large and other rooms.</li>
+      <li><b>Reducing a teacher's load</b>: a teacher marked for reduction has one, two or three duties fewer than their share, large rooms first.</li>
     </ul>
   </td></tr>
 </table>
@@ -511,7 +512,18 @@
   <tr><td>Invigilation day pattern</td><td>A drop-down list: <b>One day only</b>; <b>Flexible (2 days)</b>: exactly two days, not necessarily consecutive; <b>2 consecutive days (Mandatory)</b>; <b>Flexible (2 or 3 days)</b>; <b>Not specified</b>: no constraint.</td></tr>
   <tr><td>Unavailable days (absence)</td><td>Tick the exam dates on which the teacher does not work.</td></tr>
   <tr><td>Target pattern</td><td>A distribution pattern for this particular teacher, such as “2 large (lecture hall) + 3 other (regular)”, chosen from the patterns defined in card F.</td></tr>
+  <tr><td>Reduction</td><td>“—”, “-1”, “-2” or “-3”: how many duties fewer than their share the teacher takes (see below).</td></tr>
 </table>
+
+<h4>Reducing a teacher's load</h4>
+<p>For a teacher whose load you want to lighten (many duties in the previous session, or a particular situation), choose “-1”, “-2” or “-3” in the <b>Reduction</b> column. The teacher then takes one, two or three duties fewer than an ordinary teacher's share, removed <b>from large rooms first</b>, then from other rooms when no large ones are left. For example, with a share of “2 large + 3 other”, “-1” gives “1 large + 3 other” and “-3” gives “0 large + 2 other”.</p>
+<ul>
+  <li>The duties removed do not disappear: they go to the other teachers, as the balance report shows.</li>
+  <li>With automatic balancing, the share is the average number of duties of each kind per teacher.</li>
+  <li>With target patterns, the teacher gets the most common pattern minus the reduction, and a message under the patterns table gives the number of duties removed, to be added to the others' patterns.</li>
+  <li>A teacher given a pattern by name keeps that pattern, so the reduction is disabled for them.</li>
+  <li>The reduction is a soft constraint within the deviation, so it never causes a shortage.</li>
+</ul>
 
 <h4>Meaning of “two consecutive days”</h4>
 <p>A list among the general constraints decides when two exam days count as consecutive for a teacher whose pattern is “2 consecutive days (Mandatory)”:</p>
@@ -604,6 +616,16 @@
 </ul>
 {{ fig('e6_results', 'Final results and the balance report') }}
 
+<h4>🔁 Replacing an invigilator after generation</h4>
+<p>If a teacher is absent on exam day, or a shortage remains, there is no need to generate again:</p>
+<ol class="steps">
+  <li>Click the invigilator's name in the results table, or “Shortage!”.</li>
+  <li>A window shows the exam, its room and the current invigilator, with the list of teachers who are free in that period: their current duties, whether they are on duty that day, and what choosing them does to the schedule: a hard error in red, a soft note in orange, or “No error”.</li>
+  <li>Listed first are those causing no hard error, then those already on duty that day (so they do not come in on an extra day), then the least loaded. Choose the replacement and click <span class="kbd">✅ Confirm replacement</span>.</li>
+</ol>
+<p>The replacement takes the same position (the same room); the statistics, the errors report and the balance report are recalculated, and the change is recorded in the “Manual replacements log”. If the schedule is published, the copy published to teachers is updated automatically. Export the Word files again after a replacement.</p>
+<div class="note">💡 Anything listed under “After removing the current invigilator” comes from removing the absent teacher (for example, they no longer invigilate two days as their pattern requires), not from the replacement.</div>
+
 <h3 id="exams-7">Stage 7: Backup and publishing</h3>
 <p>The semester archive, downloading or restoring the invigilation data copy (.json), which is separate from the timetable copy, exporting the final timetable to Excel for manual editing and importing it back, and sending to teachers or withdrawing. A notice lists the teachers who have no portal account and therefore cannot see their duties. Finally, the danger zone (factory reset of the exam data).</p>
 {{ fig('e7', 'Stage 7 of the invigilation system') }}
@@ -648,6 +670,8 @@
 
 <h3 id="resit-7">Stage 7: Outputs management and communication</h3>
 <p>The archive, manual editing through Excel (download the timetable, edit it, upload it and click <span class="kbd">🔄 Approve Modifications and Update System</span>), and publishing the timetable to teachers or hiding it.</p>
+<p><b>🔁 Replacing an invigilator</b>: in the “Replace an invigilator” card, choose the duty (day, time, room and invigilator), then the replacement, then click <span class="kbd">🔁 Replace the invigilator</span>. Those already on duty that day come first, then those with the fewest duties; a teacher invigilating another room in the same period cannot be chosen. In a room shared by several levels, the invigilator is replaced for all of them. The published schedule is updated automatically, and the replacement is recorded in the card.</p>
+<p>When an edited Excel schedule is uploaded, the program warns about a teacher invigilating two rooms in the same period and about names that are not in the teachers list, without blocking the import.</p>
 {{ fig('r7', 'Stage 7 of the resit system') }}
 </section>
 

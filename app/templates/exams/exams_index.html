@@ -280,6 +280,7 @@
                                 <li><b>{{ _('كفاءة الحضور (تطابق الأيام):') }}</b> {{ _('محاولة جعل أيام حراسة الأستاذ هي نفسها أيام امتحان مواده.') }}<br><span style="color: #666; font-size: 13px; background: #f8f9fa; padding: 2px 5px; border-radius: 3px;">{{ _('(عقوبة: 10 نقاط عن كل يوم يحضر فيه لمادته فقط دون حراسة).') }}</span></li>
                                 <li><b>{{ _('منع تشتت المواد:') }}</b> {{ _('السعي لجدولة امتحانات مواد الأستاذ في يومين كحد أقصى.') }}<br><span style="color: #666; font-size: 13px; background: #f8f9fa; padding: 2px 5px; border-radius: 3px;">{{ _('(عقوبة: 5 نقاط عن كل يوم إضافي بعد اليوم الثاني).') }}</span></li>
                                 <li><b>{{ _('النمط المستهدف لأستاذ بعينه:') }}</b> {{ _('السعي لأن يحرس الأستاذ المعيَّن له نمط في جدول قيود الأساتذة (عمود «النمط المستهدف») عدد القاعات الكبيرة والأخرى في نمطه بالضبط. عدم تحققه ملاحظة مرنة، لا خطأ صارم.') }}<br><span style="color: #666; font-size: 13px; background: #f8f9fa; padding: 2px 5px; border-radius: 3px;">{{ _('(عقوبة: 10 نقاط عن كل أستاذ لم يتحقق نمطه، ويدخل أيضاً في حساب الانحراف).') }}</span></li>
+                                <li><b>{{ _('التخفيف عن أستاذ:') }}</b> {{ _('السعي لأن يحرس الأستاذ المخفَّف عنه (عمود «التخفيف») حراسة أو اثنتين أو ثلاثاً أقل من حصته، من القاعات الكبيرة أولاً.') }}</li>
                             </ul>
                         </td>
                     </tr>
@@ -369,6 +370,7 @@
                             <th style="padding: 10px; border-bottom: 1px solid #ddd;">{{ _('نمط أيام الحراسة') }}</th>
                             <th style="padding: 10px; border-bottom: 1px solid #ddd;">{{ _('الأيام غير المتاحة (غياب)') }}</th>
                             <th style="padding: 10px; border-bottom: 1px solid #ddd;" title="{{ _('يُختار من الأنماط المعرَّفة في «أداة حساب التوزيع العادل والأنماط المخصصة»') }}">{{ _('النمط المستهدف') }}</th>
+                            <th style="padding: 10px; border-bottom: 1px solid #ddd;" title="{{ _('عدد الحراسات الأقل من حصته (من القاعات الكبيرة أولاً)') }}">{{ _('التخفيف') }}</th>
                         </tr>
                     </thead>
                     <tbody id="prof-constraints-tbody"></tbody>
@@ -598,6 +600,8 @@
                 </div>
 
                 <!-- 4. حاوية رسم الجداول -->
+                <p style="margin: 20px 0 0; color: #555; font-size: 14px;">{{ _('🔁 لاستبدال حارس (غياب يوم الامتحان مثلاً) أو سد نقص، انقر على اسمه أو على «نقص!» في الجدول.') }}</p>
+                <div id="replacements-log" style="display: none; margin-top: 10px; background: #f4f8fb; border: 1px solid #d6e4f0; border-radius: 6px; padding: 10px 14px; font-size: 13px;"></div>
                 <div id="schedule-tables-container" style="margin-top: 20px;"></div>
                 
             </div>

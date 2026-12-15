@@ -168,7 +168,9 @@ function renderScheduleTables(schedule) {
                     const exam = levelExams.find(ex => ex.date === date && ex.time === time);
                     
                     if (exam) {
-                        let guardsCopy = [...exam.guards];
+                        let guardsCopy = [...(exam.guards || [])];
+                        let guardOffset = 0;   // موضع الحارس في قائمة حراس الامتحان (يحدد قاعته)
+                        const hallGuards = (lastGenerationData && lastGenerationData.hall_guards) || { كبيرة: 4, متوسطة: 2, صغيرة: 1 };
                         const hallsByType = { كبيرة: [], متوسطة: [], صغيرة: [] };
                         (exam.halls || []).forEach(h => {
                             if(hallsByType[h.type] !== undefined) hallsByType[h.type].push(h.name);
@@ -179,11 +181,16 @@ function renderScheduleTables(schedule) {
                             if (hallsByType[type].length > 0) {
                                 const names = hallsByType[type].join(', ');
                                 const count = guardsPerHall * hallsByType[type].length;
-                                const hallGuards = guardsCopy.splice(0, count);
+                                const typeGuards = guardsCopy.splice(0, count);
+                                const start = guardOffset;
+                                guardOffset += typeGuards.length;
+                                // النقر على الحارس (أو على «نقص!») يفتح نافذة الاستبدال
+                                const clickable = exam.uuid ? ` class="guard-chip" data-uuid="${escHtml(exam.uuid)}" data-index="IDX" title="${escHtml(_t('انقر لاستبدال الحارس'))}" style="cursor:pointer; ` : ` style="`;
 
-                                const styledGuards = hallGuards.map(guard => {
-                                    if (guard.includes('**نقص**')) return `<span style="color:#dc3545; font-weight:bold; background:#ffeeba; padding:2px 4px; border-radius:3px;">${_t('نقص!')}</span>`;
-                                    return `<span style="display:inline-block; background:#e8f5e9; border:1px solid #c8e6c9; padding:2px 5px; border-radius:3px; margin:2px 0; font-size:13px;">${guard}</span>`;
+                                const styledGuards = typeGuards.map((guard, k) => {
+                                    const attrs = clickable.replace('IDX', start + k);
+                                    if (guard.includes('**نقص**')) return `<span${attrs}color:#dc3545; font-weight:bold; background:#ffeeba; padding:2px 4px; border-radius:3px;">${_t('نقص!')}</span>`;
+                                    return `<span${attrs}display:inline-block; background:#e8f5e9; border:1px solid #c8e6c9; padding:2px 5px; border-radius:3px; margin:2px 0; font-size:13px;">${escHtml(guard)}</span>`;
                                 }).join(' ');
 
                                 return `<div style="margin-top:8px; padding-top:8px; border-top:1px dashed #eee;">
@@ -194,9 +201,9 @@ function renderScheduleTables(schedule) {
                             return '';
                         };
                         
-                        hallHtml += processHalls('كبيرة', _t('كبيرة'), 4);
-                        hallHtml += processHalls('متوسطة', _t('متوسطة'), 2);
-                        hallHtml += processHalls('صغيرة', _t('صغيرة'), 1);
+                        hallHtml += processHalls('كبيرة', _t('كبيرة'), hallGuards['كبيرة']);
+                        hallHtml += processHalls('متوسطة', _t('متوسطة'), hallGuards['متوسطة']);
+                        hallHtml += processHalls('صغيرة', _t('صغيرة'), hallGuards['صغيرة']);
 
                         cell.innerHTML = `
                             <div style="font-weight:bold; color:#1976d2; font-size:15px; margin-bottom:5px;">${exam.subject}</div>
@@ -213,6 +220,10 @@ function renderScheduleTables(schedule) {
             levelContainer.style.marginBottom = "40px";
             tablesContainer.appendChild(levelContainer);
         });
+        tablesContainer.onclick = (e) => {
+            const chip = e.target.closest('.guard-chip');
+            if (chip) openReplaceGuard(chip.dataset.uuid, Number(chip.dataset.index));
+        };
     } catch (e) {
         console.error("خطأ فادح في دالة renderScheduleTables:", e);
         tablesContainer.innerHTML = `<p style="color:red; font-weight:bold;">${_t('فشل عرض النتائج بسبب خطأ. راجع الـ Console.')}</p>`;
@@ -771,6 +782,7 @@ function showGenerationResult(data) {
             displayWorkloadChart(data.stats.chart_data);
         }
         renderScheduleTables(data.schedule); 
+        displayReplacementsLog(data.replacements);
         
         // --- عرض تقرير الأخطاء والملاحظات ---
         if (data.violations) {
@@ -835,3 +847,124 @@ function loadUnlinkedTeachers() {
     }).catch(() => {});
 }
 document.addEventListener('DOMContentLoaded', loadUnlinkedTeachers);
+
+// ==========================================
+// 🔁 استبدال حارس بعد التوليد (غياب يوم الامتحان مثلاً) أو سد نقص يدوياً
+// ==========================================
+function escHtml(v) {
+    return String(v ?? '').replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]));
+}
+
+function closeReplaceGuard() {
+    const m = document.getElementById('replace-guard-modal');
+    if (m) m.remove();
+}
+
+function openReplaceGuard(uuid, index) {
+    closeReplaceGuard();
+    const modal = document.createElement('div');
+    modal.id = 'replace-guard-modal';
+    modal.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.45); z-index:3000; display:flex; align-items:flex-start; justify-content:center; padding:40px 12px; overflow-y:auto;';
+    modal.innerHTML = `<div id="replace-guard-box" style="background:#fff; border-radius:10px; width:min(760px,100%); padding:20px 22px; box-shadow:0 10px 30px rgba(0,0,0,0.25);">
+        <p style="text-align:center; color:#666;">${_t('⏳ جاري البحث عن البدلاء المتاحين...')}</p></div>`;
+    modal.addEventListener('click', e => { if (e.target === modal) closeReplaceGuard(); });
+    document.body.appendChild(modal);
+
+    fetch('/exams/api/replace-guard/candidates', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ uuid, index })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (!data.success) { closeReplaceGuard(); showNotification(data.error || _t('حدث خطأ'), 'error'); return; }
+        renderReplaceGuard(data);
+    })
+    .catch(() => { closeReplaceGuard(); showNotification(_t('حدث خطأ في الاتصال'), 'error'); });
+}
+
+function renderReplaceGuard(data) {
+    const box = document.getElementById('replace-guard-box');
+    if (!box) return;
+    const ex = data.exam;
+    const who = data.is_shortage
+        ? `<span style="color:#dc3545; font-weight:bold;">${_t('نقص!')}</span>`
+        : `<strong>${escHtml(data.old)}</strong>`;
+    const hall = data.large_position ? _t('قاعة كبيرة') : _t('قاعة أخرى');
+
+    const removal = (data.removal_notes || []).length
+        ? `<div style="background:#fff8e1; border:1px solid #ffe082; border-radius:6px; padding:8px 12px; margin:10px 0; font-size:13px;">
+              <b>${_t('بعد إزالة الحارس الحالي:')}</b>
+              <ul style="margin:4px 0 0; padding-inline-start:20px;">${data.removal_notes.map(m => `<li>${escHtml(m)}</li>`).join('')}</ul></div>`
+        : '';
+
+    const rows = (data.candidates || []).map((c, i) => {
+        const notes = [
+            ...c.errors.map(m => `<div style="color:#c0392b;">${escHtml(m)}</div>`),
+            ...c.warnings.map(m => `<div style="color:#e67e22;">${escHtml(m)}</div>`)
+        ].join('') || `<span style="color:#27ae60;">${_t('✅ لا يحدث أي خطأ')}</span>`;
+        const bg = c.errors.length ? '#fdf2f2' : '#fff';
+        return `<tr style="background:${bg};">
+            <td style="padding:6px; text-align:center;"><input type="radio" name="replace-guard-choice" value="${i}" ${i === 0 && !c.errors.length ? 'checked' : ''}></td>
+            <td style="padding:6px; font-weight:bold; white-space:nowrap;">${escHtml(c.name)}</td>
+            <td style="padding:6px; text-align:center; white-space:nowrap;">${c.large} ${_t('كبيرة')} + ${c.other} ${_t('أخرى')}</td>
+            <td style="padding:6px; text-align:center;">${c.same_day ? '✓' : ''}</td>
+            <td style="padding:6px; font-size:12px;">${notes}</td></tr>`;
+    }).join('');
+
+    box.innerHTML = `
+        <h3 style="margin:0 0 8px; color:#3f51b5;">${data.is_shortage ? _t('🔁 سد نقص في الحراسة') : _t('🔁 استبدال حارس')}</h3>
+        <div style="font-size:14px; color:#444; line-height:1.8;">
+            ${escHtml(ex.subject)} — ${escHtml(ex.level)}<br>
+            ${escHtml(ex.date)} (${escHtml(ex.time)}) — ${hall}<br>
+            ${_t('الحارس الحالي:')} ${who}
+        </div>
+        ${removal}
+        ${rows ? `<div style="max-height:52vh; overflow-y:auto; border:1px solid #e0e0e0; border-radius:6px; margin-top:10px;">
+            <table style="width:100%; border-collapse:collapse; font-size:14px;">
+                <thead><tr style="background:#f1f3f9; position:sticky; top:0;">
+                    <th></th><th style="padding:6px;">${_t('الأستاذ')}</th>
+                    <th style="padding:6px;">${_t('حراساته الحالية')}</th>
+                    <th style="padding:6px;">${_t('يحرس هذا اليوم')}</th>
+                    <th style="padding:6px;">${_t('ما يحدث إن اختير')}</th></tr></thead>
+                <tbody>${rows}</tbody></table></div>`
+            : `<p style="color:#c0392b;">${_t('لا يوجد أستاذ غير مشغول في هذه الفترة.')}</p>`}
+        <p style="font-size:12px; color:#777; margin:8px 0 0;">${_t('المرتَّبون أولاً لا يُحدثون أخطاء صارمة، ثم من يحرس في اليوم نفسه، ثم الأقل عبئاً.')}</p>
+        <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:14px;">
+            <button type="button" class="btn" onclick="closeReplaceGuard()" style="background:#95a5a6; color:#fff;">${_t('إلغاء')}</button>
+            ${rows ? `<button type="button" class="btn" id="replace-guard-apply" style="background:#2e7d32; color:#fff;">${_t('✅ اعتماد الاستبدال')}</button>` : ''}
+        </div>`;
+
+    const applyBtn = document.getElementById('replace-guard-apply');
+    if (applyBtn) applyBtn.onclick = () => {
+        const sel = box.querySelector('input[name="replace-guard-choice"]:checked');
+        if (!sel) { showNotification(_t('اختر أستاذاً أولاً.'), 'error'); return; }
+        const cand = data.candidates[Number(sel.value)];
+        if (cand.errors.length && !confirm(_t('⚠️ هذا الاختيار يُحدث أخطاء صارمة في الجدول. هل تريد المتابعة؟'))) return;
+        applyBtn.disabled = true;
+        fetch('/exams/api/replace-guard', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ uuid: ex.uuid, index: ex.index, old: data.old, new_guard: cand.name })
+        })
+        .then(res => res.json())
+        .then(res => {
+            if (!res.success) { applyBtn.disabled = false; showNotification(res.error || _t('حدث خطأ'), 'error'); return; }
+            closeReplaceGuard();
+            showGenerationResult(res);
+            showNotification(_t('✅ تم الاستبدال.') + (res.published_updated ? ' ' + _t('وحُدّث الجدول المنشور في حسابات الأساتذة.') : ''), 'success');
+        })
+        .catch(() => { applyBtn.disabled = false; showNotification(_t('حدث خطأ في الاتصال'), 'error'); });
+    };
+}
+
+function displayReplacementsLog(list) {
+    const box = document.getElementById('replacements-log');
+    if (!box) return;
+    if (!list || !list.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
+    const arrow = getComputedStyle(document.body).direction === 'rtl' ? '←' : '→';
+    box.innerHTML = `<b>${_t('🔁 سجل الاستبدالات اليدوية')}</b>
+        <ul style="margin:6px 0 0; padding-inline-start:20px;">${list.map(r =>
+            `<li>${escHtml(r.at)}: ${escHtml(r.date)} (${escHtml(r.time)}) — ${escHtml(r.subject)} [${escHtml(r.level)}]: ${r.old ? escHtml(r.old) : _t('نقص!')} ${arrow} <b>${escHtml(r.new)}</b></li>`).join('')}</ul>`;
+    box.style.display = 'block';
+}

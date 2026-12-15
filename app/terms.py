@@ -29,7 +29,7 @@ TERMS = ('S1', 'S2')
 # إعدادات الجداول الدراسية التي تخص السداسي المنتهي ولا تنتقل إلى السداسي الجديد
 TEACHING_TERM_SETTINGS = {'schedule_result', 'published_schedule', 'published_levels', 'is_published', 'requests_locked'}
 EXAMS_TERM_SETTINGS = {'exam_schedule', 'published_exam_schedule', 'is_exam_published', 'last_exam_generation'}
-RESIT_TERM_KEYS = ('subjects', 'teacher_subjects', 'schedule', 'final_schedule', 'final_violations')
+RESIT_TERM_KEYS = ('subjects', 'teacher_subjects', 'schedule', 'final_schedule', 'final_violations', 'final_replacements')
 
 
 class TermError(Exception):
@@ -462,7 +462,7 @@ def start_new_term(tenant_id, program, year, term, options=None):
         state = _resit_state(tenant_id)
         d = dict(state.db_dict)
         for k in RESIT_TERM_KEYS:
-            d[k] = [] if k in ('subjects', 'final_violations') else {}
+            d[k] = [] if k in ('subjects', 'final_violations', 'final_replacements') else {}
         state.db_dict = d
         flag_modified(state, 'db_dict')
         ExamSetting.query.filter(ExamSetting.tenant_id == tenant_id,

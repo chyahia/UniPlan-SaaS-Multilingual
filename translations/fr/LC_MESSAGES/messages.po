@@ -8056,3 +8056,153 @@ msgstr "Semestriels"
 
 msgid "الاستدراكية"
 msgstr "Rattrapage"
+
+msgid "⏳ جاري البحث عن البدلاء المتاحين..."
+msgstr "⏳ Recherche des remplaçants disponibles..."
+
+msgid "قاعة أخرى"
+msgstr "autre salle"
+
+msgid "بعد إزالة الحارس الحالي:"
+msgstr "Après le retrait du surveillant actuel :"
+
+msgid "✅ لا يحدث أي خطأ"
+msgstr "✅ Aucune erreur"
+
+msgid "🔁 سد نقص في الحراسة"
+msgstr "🔁 Combler un manque de surveillant"
+
+msgid "🔁 استبدال حارس"
+msgstr "🔁 Remplacer un surveillant"
+
+msgid "الحارس الحالي:"
+msgstr "Surveillant actuel :"
+
+msgid "حراساته الحالية"
+msgstr "Surveillances actuelles"
+
+msgid "يحرس هذا اليوم"
+msgstr "De surveillance ce jour-là"
+
+msgid "ما يحدث إن اختير"
+msgstr "Effet si choisi"
+
+msgid "لا يوجد أستاذ غير مشغول في هذه الفترة."
+msgstr "Aucun enseignant n'est libre sur ce créneau."
+
+msgid "المرتَّبون أولاً لا يُحدثون أخطاء صارمة، ثم من يحرس في اليوم نفسه، ثم الأقل عبئاً."
+msgstr "En premier : ceux qui ne causent aucune erreur stricte, puis ceux déjà de surveillance ce jour-là, puis les moins chargés."
+
+msgid "✅ اعتماد الاستبدال"
+msgstr "✅ Valider le remplacement"
+
+msgid "اختر أستاذاً أولاً."
+msgstr "Choisissez d'abord un enseignant."
+
+msgid "⚠️ هذا الاختيار يُحدث أخطاء صارمة في الجدول. هل تريد المتابعة؟"
+msgstr "⚠️ Ce choix provoque des erreurs strictes dans le planning. Continuer ?"
+
+msgid "✅ تم الاستبدال."
+msgstr "✅ Remplacement effectué."
+
+msgid "وحُدّث الجدول المنشور في حسابات الأساتذة."
+msgstr "Le planning publié aux enseignants a aussi été mis à jour."
+
+msgid "🔁 سجل الاستبدالات اليدوية"
+msgstr "🔁 Journal des remplacements manuels"
+
+msgid "انقر لاستبدال الحارس"
+msgstr "Cliquez pour remplacer le surveillant"
+
+msgid "🔁 لاستبدال حارس (غياب يوم الامتحان مثلاً) أو سد نقص، انقر على اسمه أو على «نقص!» في الجدول."
+msgstr "🔁 Pour remplacer un surveillant (absent le jour de l'examen, par exemple) ou combler un manque, cliquez sur son nom ou sur « Manque ! » dans le tableau."
+
+msgid "لا يوجد جدول مولَّد."
+msgstr "Aucun planning généré."
+
+msgid "تغيّر الجدول، أعد فتح الصفحة."
+msgstr "Le planning a changé ; rechargez la page."
+
+msgid "طلب غير صالح"
+msgstr "Requête invalide"
+
+msgid "الأستاذ غير موجود في قائمة الأساتذة."
+msgstr "Cet enseignant n'est pas dans la liste des enseignants."
+
+msgid "هذا الأستاذ يحرس في الفترة نفسها."
+msgstr "Cet enseignant surveille déjà sur le même créneau."
+
+msgid "🔁 استبدال حارس (غياب يوم الامتحان مثلاً)"
+msgstr "🔁 Remplacer un surveillant (absent le jour de l'examen, par exemple)"
+
+msgid "1. الحراسة:"
+msgstr "1. La surveillance :"
+
+msgid "— اختر الحراسة —"
+msgstr "— Choisissez la surveillance —"
+
+msgid "بدون حارس"
+msgstr "sans surveillant"
+
+msgid "2. البديل:"
+msgstr "2. Le remplaçant :"
+
+msgid "يظهر أولاً من يحرس في اليوم نفسه، ثم الأقل حراسة. ولا يمكن اختيار من يحرس في قاعة أخرى في الفترة نفسها."
+msgstr "En premier : ceux déjà de surveillance ce jour-là, puis ceux qui ont le moins de surveillances. Un enseignant qui surveille une autre salle sur le même créneau ne peut pas être choisi."
+
+msgid "🔁 استبدال الحارس"
+msgstr "🔁 Remplacer le surveillant"
+
+msgid "بدلاً من"
+msgstr "au lieu de"
+
+msgid "— اختر البديل —"
+msgstr "— Choisissez le remplaçant —"
+
+msgid "حراسات"
+msgstr "surveillances"
+
+msgid "مشغول في"
+msgstr "occupé en"
+
+msgid "متاحون"
+msgstr "Disponibles"
+
+msgid "مشغولون في الفترة نفسها"
+msgstr "Occupés sur le même créneau"
+
+msgid "اختر أستاذاً غير الحارس الحالي."
+msgstr "Choisissez un enseignant autre que le surveillant actuel."
+
+msgid "الأستاذ {teacher} يحرس في الفترة نفسها في: {rooms}."
+msgstr "{teacher} surveille déjà sur le même créneau en : {rooms}."
+
+msgid "الأستاذ {teacher} يحرس في قاعتين في الفترة نفسها: {day} ({time}): {rooms}."
+msgstr "{teacher} surveille deux salles sur le même créneau : {day} ({time}) : {rooms}."
+
+msgid "الاسم «{teacher}» ليس في قائمة الأساتذة."
+msgstr "Le nom « {teacher} » n'est pas dans la liste des enseignants."
+
+msgid "و{count} ملاحظات أخرى."
+msgstr "et {count} autres remarques."
+
+msgid "⚠️ تنبيهات في الجدول المستورد:"
+msgstr "⚠️ Alertes dans le planning importé :"
+
+msgid "النمط المعيَّن بالاسم هو المعتمد لهذا الأستاذ"
+msgstr "Le modèle attribué nommément s'applique à cet enseignant"
+
+msgid "عدد الحراسات الأقل من حصته (من القاعات الكبيرة أولاً)"
+msgstr "Nombre de surveillances en moins par rapport à sa part (grandes salles d'abord)"
+
+msgid "التخفيف عن أساتذة (عددهم {n}): يُعطى كلٌّ منهم النمط «{p}» منقوصاً منه. فيبقى من الحراسات الكبيرة {l} ومن الأخرى {o}، أضفها إلى أنماط الباقين ليطابق المجموع."
+msgstr "Allègement pour {n} enseignants : chacun reçoit le mode {p} diminué de son allègement. Il reste {l} surveillances en grande salle et {o} autres ; ajoutez-les aux modes des autres pour que les totaux correspondent."
+
+msgid "التخفيف"
+msgstr "Allègement"
+
+msgid "التخفيف عن أستاذ:"
+msgstr "Allègement d'un enseignant :"
+
+msgid "السعي لأن يحرس الأستاذ المخفَّف عنه (عمود «التخفيف») حراسة أو اثنتين أو ثلاثاً أقل من حصته، من القاعات الكبيرة أولاً."
+msgstr "Viser à ce qu'un enseignant marqué dans la colonne « Allègement » ait une, deux ou trois surveillances de moins que sa part, en commençant par les grandes salles."

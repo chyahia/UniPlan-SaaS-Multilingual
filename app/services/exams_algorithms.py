@@ -88,6 +88,68 @@ def _compute_named_targets(settings):
     return out
 
 
+# ===================================================================
+# التخفيف عن أستاذ: حراسة أو اثنتان أو ثلاث أقل من حصته (قيد مرن داخل الانحراف)
+# ===================================================================
+def professor_reductions(settings):
+    """{أستاذ: عدد الحراسات الأقل (1 إلى 3)}. المعيَّن له نمط بالاسم يبقى نمطه هو المعتمد."""
+    named = named_targets(settings)
+    out = {}
+    for prof, r in (settings.get('professorReductions') or {}).items():
+        try:
+            r = int(r)
+        except (TypeError, ValueError):
+            continue
+        prof = str(prof).strip()
+        if 1 <= r <= 3 and prof not in named:
+            out[prof] = r
+    return out
+
+
+def reduce_pattern(large, other, r):
+    """ينقص r حراسات من النمط: من القاعات الكبيرة أولاً، ثم من الأخرى."""
+    dl = min(large, r)
+    do = min(other, r - dl)
+    return (large - dl, other - do)
+
+
+def reduction_offsets(settings, all_professors, schedule, other_weight=None):
+    """نقاط العبء التي تُضاف إلى عبء المخفَّف عنه في الموازنة التلقائية، فيُعطى أقل من غيره بقدرها.
+    تُحسب الكبيرة أولاً بقدر متوسط ما يحرسه الأستاذ من القاعات الكبيرة."""
+    red = professor_reductions(settings)
+    if not red or not all_professors:
+        return {}
+    w_large = float(settings.get('largeHallWeight', 3.0))
+    w_other = float(settings.get('otherHallWeight', 1.0)) if other_weight is None else other_weight
+    per_large = int(settings.get('guardsLargeHall', 4))
+    total_large = sum(per_large * sum(1 for h in e.get('halls', []) if h.get('type') == 'كبيرة')
+                      for d in schedule.values() for s in d.values() for e in s)
+    base_large = int(round(total_large / len(all_professors)))
+    out = {}
+    for prof, r in red.items():
+        dl = min(r, base_large)
+        out[prof] = dl * w_large + (r - dl) * w_other
+    return out
+
+
+def reduced_targets(settings):
+    """مع الأنماط المستهدفة: نمط كل مخفَّف عنه هو أكثر الأنماط عدداً منقوصاً منه (الكبيرة أولاً).
+    يعيد ({أستاذ: (كبيرة، أخرى)}، النمط الأساسي) أو ({}, None)."""
+    if not settings.get('enableCustomTargets'):
+        return {}, None
+    patterns = []
+    for p in settings.get('customTargetPatterns') or []:
+        try:
+            patterns.append(((int(p.get('large', 0)), int(p.get('other', 0))), int(p.get('count', 0))))
+        except (TypeError, ValueError):
+            continue
+    red = professor_reductions(settings)
+    if not patterns or not red:
+        return {}, None
+    base = max(patterns, key=lambda x: x[1])[0]
+    return {prof: reduce_pattern(base[0], base[1], r) for prof, r in red.items()}, base
+
+
 def build_date_map(dates, settings=None):
     """رقم كل يوم امتحان لحساب «التوالي» في نمط اليومين المتتاليين.
     - حسب أيام الامتحان (الافتراضي): يوما امتحان متجاوران في القائمة متتاليان، ولو فصلت بينهما عطلة
@@ -247,17 +309,36 @@ def calculate_cost(schedule, settings, all_professors, duty_patterns, date_map):
         target_counts = Counter((p['large'], p['other']) for p in custom_target_patterns for _dummy in range(p.get('count', 0)))
         # المعيَّنون بالاسم: يُحاسَب كلٌّ منهم على نمطه هو، ويُطرحون من أعداد الأنماط قبل مقارنة الباقين
         named = {p: t for p, t in named_targets(settings).items() if p in prof_stats}
-        named_mismatch = sum(1 for p, t in named.items() if (prof_stats[p]['large'], prof_stats[p]['other']) != t)
+        # المخفَّف عنهم: يُحاسَب كلٌّ على نمط أخف، ويأخذ مكان واحد من النمط الأساسي
+        reduced, base = reduced_targets(settings)
+        reduced = {p: t for p, t in reduced.items() if p in prof_stats}
+        named_mismatch = sum(1 for p, t in list(named.items()) + list(reduced.items())
+                             if (prof_stats[p]['large'], prof_stats[p]['other']) != t)
         target_counts.subtract(Counter(named.values()))
+        if base and reduced:
+            target_counts.subtract(Counter({base: len(reduced)}))
         target_counts = Counter({k: v for k, v in target_counts.items() if v > 0})
-        actual_counts = Counter((s['large'], s['other']) for p, s in prof_stats.items() if p not in named)
+        actual_counts = Counter((s['large'], s['other']) for p, s in prof_stats.items() if p not in named and p not in reduced)
         total_deviation = sum(abs(actual_counts.get(p, 0) - target_counts.get(p, 0)) for p in set(target_counts.keys()) | set(actual_counts.keys()))
         deviation_component = (total_deviation + 2 * named_mismatch) * 2.0
     else:
-        prof_workload = {p: s['large'] * large_hall_weight + s['other'] for p, s in prof_stats.items()}
-        if prof_workload:
-            workload_values = list(prof_workload.values())
-            deviation_component = max(workload_values) - min(workload_values) if workload_values else 0.0
+        # المخفَّف عنهم: يُحاسَب كلٌّ على حصة الأستاذ منقوصاً منها (الكبيرة أولاً)، والباقون على تساوي العبء
+        red = {p: r for p, r in professor_reductions(settings).items() if p in prof_stats}
+        if red and len(red) < len(prof_stats):
+            total_large = sum(guards_large_hall * sum(1 for h in e.get('halls', []) if h.get('type') == 'كبيرة') for e in all_exams_flat)
+            total_other = sum(len(e.get('guards', [])) for e in all_exams_flat) - total_large
+            share = (round(total_large / len(prof_stats)), round(max(total_other, 0) / len(prof_stats)))
+            miss = 0.0
+            for p, r in red.items():
+                tl, to = reduce_pattern(share[0], share[1], r)
+                miss += abs(prof_stats[p]['large'] - tl) * large_hall_weight + abs(prof_stats[p]['other'] - to)
+            loads = [s['large'] * large_hall_weight + s['other'] for p, s in prof_stats.items() if p not in red]
+            deviation_component = (max(loads) - min(loads) if loads else 0.0) + miss
+        else:
+            prof_workload = {p: s['large'] * large_hall_weight + s['other'] for p, s in prof_stats.items()}
+            if prof_workload:
+                workload_values = list(prof_workload.values())
+                deviation_component = max(workload_values) - min(workload_values) if workload_values else 0.0
 
     return (shortage_component, hard_constraint_component, deviation_component, soft_constraint_component)
 
@@ -651,6 +732,7 @@ def run_large_neighborhood_search(
     }
     large_hall_weight = float(settings.get('largeHallWeight', 3.0))
     other_hall_weight = float(settings.get('otherHallWeight', 1.0))
+    red_offsets = reduction_offsets(settings, all_professors, initial_schedule)   # المخفَّف عنهم يبدون أثقل
 
     current_solution = copy.deepcopy(initial_schedule)
     best_solution_so_far = copy.deepcopy(current_solution)
@@ -691,7 +773,7 @@ def run_large_neighborhood_search(
         
         prof_assignments = defaultdict(list)
         prof_large_counts = defaultdict(int)
-        prof_workload = defaultdict(float)
+        prof_workload = defaultdict(float, red_offsets)
         for exam in all_exams_in_ruined:
             is_large = any(h['type'] == 'كبيرة' for h in exam.get('halls', []))
             duty_weight = large_hall_weight if is_large else other_hall_weight
@@ -870,7 +952,8 @@ def run_unified_lns_optimizer(initial_schedule, settings, all_professors, assign
                 else:
                     # الموازنة العادية: يتبرع الأثقل عبئاً للأخف
                     lhw = float(settings.get('largeHallWeight', 3.0))
-                    load = {p: s['large'] * lhw + s['other'] for p, s in prof_stats.items()}
+                    offs = reduction_offsets(settings, all_professors, neighbor_solution, other_weight=1.0)
+                    load = {p: s['large'] * lhw + s['other'] + offs.get(p, 0.0) for p, s in prof_stats.items()}
                     ranked = sorted(all_professors, key=lambda p: (load.get(p, 0), random.random()))
                     k = max(1, len(ranked) // 5)
                     donors = ranked[-k:][::-1]
@@ -1008,6 +1091,8 @@ def run_post_processing_swaps(schedule, prof_assignments, prof_workload, prof_la
     # الأستاذ الذي لا حراسة له مرشح أيضاً (كان يُستبعد لأنه غائب عن قاموس الأعباء)
     for p in all_professors:
         temp_workload[p] += 0.0
+    for p, pts in reduction_offsets(settings, all_professors, temp_schedule, other_hall_weight).items():
+        temp_workload[p] += pts   # المخفَّف عنه يبدو أثقل فلا يُعطى من غيره
     # أيام مواد كل أستاذ: لا نسحب منه آخر حراسة في يوم مادته (ملاحظة «كفاءة الحضور»)
     subject_days = defaultdict(set)
     for exam in all_exams_flat:
@@ -1135,7 +1220,7 @@ def run_variable_neighborhood_search(initial_schedule, settings, all_professors,
             # --- ب. مرحلة الإصلاح السريع ---
             all_exams_in_shaken = [exam for day in shaken_solution.values() for slot in day.values() for exam in slot]
             shortage_slots = []
-            prof_workload = defaultdict(float)
+            prof_workload = defaultdict(float, reduction_offsets(settings, all_professors, shaken_solution))
             prof_assignments = defaultdict(list)
             prof_large_counts = defaultdict(int)
             

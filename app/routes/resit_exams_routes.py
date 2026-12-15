@@ -922,8 +922,11 @@ def phase7():
     
     from app.names import unlinked_names
     unlinked = unlinked_names(session.get('tenant_id'), sorted(db_dict.get('teachers', []) or []))
+    replacements = db_dict.get('final_replacements')
     return render_template('resit_exams/phase7.html', db=db_dict, has_schedule=bool(final_schedule),
-                           is_published=is_published, unlinked=unlinked)
+                           is_published=is_published, unlinked=unlinked,
+                           rg=_replace_guard_view(db_dict),
+                           replacements=replacements if isinstance(replacements, list) else [])
 
 # ==========================================
 # 🌟 التصدير للإكسل (ديناميكي يدعم العربية والإنجليزية)
@@ -1122,6 +1125,19 @@ def import_excel():
             update_complex_state('final_schedule', new_schedule)
             flash(_("✅ تم استيراد التعديلات من الإكسل بنجاح وتحديث النظام!"), "success")
 
+            # فحص ما عُدِّل يدوياً: يُنبَّه إليه ولا يُمنع
+            from app.services.resit_guard_replacement import schedule_conflicts
+            notes = []
+            for kind, info in schedule_conflicts(new_schedule, db_dict.get('teachers', [])):
+                if kind == 'double':
+                    notes.append(_("الأستاذ {teacher} يحرس في قاعتين في الفترة نفسها: {day} ({time}): {rooms}.").format(**info))
+                else:
+                    notes.append(_("الاسم «{teacher}» ليس في قائمة الأساتذة.").format(**info))
+            if notes:
+                more = len(notes) - 8
+                text = ' | '.join(notes[:8]) + (' | ' + _("و{count} ملاحظات أخرى.").format(count=more) if more > 0 else '')
+                flash(_("⚠️ تنبيهات في الجدول المستورد:") + ' ' + text, "warning")
+
         except Exception as e:
             import traceback; traceback.print_exc()
             flash(_("❌ خطأ في قراءة ملف الإكسل: التفاصيل: {error}").format(error=public_error(e)), "danger")
@@ -1167,3 +1183,71 @@ def publish_resit():
     db.session.commit()
     return redirect(url_for('resit_exams.phase7'))
 
+
+# ==========================================
+# 🔁 استبدال حارس في الجدول النهائي (غياب يوم الامتحان مثلاً)
+# ==========================================
+def _replace_guard_view(db_dict):
+    """بيانات بطاقة الاستبدال في المرحلة 7."""
+    from app.services.resit_guard_replacement import room_assignments, slot_rooms, teacher_duties
+    final_schedule = db_dict.get('final_schedule') or {}
+    busy = {f"{d}||{t}": {name: sorted(rooms) for name, rooms in teachers.items()}
+            for (d, t), teachers in slot_rooms(final_schedule).items()}
+    assignments = sorted(room_assignments(final_schedule), key=lambda a: (
+        a['day'].split('(')[1] if '(' in a['day'] else a['day'], a['time'], a['room'], a['guard']))
+    return {'assignments': assignments, 'busy': busy, 'duties': teacher_duties(final_schedule),
+            'teachers': sorted(db_dict.get('teachers', []) or [])}
+
+
+@resit_exams_bp.route('/replace_guard', methods=['POST'])
+def replace_guard_route():
+    import json as _json
+    from datetime import datetime
+    from app.database import ExamSetting, db
+    from app.services.resit_guard_replacement import replace_guard, slot_rooms
+    db_dict = load_full_db()
+    final_schedule = db_dict.get('final_schedule') or {}
+    day = request.form.get('day', '')
+    time_val = request.form.get('time', '')
+    room = request.form.get('room', '')
+    old = request.form.get('old', '')
+    new = (request.form.get('new_guard') or '').strip()
+
+    if not new or new not in (db_dict.get('teachers') or []):
+        flash(_("الأستاذ غير موجود في قائمة الأساتذة."), "danger")
+        return redirect(url_for('resit_exams.phase7'))
+    if new == old:
+        flash(_("اختر أستاذاً غير الحارس الحالي."), "warning")
+        return redirect(url_for('resit_exams.phase7'))
+    other_rooms = slot_rooms(final_schedule).get((day, time_val), {}).get(new, set()) - {room}
+    if other_rooms:
+        flash(_("الأستاذ {teacher} يحرس في الفترة نفسها في: {rooms}.").format(teacher=new, rooms='، '.join(sorted(other_rooms))), "danger")
+        return redirect(url_for('resit_exams.phase7'))
+    if not replace_guard(final_schedule, day, time_val, room, old, new):
+        flash(_("تغيّر الجدول، أعد فتح الصفحة."), "danger")
+        return redirect(url_for('resit_exams.phase7'))
+    update_complex_state('final_schedule', final_schedule)
+
+    log = db_dict.get('final_replacements')
+    log = list(log) if isinstance(log, list) else []
+    log.append({'at': datetime.now().strftime('%Y-%m-%d %H:%M'), 'day': day, 'time': time_val,
+                'room': room, 'old': old, 'new': new})
+    update_complex_state('final_replacements', log)
+
+    # الجدول المنشور نسخة محفوظة عند النشر: يُعدَّل فيه الموضع نفسه إن وُجد
+    message = _("✅ تم الاستبدال.")
+    tenant_id = session.get('tenant_id')
+    pub = ExamSetting.query.filter_by(key='published_resit_schedule', tenant_id=tenant_id).first()
+    if pub and pub.value:
+        try:
+            published = _json.loads(pub.value)
+        except ValueError:
+            published = None
+        if published and replace_guard(published, day, time_val, room, old, new):
+            pub.value = _json.dumps(published)
+            db.session.commit()
+            flag = ExamSetting.query.filter_by(key='is_resit_published', tenant_id=tenant_id).first()
+            if flag and flag.value == '1':
+                message += ' ' + _("وحُدّث الجدول المنشور في حسابات الأساتذة.")
+    flash(message, "success")
+    return redirect(url_for('resit_exams.phase7'))

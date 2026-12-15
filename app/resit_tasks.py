@@ -67,6 +67,7 @@ def _execute_resit_distribution(tenant_id, duration, destruction_rate, strategy,
     
     update_complex_state('final_schedule', best_dist, tenant_id_override=tenant_id) #[cite: 3]
     update_complex_state('final_violations', violations, tenant_id_override=tenant_id) #[cite: 3]
+    update_complex_state('final_replacements', [], tenant_id_override=tenant_id)   # جدول جديد: لا استبدالات بعد
     
     if not celery_task:
         # إعطاء إشارة الانتهاء لنسخة سطح المكتب

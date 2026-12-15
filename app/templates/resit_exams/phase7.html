@@ -96,6 +96,42 @@
                 </div>
             </div>
         </div>
+
+        <!-- 🔁 استبدال حارس في الجدول النهائي -->
+        <div class="card shadow-sm border-warning mb-4">
+            <div class="card-header bg-warning fs-5 fw-bold text-center">
+                {{ _('🔁 استبدال حارس (غياب يوم الامتحان مثلاً)') }}
+            </div>
+            <div class="card-body bg-light">
+                <form action="{{ url_for('resit_exams.replace_guard_route') }}" method="POST" onsubmit="silentSubmit(event, this)">
+                    <input type="hidden" name="day" id="rg-day">
+                    <input type="hidden" name="time" id="rg-time">
+                    <input type="hidden" name="room" id="rg-room">
+                    <input type="hidden" name="old" id="rg-old">
+                    <label class="form-label fw-bold">{{ _('1. الحراسة:') }}</label>
+                    <select class="form-select mb-3" id="rg-assign" required onchange="rgFillCandidates()">
+                        <option value="">{{ _('— اختر الحراسة —') }}</option>
+                        {% for a in rg.assignments %}
+                        <option value="{{ loop.index0 }}">{{ a.day }} | {{ a.time }} | {{ a.room }} — {{ a.levels|join(' + ') }}: {{ a.guard or _('بدون حارس') }}</option>
+                        {% endfor %}
+                    </select>
+                    <label class="form-label fw-bold">{{ _('2. البديل:') }}</label>
+                    <select class="form-select mb-2" name="new_guard" id="rg-new" required disabled></select>
+                    <p class="small text-muted">{{ _('يظهر أولاً من يحرس في اليوم نفسه، ثم الأقل حراسة. ولا يمكن اختيار من يحرس في قاعة أخرى في الفترة نفسها.') }}</p>
+                    <button type="submit" class="btn btn-warning fw-bold w-100">{{ _('🔁 استبدال الحارس') }}</button>
+                </form>
+                {% if replacements %}
+                <hr>
+                <b>{{ _('🔁 سجل الاستبدالات اليدوية') }}</b>
+                <ul class="small mb-0 mt-1">
+                    {% for r in replacements %}
+                    <li>{{ r.at }}: {{ r.day }} ({{ r.time }}) — {{ r.room }}: <b>{{ r.new }}</b> ({{ _('بدلاً من') }} {{ r.old or _('بدون حارس') }})</li>
+                    {% endfor %}
+                </ul>
+                {% endif %}
+            </div>
+        </div>
+        <script type="application/json" id="rg-data">{{ rg|tojson }}</script>
     {% endif %}
     <div style="margin-bottom: 100px;"></div>
 </div> <!-- نهاية الحاوية -->
@@ -103,6 +139,50 @@
 <!-- ========================================== -->
 <!-- 🚀 المحرك المعماري الصامت (Fetch API) -->
 <!-- ========================================== -->
+<script>
+    // 🔁 بطاقة استبدال الحارس: البيانات تُقرأ من الصفحة في كل مرة (تتجدد بعد كل عملية)
+    const RG_T = {{ {
+        'pick': _('— اختر البديل —'),
+        'duties': _('حراسات'),
+        'same_day': _('يحرس هذا اليوم'),
+        'busy': _('مشغول في'),
+        'free': _('متاحون'),
+        'busy_group': _('مشغولون في الفترة نفسها')
+    }|tojson }};
+
+    function rgFillCandidates() {
+        let data;
+        try { data = JSON.parse(document.getElementById('rg-data').textContent); } catch (e) { return; }
+        const sel = document.getElementById('rg-assign');
+        const out = document.getElementById('rg-new');
+        out.innerHTML = '';
+        const a = data.assignments[Number(sel.value)];
+        if (sel.value === '' || !a) { out.disabled = true; return; }
+        document.getElementById('rg-day').value = a.day;
+        document.getElementById('rg-time').value = a.time;
+        document.getElementById('rg-room').value = a.room;
+        document.getElementById('rg-old').value = a.guard;
+        const busy = data.busy[a.day + '||' + a.time] || {};
+        const rows = data.teachers.filter(t => t !== a.guard).map(t => {
+            const d = data.duties[t] || { count: 0, days: [] };
+            const rooms = (busy[t] || []).filter(r => r !== a.room);
+            return { t, count: d.count, sameDay: d.days.includes(a.day), rooms };
+        });
+        const free = rows.filter(r => !r.rooms.length).sort((x, y) => (y.sameDay - x.sameDay) || (x.count - y.count) || x.t.localeCompare(y.t));
+        const taken = rows.filter(r => r.rooms.length);
+        const opt = (text, value, disabled) => { const o = document.createElement('option'); o.textContent = text; o.value = value; o.disabled = !!disabled; return o; };
+        out.appendChild(opt(RG_T.pick, ''));
+        const g1 = document.createElement('optgroup'); g1.label = RG_T.free;
+        free.forEach(r => g1.appendChild(opt(`${r.t} — ${r.count} ${RG_T.duties}${r.sameDay ? ' — ' + RG_T.same_day : ''}`, r.t)));
+        out.appendChild(g1);
+        if (taken.length) {
+            const g2 = document.createElement('optgroup'); g2.label = RG_T.busy_group;
+            taken.forEach(r => g2.appendChild(opt(`${r.t} — ${RG_T.busy}: ${r.rooms.join('، ')}`, r.t, true)));
+            out.appendChild(g2);
+        }
+        out.disabled = false;
+    }
+</script>
 <script>
     async function silentSubmit(event, form) {
         event.preventDefault(); // منع إعادة تحميل الصفحة

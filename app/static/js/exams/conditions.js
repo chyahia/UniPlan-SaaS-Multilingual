@@ -87,10 +87,12 @@ function renderProfConstraintsTable(settings) {
     
     const savedPatterns = settings.dutyPatterns || {};
     const savedUnavailables = settings.unavailableDays || {};
+    const savedReductions = settings.professorReductions || {};
 
     allProfsData.forEach(p => {
         let pattern = savedPatterns[p.name] || 'flexible_2_days';
         let unavailable = savedUnavailables[p.name] || [];
+        const reduction = String(savedReductions[p.name] || '');
 
         // إنشاء مربعات اختيار التواريخ
         let datesHtml = allExamDates.length === 0 ? `<span style="color:#999; font-size:12px;">${_t('أضف أياماً في المرحلة 4')}</span>` : '';
@@ -117,7 +119,12 @@ function renderProfConstraintsTable(settings) {
                 </td>
                 <td style="padding:10px; border-bottom:1px solid #eee;">${datesHtml}</td>
                 <td style="padding:10px; border-bottom:1px solid #eee;">
-                    <select class="target-select" onchange="renderCustomTargetsTable()" style="padding:5px; border-radius:4px; font-size:13px;"></select>
+                    <select class="target-select" onchange="refreshTargetSelects(); renderCustomTargetsTable()" style="padding:5px; border-radius:4px; font-size:13px;"></select>
+                </td>
+                <td style="padding:10px; border-bottom:1px solid #eee;">
+                    <select class="reduction-select" dir="ltr" onchange="renderCustomTargetsTable()" style="padding:5px; border-radius:4px; font-size:13px; font-weight:bold;">
+                        ${['', '1', '2', '3'].map(v => `<option value="${v}" ${reduction === v ? 'selected' : ''}>${v ? '-' + v : '—'}</option>`).join('')}
+                    </select>
                 </td>
             </tr>
         `;
@@ -237,6 +244,13 @@ function refreshTargetSelects() {
         sel.value = keys.has(current) ? current : '';
         sel.disabled = !enabled;
         sel.title = enabled ? '' : _t('فعّل «تحديد أنماط التوزيع المستهدفة يدوياً» أولاً');
+        // من عُيّن له نمط بالاسم: نمطه هو المعتمد، فلا تخفيف عليه
+        const red = tr.querySelector('.reduction-select');
+        if (red) {
+            const named = enabled && !!sel.value;
+            red.disabled = named;
+            red.title = named ? _t('النمط المعيَّن بالاسم هو المعتمد لهذا الأستاذ') : _t('عدد الحراسات الأقل من حصته (من القاعات الكبيرة أولاً)');
+        }
     });
 }
 
@@ -296,6 +310,7 @@ function renderCustomTargetsTable() {
     const allProfsCount = allProfsCountElement ? parseInt(allProfsCountElement.innerText) : 0;
 
     totalProfsP.textContent = `${_t('الإجمالي: ')}${totalCustomProfs}${_t(' أستاذًا في الأنماط المخصصة.')}`;
+    renderReductionHint(totalProfsP);
 
     if (totalCustomProfs > allProfsCount) {
         totalProfsP.style.color = '#dc3545'; // أحمر (خطأ)
@@ -558,6 +573,12 @@ async function saveAllConditions(showMsg = true) {
         });
         settingsData.professorTargets = professorTargets;
         currentProfessorTargets = professorTargets;
+        const professorReductions = {};
+        document.querySelectorAll('#prof-constraints-tbody tr').forEach(tr => {
+            const r = tr.querySelector('.reduction-select');
+            if (r && r.value && !r.disabled) professorReductions[tr.dataset.profName] = parseInt(r.value);
+        });
+        settingsData.professorReductions = professorReductions;
         settingsData.isolation_groups = currentIsolationGroups;
 
         // 3. حفظ البيانات المدمجة
@@ -622,4 +643,29 @@ function renderIsolationGroupsList() {
 function removeIsolationGroup(name) {
     delete currentIsolationGroups[name];
     renderIsolationGroupsList();
+}
+
+// التخفيف مع الأنماط المستهدفة: المخفَّف عنه يأخذ أكثر الأنماط عدداً منقوصاً منه (الكبيرة أولاً)،
+// والحراسات المنقوصة يجب أن تستوعبها أنماط الباقين
+function renderReductionHint(afterEl) {
+    let hint = document.getElementById('reduction-hint');
+    if (!hint) {
+        hint = document.createElement('p');
+        hint.id = 'reduction-hint';
+        hint.style.cssText = 'margin-top:8px; font-size:13px; text-align:center; color:#6c5400; background:#fff8e1; border:1px solid #ffe082; border-radius:5px; padding:8px;';
+        afterEl.insertAdjacentElement('afterend', hint);
+    }
+    const enabled = !!document.getElementById('enable-custom-targets-checkbox')?.checked;
+    const reds = [...document.querySelectorAll('#prof-constraints-tbody .reduction-select')]
+        .filter(s => s.value && !s.disabled).map(s => parseInt(s.value));
+    if (!enabled || !reds.length || !customTargetPatterns.length) { hint.style.display = 'none'; return; }
+    const base = customTargetPatterns.reduce((a, b) => (b.count > a.count ? b : a));
+    let lessLarge = 0, lessOther = 0;
+    reds.forEach(r => {
+        const dl = Math.min(base.large, r), dO = Math.min(base.other, r - dl);
+        lessLarge += dl; lessOther += dO;
+    });
+    hint.textContent = _t('التخفيف عن أساتذة (عددهم {n}): يُعطى كلٌّ منهم النمط «{p}» منقوصاً منه. فيبقى من الحراسات الكبيرة {l} ومن الأخرى {o}، أضفها إلى أنماط الباقين ليطابق المجموع.')
+        .replace('{n}', reds.length).replace('{p}', patternLabel(base)).replace('{l}', lessLarge).replace('{o}', lessOther);
+    hint.style.display = 'block';
 }
