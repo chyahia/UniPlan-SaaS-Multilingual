@@ -413,7 +413,7 @@ def run_variable_neighborhood_search(
         log_q.put(_('   - VNS: الانطلاق من الحل المبدئي المحسّن.'))
         current_solution = copy.deepcopy(initial_solution)
 
-    initial_fitness, _dummy = calculate_fitness(current_solution, all_lectures, days, slots, teachers, rooms_data, all_levels, identifiers_by_level, special_constraints, teacher_constraints, distribution_rule_type, lectures_by_teacher_map, globally_unavailable_slots, saturday_teachers, teacher_pairs, day_to_idx, rules_grid, last_slot_restrictions, level_specific_large_rooms, specific_small_room_assignments, constraint_severities=constraint_severities, use_strict_hierarchy=use_strict_hierarchy, max_sessions_per_day=max_sessions_per_day, consecutive_large_hall_rule=consecutive_large_hall_rule, prefer_morning_slots=prefer_morning_slots, non_sharing_teacher_pairs=non_sharing_teacher_pairs)
+    initial_fitness, current_failures = calculate_fitness(current_solution, all_lectures, days, slots, teachers, rooms_data, all_levels, identifiers_by_level, special_constraints, teacher_constraints, distribution_rule_type, lectures_by_teacher_map, globally_unavailable_slots, saturday_teachers, teacher_pairs, day_to_idx, rules_grid, last_slot_restrictions, level_specific_large_rooms, specific_small_room_assignments, constraint_severities=constraint_severities, use_strict_hierarchy=use_strict_hierarchy, max_sessions_per_day=max_sessions_per_day, consecutive_large_hall_rule=consecutive_large_hall_rule, prefer_morning_slots=prefer_morning_slots, non_sharing_teacher_pairs=non_sharing_teacher_pairs)
     current_fitness, best_fitness_so_far = initial_fitness, initial_fitness
     best_solution_so_far = copy.deepcopy(current_solution)
 
@@ -447,7 +447,7 @@ def run_variable_neighborhood_search(
                 last_slot_restrictions=last_slot_restrictions, max_sessions_per_day=max_sessions_per_day
             )
             # نقوم بإعادة تقييم الحل الجديد وتحديث اللياقة الحالية
-            current_fitness, _dummy = calculate_fitness(current_solution, all_lectures, days, slots, teachers, rooms_data, all_levels, identifiers_by_level, special_constraints, teacher_constraints, distribution_rule_type, lectures_by_teacher_map, globally_unavailable_slots, saturday_teachers, teacher_pairs, day_to_idx, rules_grid, last_slot_restrictions, level_specific_large_rooms, specific_small_room_assignments, 
+            current_fitness, current_failures = calculate_fitness(current_solution, all_lectures, days, slots, teachers, rooms_data, all_levels, identifiers_by_level, special_constraints, teacher_constraints, distribution_rule_type, lectures_by_teacher_map, globally_unavailable_slots, saturday_teachers, teacher_pairs, day_to_idx, rules_grid, last_slot_restrictions, level_specific_large_rooms, specific_small_room_assignments, 
                 constraint_severities=constraint_severities, use_strict_hierarchy=use_strict_hierarchy, max_sessions_per_day=max_sessions_per_day, consecutive_large_hall_rule=consecutive_large_hall_rule, prefer_morning_slots=prefer_morning_slots, non_sharing_teacher_pairs=non_sharing_teacher_pairs)
             stagnation_counter = 0 # إعادة تصفير العداد
 
@@ -466,7 +466,7 @@ def run_variable_neighborhood_search(
                 distribution_rule_type=distribution_rule_type, teacher_pairs=teacher_pairs,
                 last_slot_restrictions=last_slot_restrictions, max_sessions_per_day=max_sessions_per_day
             )
-            current_fitness, _dummy = calculate_fitness(current_solution, all_lectures, days, slots, teachers, rooms_data, all_levels, identifiers_by_level, special_constraints, teacher_constraints, distribution_rule_type, lectures_by_teacher_map, globally_unavailable_slots, saturday_teachers, teacher_pairs, day_to_idx, rules_grid, last_slot_restrictions, level_specific_large_rooms, specific_small_room_assignments, constraint_severities=constraint_severities, use_strict_hierarchy=use_strict_hierarchy, max_sessions_per_day=max_sessions_per_day, consecutive_large_hall_rule=consecutive_large_hall_rule, prefer_morning_slots=prefer_morning_slots, non_sharing_teacher_pairs=non_sharing_teacher_pairs)
+            current_fitness, current_failures = calculate_fitness(current_solution, all_lectures, days, slots, teachers, rooms_data, all_levels, identifiers_by_level, special_constraints, teacher_constraints, distribution_rule_type, lectures_by_teacher_map, globally_unavailable_slots, saturday_teachers, teacher_pairs, day_to_idx, rules_grid, last_slot_restrictions, level_specific_large_rooms, specific_small_room_assignments, constraint_severities=constraint_severities, use_strict_hierarchy=use_strict_hierarchy, max_sessions_per_day=max_sessions_per_day, consecutive_large_hall_rule=consecutive_large_hall_rule, prefer_morning_slots=prefer_morning_slots, non_sharing_teacher_pairs=non_sharing_teacher_pairs)
             
             scheduling_state['force_mutation'] = False 
             if 'mutation_intensity' in scheduling_state:
@@ -481,12 +481,12 @@ def run_variable_neighborhood_search(
                 iteration=i + 1, max_iterations=max_iterations, unplaced=unplaced, hard=hard, soft_count=soft_count, soft_sum=soft_sum))
             time.sleep(0.01)
 
-        _dummy, current_failures = calculate_fitness(current_solution, all_lectures, days, slots, teachers, rooms_data, all_levels, identifiers_by_level, special_constraints, teacher_constraints, distribution_rule_type, lectures_by_teacher_map, globally_unavailable_slots, saturday_teachers, teacher_pairs, day_to_idx, rules_grid, last_slot_restrictions, level_specific_large_rooms, specific_small_room_assignments, constraint_severities=constraint_severities, use_strict_hierarchy=use_strict_hierarchy, max_sessions_per_day=max_sessions_per_day, consecutive_large_hall_rule=consecutive_large_hall_rule, prefer_morning_slots=prefer_morning_slots, non_sharing_teacher_pairs=non_sharing_teacher_pairs)
+        # أخطاء الحل الحالي محفوظة معه منذ قُبل
 
         k = 1
         while k <= k_max:
             if scheduling_state.get('should_stop'): raise StopByUserException()
-            shaken_solution = copy.deepcopy(current_solution)
+            shaken_solution = _copy_grid(current_solution)
             
            # --- بداية التعديل: اختيار استراتيجية الهز عشوائياً ---
             shake_strategy = random.choice(['lectures', 'lectures', 'teachers', 'days']) # نعطي فرصة أكبر لاستراتيجية المحاضرات
@@ -514,8 +514,12 @@ def run_variable_neighborhood_search(
                         for lec in lectures_in_slot:
                             if lec.get('teacher_name'): temp_teacher_schedule_shake[lec['teacher_name']].add((d_idx, s_idx))
                             if lec.get('room'): temp_room_schedule_shake[lec.get('room')].add((d_idx, s_idx))
+            # إعادة الإدراج تراعي القيود التي يقيسها التقييم (كما في LNS)
+            repair_penalty = _make_repair_penalty(special_constraints, teacher_constraints, distribution_rule_type, teacher_pairs,
+                                                  non_sharing_teacher_pairs, last_slot_restrictions, max_sessions_per_day, len(slots),
+                                                  constraint_severities, saturday_teachers, day_to_idx, temp_teacher_schedule_shake)
             for lecture in lectures_to_reinsert:
-                find_slot_for_single_lecture(lecture, shaken_solution, temp_teacher_schedule_shake, temp_room_schedule_shake, days, slots, rules_grid, rooms_data, teacher_constraints, globally_unavailable_slots, special_constraints, primary_slots, reserve_slots, identifiers_by_level, prioritize_primary, saturday_teachers, day_to_idx, level_specific_large_rooms, specific_small_room_assignments, consecutive_large_hall_rule, prefer_morning_slots)
+                find_slot_for_single_lecture(lecture, shaken_solution, temp_teacher_schedule_shake, temp_room_schedule_shake, days, slots, rules_grid, rooms_data, teacher_constraints, globally_unavailable_slots, special_constraints, primary_slots, reserve_slots, identifiers_by_level, prioritize_primary, saturday_teachers, day_to_idx, level_specific_large_rooms, specific_small_room_assignments, consecutive_large_hall_rule, prefer_morning_slots, extra_penalty=repair_penalty)
 
             vns_ls_iterations = int(algorithm_settings.get('vns_local_search_iterations', 0))
             solution_to_evaluate = shaken_solution
@@ -532,34 +536,19 @@ def run_variable_neighborhood_search(
                 )
                 solution_to_evaluate = improved_shaken_solution
 
-            new_fitness, _dummy = calculate_fitness(solution_to_evaluate, all_lectures, days, slots, teachers, rooms_data, all_levels, identifiers_by_level, special_constraints, teacher_constraints, distribution_rule_type, lectures_by_teacher_map, globally_unavailable_slots, saturday_teachers, teacher_pairs, day_to_idx, rules_grid, last_slot_restrictions, level_specific_large_rooms, specific_small_room_assignments, constraint_severities=constraint_severities, use_strict_hierarchy=use_strict_hierarchy, max_sessions_per_day=max_sessions_per_day, consecutive_large_hall_rule=consecutive_large_hall_rule, prefer_morning_slots=prefer_morning_slots, non_sharing_teacher_pairs=non_sharing_teacher_pairs)
+            new_fitness, new_failures = calculate_fitness(solution_to_evaluate, all_lectures, days, slots, teachers, rooms_data, all_levels, identifiers_by_level, special_constraints, teacher_constraints, distribution_rule_type, lectures_by_teacher_map, globally_unavailable_slots, saturday_teachers, teacher_pairs, day_to_idx, rules_grid, last_slot_restrictions, level_specific_large_rooms, specific_small_room_assignments, constraint_severities=constraint_severities, use_strict_hierarchy=use_strict_hierarchy, max_sessions_per_day=max_sessions_per_day, consecutive_large_hall_rule=consecutive_large_hall_rule, prefer_morning_slots=prefer_morning_slots, non_sharing_teacher_pairs=non_sharing_teacher_pairs)
 
-            # --- ✨ بداية معيار القبول الهجين والمستقر ---
-            accept_move = False
-            if new_fitness > current_fitness:
-                accept_move = True
-            else:
-                has_critical_errors = (-current_fitness[0] > 0) or (-current_fitness[1] > 0)
-                temperature = 0.8 if has_critical_errors else 0.7
-
-                def fitness_to_score(fit):
-                    u, h, s = -fit[0], -fit[1], -fit[2]
-                    return (u * 1000) + (h * 100) + s
-                
-                current_score = fitness_to_score(current_fitness)
-                new_score = fitness_to_score(new_fitness)
-
-                if new_score > current_score:
-                    try:
-                        acceptance_probability = math.exp(-(new_score - current_score) / temperature)
-                        if random.random() < acceptance_probability:
-                            accept_move = True
-                    except OverflowError:
-                        pass
+            # --- معيار القبول: التحسن يُقبل دائماً؛ وغيره بحرارة بوحدات العقوبة تبرد من 5 إلى 0.05 ---
+            improved = new_fitness > current_fitness
+            def fitness_to_score(fit):
+                return (-fit[0] * 1000) + (-fit[1] * 100) + (-fit[2])
+            delta = fitness_to_score(new_fitness) - fitness_to_score(current_fitness)
+            temperature = 5.0 * (0.01 ** (i / max(1, max_iterations - 1)))
+            accept_move = improved or delta <= 0 or random.random() < math.exp(-delta / temperature)
             # --- نهاية معيار القبول الهجين والمستقر ---
 
             if accept_move:
-                current_solution, current_fitness = solution_to_evaluate, new_fitness
+                current_solution, current_fitness, current_failures = solution_to_evaluate, new_fitness, new_failures
                 
                 # ✨ تحديث أفضل حل بشكل منفصل
                 if current_fitness > best_fitness_so_far:
@@ -570,14 +559,12 @@ def run_variable_neighborhood_search(
                     log_q.put(_('   >>> إنجاز جديد! أفضل لياقة (ن,ص,م) = ({unplaced_best}, {hard_best}, {soft_best_count}={soft_best_sum})').format(
                         unplaced_best=unplaced_best, hard_best=hard_best, soft_best_count=soft_best_count, soft_best_sum=soft_best_sum))
                     
-                    _dummy, errors_for_best = calculate_fitness(best_solution_so_far, all_lectures, days, slots, teachers, rooms_data, all_levels, identifiers_by_level, special_constraints, teacher_constraints, distribution_rule_type, lectures_by_teacher_map, globally_unavailable_slots, saturday_teachers, teacher_pairs, day_to_idx, rules_grid, last_slot_restrictions, level_specific_large_rooms, specific_small_room_assignments, constraint_severities=constraint_severities, use_strict_hierarchy=use_strict_hierarchy, max_sessions_per_day=max_sessions_per_day, consecutive_large_hall_rule=consecutive_large_hall_rule, prefer_morning_slots=prefer_morning_slots, non_sharing_teacher_pairs=non_sharing_teacher_pairs)
+                    errors_for_best = new_failures
                     progress_percentage = calculate_progress_percentage(errors_for_best)
                     log_q.put(f"PROGRESS:{progress_percentage:.1f}")
                     send_chart_data(log_q, errors_for_best, use_strict_hierarchy)
-
-                k = 1
-            else:
-                k += 1
+            # جوار أصغر من جديد بعد تحسن فعلي فقط؛ وإلا نوسّع الجوار (فلا تدور الحلقة بلا نهاية على حلول متساوية)
+            k = 1 if (accept_move and improved) else k + 1
         
         # ✨ تحديث عداد الركود بناءً على أفضل لياقة تم الوصول إليها
         if best_fitness_so_far == last_best_fitness:
@@ -1495,6 +1482,8 @@ def _shake_by_days(current_solution, k, days):
     for level_grid in current_solution.values():
         for slot_lectures in level_grid[day_to_shake_idx]:
             lectures_on_day.extend(slot_lectures)
+    # المحاضرة المشتركة بين مستويين تظهر في جدول كل منهما: تُعدّ مرة واحدة حتى لا تُدرج مرتين
+    lectures_on_day = list({l.get('id'): l for l in lectures_on_day}.values())
             
     if not lectures_on_day:
         return []
@@ -1526,7 +1515,7 @@ def run_vns_local_search(
     2. ثم يستهدف الأخطاء المرنة.
     3. ثم يقوم بالتبديل العشوائي للتحسينات الطفيفة.
     """
-    improved_schedule = copy.deepcopy(schedule_to_improve)
+    improved_schedule = _copy_grid(schedule_to_improve)
     
     def _evaluate(schedule):
         return calculate_fitness(
@@ -1539,13 +1528,13 @@ def run_vns_local_search(
             prefer_morning_slots=prefer_morning_slots, non_sharing_teacher_pairs=non_sharing_teacher_pairs
         )
 
-    current_fitness, _dummy = _evaluate(improved_schedule)
+    current_fitness, current_failures = _evaluate(improved_schedule)
 
     for _dummy in range(max_iterations):
-        temp_schedule = copy.deepcopy(improved_schedule)
+        temp_schedule = _copy_grid(improved_schedule)
         
         # --- بداية المنطق الجديد الموجه بالأولويات ---
-        _dummy, failures_list = _evaluate(temp_schedule)
+        failures_list = current_failures   # أخطاء الحل الحالي محفوظة معه
         hard_errors = [f for f in failures_list if f.get('penalty', 0) >= 100]
         soft_errors = [f for f in failures_list if 0 < f.get('penalty', 0) < 100]
 
@@ -1591,37 +1580,59 @@ def run_vns_local_search(
                 for slot_idx in range(len(slots)):
                     (primary_slots if any(rule.get('rule_type') == 'SPECIFIC_LARGE_HALL' for rule in rules_grid[day_idx][slot_idx]) else reserve_slots).append((day_idx, slot_idx))
 
+            repair_penalty = _make_repair_penalty(special_constraints, teacher_constraints, distribution_rule_type, teacher_pairs,
+                                                  non_sharing_teacher_pairs, last_slot_restrictions, max_sessions_per_day, len(slots),
+                                                  constraint_severities, saturday_teachers, day_to_idx, temp_teacher_schedule)
             for lecture in sorted(lectures_to_reinsert, key=lambda l: calculate_lecture_difficulty(l, lectures_by_teacher_map.get(l.get('teacher_name'), []), special_constraints, teacher_constraints), reverse=True):
-                find_slot_for_single_lecture(lecture, temp_schedule, temp_teacher_schedule, temp_room_schedule, days, slots, rules_grid, rooms_data, teacher_constraints, globally_unavailable_slots, special_constraints, primary_slots, reserve_slots, identifiers_by_level, prioritize_primary, saturday_teachers, day_to_idx, level_specific_large_rooms, specific_small_room_assignments, consecutive_large_hall_rule, prefer_morning_slots)
+                find_slot_for_single_lecture(lecture, temp_schedule, temp_teacher_schedule, temp_room_schedule, days, slots, rules_grid, rooms_data, teacher_constraints, globally_unavailable_slots, special_constraints, primary_slots, reserve_slots, identifiers_by_level, prioritize_primary, saturday_teachers, day_to_idx, level_specific_large_rooms, specific_small_room_assignments, consecutive_large_hall_rule, prefer_morning_slots, extra_penalty=repair_penalty)
 
         elif move_type == 'swap':
-            # إذا لا توجد أخطاء، قم بتبديل عشوائي لتحسين الضغط
-            all_placements = []
-            for level, grid in temp_schedule.items():
+            # تبديل وقتي محاضرتين: كل منهما تُنقل في كل مستوياتها (المشتركة بين مستويين خاصة)،
+            # وتُختار لها قاعة صالحة متاحة في وقتها الجديد؛ وإن تعذّر ذلك فلا تبديل
+            placements = {}
+            for grid in temp_schedule.values():
                 for d, day in enumerate(grid):
                     for s, lectures in enumerate(day):
-                        if lectures:
-                            all_placements.append({'lec': random.choice(lectures), 'day': d, 'slot': s, 'level': level})
-            
-            if len(all_placements) < 2: continue
-            
-            p1, p2 = random.sample(all_placements, 2)
-            lec1, d1, s1 = p1['lec'], p1['day'], p1['slot']
-            lec2, d2, s2 = p2['lec'], p2['day'], p2['slot']
+                        for l in lectures:
+                            placements.setdefault(l['id'], (l, d, s))
+            if len(placements) < 2: continue
+            (lec1, d1, s1), (lec2, d2, s2) = random.sample(list(placements.values()), 2)
+            if (d1, s1) == (d2, s2): continue
+            moving = {lec1['id'], lec2['id']}
+            for grid in temp_schedule.values():
+                for day in grid:
+                    for slot in day:
+                        slot[:] = [l for l in slot if l['id'] not in moving]
+            swap_teachers, swap_rooms = defaultdict(set), defaultdict(set)
+            for grid in temp_schedule.values():
+                for d, day in enumerate(grid):
+                    for s, lectures in enumerate(day):
+                        for l in lectures:
+                            if l.get('teacher_name'): swap_teachers[l['teacher_name']].add((d, s))
+                            if l.get('room'): swap_rooms[l['room']].add((d, s))
+            swapped = True
+            for lec, d, s in ((lec1, d2, s2), (lec2, d1, s1)):
+                valid, room = is_placement_valid(lec, d, s, temp_schedule, swap_teachers, swap_rooms, teacher_constraints, special_constraints,
+                                                 identifiers_by_level, rules_grid, globally_unavailable_slots, rooms_data, saturday_teachers,
+                                                 day_to_idx, level_specific_large_rooms, specific_small_room_assignments, consecutive_large_hall_rule)
+                if not valid:
+                    swapped = False
+                    break
+                placed = dict(lec, room=room)
+                for lv in lec.get('levels', []):
+                    if lv in temp_schedule:
+                        temp_schedule[lv][d][s].append(placed)
+                if lec.get('teacher_name'): swap_teachers[lec['teacher_name']].add((d, s))
+                swap_rooms[room].add((d, s))
+            if not swapped: continue
 
-            if lec1['id'] == lec2['id']: continue
-
-            temp_schedule[p1['level']][d1][s1] = [l for l in temp_schedule[p1['level']][d1][s1] if l['id'] != lec1['id']]
-            temp_schedule[p2['level']][d2][s2] = [l for l in temp_schedule[p2['level']][d2][s2] if l['id'] != lec2['id']]
-            temp_schedule[p1['level']][d2][s2].append(lec1)
-            temp_schedule[p2['level']][d1][s1].append(lec2)
         # --- نهاية المنطق الجديد ---
 
-        new_fitness, _dummy = _evaluate(temp_schedule)
-
+        new_fitness, new_failures = _evaluate(temp_schedule)
         if new_fitness > current_fitness:
             improved_schedule = temp_schedule
             current_fitness = new_fitness
+            current_failures = new_failures
 
     return improved_schedule
 # =====================================================================

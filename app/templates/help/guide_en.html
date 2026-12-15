@@ -346,7 +346,7 @@
 
 <h3 id="teaching-6">Stage 6: Generate Timetables</h3>
 <ol class="steps">
-  <li>Tick the algorithm: <b>Large Neighbourhood Search (LNS)</b> or <b>Variable Neighbourhood Search (VNS)</b>, or both, which then run one after the other. The default settings suit most departments.</li>
+  <li>Tick the algorithm: <b>Large Neighbourhood Search (LNS)</b> or <b>Variable Neighbourhood Search (VNS)</b>, or both, which then run one after the other. <b>LNS</b> is recommended as the first choice: in tests on a real department’s data it gave better results in the same time, especially with the strict hierarchy. VNS is a different search method that can help after LNS in the sequence, to improve what is left. The default settings suit most departments.</li>
   <li>Click <span class="kbd">🚀 Start Generating Timetables</span>. <b>Live monitoring</b> and the penalty analysis appear during the search. The search can be stopped at any moment with <span class="kbd">🛑 Stop Search</span>, and the best solution found up to that moment is then shown.</li>
   <li>When it finishes, the timetables appear by level, with the save, optimisation and export buttons.</li>
 </ol>
