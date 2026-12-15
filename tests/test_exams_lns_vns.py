@@ -1,0 +1,91 @@
+# -*- coding: utf-8 -*-
+"""LNS وVNS في الامتحانات السداسية: حراسة القاعة الكبيرة تُحسب حسب موضع الحارس، كما في التقرير."""
+from app.services.exams_algorithms import (
+    _guard_loads, run_large_neighborhood_search, desperation_repair_pass, build_date_map, calculate_cost)
+
+D1, D2 = '2027-01-04', '2027-01-05'
+BIG_SMALL = [{'name': 'مدرج', 'type': 'كبيرة'}, {'name': 'قاعة', 'type': 'صغيرة'}]
+
+
+class _Log(list):
+    def put(self, msg):
+        self.append(msg)
+
+
+def _exam(date, time, guards, uid):
+    return {'date': date, 'time': time, 'subject': uid, 'professor': '', 'uuid': uid,
+            'halls': [dict(h) for h in BIG_SMALL], 'guards': list(guards)}
+
+
+def test_guard_loads_counts_large_hall_by_position():
+    exams = [_exam(D1, '08:00', ['أ', 'ب'], 'e1'), _exam(D1, '10:00', ['ج', 'ب'], 'e2')]
+    assignments, large, load = _guard_loads(exams, 1, 3.0, 1.0)
+    assert large['أ'] == 1 and large['ب'] == 0          # ب يحرس القاعة الصغيرة في الامتحانين
+    assert load['ب'] == 2.0 and load['أ'] == 3.0
+    assert len(assignments['ب']) == 2
+
+
+def _settings():
+    return {'guardsLargeHall': 1, 'guardsSmallHall': 1, 'maxShifts': '10', 'maxLargeHallShifts': '2',
+            'unavailableDays': {'ب': [D1], 'ج': [D1], 'د': [D1]},
+            'lnsIterations': 1, 'lnsDestroyFraction': 0.0}
+
+
+def test_lns_does_not_count_small_hall_guard_of_mixed_exam_as_large():
+    """«أ» حرس القاعة الصغيرة في امتحانين مختلطين: ليس له أي حراسة في قاعة كبيرة،
+    فيصلح لموضع القاعة الكبيرة الناقص رغم أن سقف الكبيرة 2."""
+    profs = ['أ', 'ب', 'ج', 'د']
+    schedule = {D1: {'08:00': [_exam(D1, '08:00', ['ب', 'أ'], 'e1')],
+                     '10:00': [_exam(D1, '10:00', ['ج', 'أ'], 'e2')],
+                     '12:00': [_exam(D1, '12:00', ['**نقص**', 'د'], 'e3')]}}
+    settings = _settings()
+    patterns = {p: 'unlimited' for p in profs}
+    date_map = build_date_map([D1, D2])
+    best, *_rest = run_large_neighborhood_search(schedule, settings, profs, patterns, date_map, _Log())
+    assert best[D1]['12:00'][0]['guards'] == ['أ', 'د']
+    assert calculate_cost(best, settings, profs, patterns, date_map)[0] == 0
+
+
+def test_desperation_fills_shortage_in_place():
+    """فريق الطوارئ يملأ النقص في موضعه، فلا يتزحزح حارس القاعة الصغيرة إلى موضع الكبيرة."""
+    profs = ['أ', 'هـ']
+    schedule = {D1: {'08:00': [_exam(D1, '08:00', ['**نقص**', 'أ'], 'e1')]}}
+    settings = dict(_settings(), unavailableDays={})
+    out = desperation_repair_pass(schedule, settings, profs, {p: 'unlimited' for p in profs}, build_date_map([D1]))
+    assert out[D1]['08:00'][0]['guards'] == ['هـ', 'أ']
+
+
+def test_lns_repair_completes_a_two_day_pattern():
+    """أستاذ «يومين» له يوم واحد يُعطى اليوم الثاني، ولو كان غيره أخف عبئاً:
+    إعطاؤه للأخف يترك أستاذين بنمط ناقص."""
+    profs = ['أ', 'ب']
+    small = [{'name': 'قاعة', 'type': 'صغيرة'}]
+    e1 = dict(_exam(D1, '08:00', ['أ'], 'e1'), halls=small)
+    e2 = dict(_exam(D2, '08:00', ['**نقص**'], 'e2'), halls=small)
+    schedule = {D1: {'08:00': [e1]}, D2: {'08:00': [e2]}}
+    settings = dict(_settings(), unavailableDays={})
+    patterns = {p: 'flexible_2_days' for p in profs}
+    date_map = build_date_map([D1, D2])
+    best, *_rest = run_large_neighborhood_search(schedule, settings, profs, patterns, date_map, _Log())
+    assert best[D2]['08:00'][0]['guards'] == ['أ']
+    assert calculate_cost(best, settings, profs, patterns, date_map)[:2] == (0, 0)
+
+
+def test_vns_still_balances_when_a_hard_error_cannot_be_fixed():
+    """خطأ صارم لا يُصلح (حراسة مثبّتة في يوم غياب) لا يمنع VNS من موازنة الأعباء:
+    كانت تُهمل الانحراف ما دام خطأ صارم، فتعيد الجدول كما دخل."""
+    from app.services.exams_algorithms import run_variable_neighborhood_search
+    profs = ['أ', 'ب', 'ج']
+    small = [{'name': 'قاعة', 'type': 'صغيرة'}]
+    schedule = {D1: {'08:00': [dict(_exam(D1, '08:00', ['أ'], 'e1'), halls=small)],
+                     '10:00': [dict(_exam(D1, '10:00', ['ب'], 'e2'), halls=small)],
+                     '12:00': [dict(_exam(D1, '12:00', ['ب'], 'e3'), halls=small)]}}
+    settings = dict(_settings(), unavailableDays={'أ': [D1]}, vnsIterations=3, vnsMaxK=2)
+    patterns = {p: 'unlimited' for p in profs}
+    date_map = build_date_map([D1])
+    before = calculate_cost(schedule, settings, profs, patterns, date_map)
+    best, *_rest = run_variable_neighborhood_search(schedule, settings, profs, patterns, date_map, _Log(),
+                                                    locked_guards={('e1', 'أ')})
+    after = calculate_cost(best, settings, profs, patterns, date_map)
+    assert after[1] == before[1] == 1
+    assert after[2] < before[2]

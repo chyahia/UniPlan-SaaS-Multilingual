@@ -177,6 +177,31 @@ def build_date_map(dates, settings=None):
     return {d: i for i, d in enumerate(dates)}
 
 
+def _large_slots(exam, per_large):
+    """عدد مواضع حراس القاعات الكبيرة في الامتحان، وهي أوائل قائمة حراسه."""
+    return per_large * sum(1 for h in exam.get('halls', []) if h.get('type') == 'كبيرة')
+
+
+def _guard_loads(exams, per_large, w_large, w_other, offsets=None):
+    """حراسات كل أستاذ وعدد حراساته في القاعات الكبيرة وعبؤه، حسب موضع الحارس كما في التقرير
+    ودالة التكلفة: في امتحان فيه قاعة كبيرة وقاعات أخرى لا يُعدّ حارس القاعة الأخرى حارسَ قاعة كبيرة.
+    offsets: نقاط تُضاف إلى العبء ابتداءً (المخفَّف عنهم)."""
+    assignments, large_counts = defaultdict(list), defaultdict(int)
+    workload = defaultdict(float, offsets or {})
+    for exam in exams:
+        n_large = _large_slots(exam, per_large)
+        for idx, guard in enumerate(exam.get('guards', [])):
+            if guard == '**نقص**':
+                continue
+            assignments[guard].append(exam)
+            if idx < n_large:
+                large_counts[guard] += 1
+                workload[guard] += w_large
+            else:
+                workload[guard] += w_other
+    return assignments, large_counts, workload
+
+
 def is_assignment_valid(prof, exam, prof_assignments, prof_large_counts, settings, date_map):
     duty_patterns = settings.get('dutyPatterns', {})
     unavailable_days = settings.get('unavailableDays', {})
@@ -243,14 +268,14 @@ def is_schedule_valid(schedule, settings, all_professors, duty_patterns, date_ma
     all_exams = [exam for date_slots in schedule.values() for time_slots in date_slots.values() for exam in time_slots]
 
     for exam in all_exams:
-        is_large_exam = any(h['type'] == 'كبيرة' for h in exam.get('halls', []))
-        for guard in exam.get('guards', []):
+        n_large = _large_slots(exam, int(settings.get('guardsLargeHall', 4)))
+        for idx, guard in enumerate(exam.get('guards', [])):
             if guard == '**نقص**': return False 
             for other_exam in prof_assignments.get(guard, []):
                 if other_exam['date'] == exam['date'] and other_exam['time'] == exam['time']: return False 
             if exam['date'] in unavailable_days.get(guard, []): return False 
             prof_assignments[guard].append(exam)
-            if is_large_exam: prof_large_counts[guard] += 1
+            if idx < n_large: prof_large_counts[guard] += 1
 
     for prof in all_professors:
         if len(prof_assignments[prof]) > max_shifts: return False
@@ -307,13 +332,12 @@ def calculate_cost(schedule, settings, all_professors, duty_patterns, date_map):
     
     for exam in all_exams_flat:
         # إضافة strip لإزالة أي مسافات مخفية قد تسبب مشاكل في الحساب
-        guards_copy = [g.strip() for g in exam.get('guards', []) if g != '**نقص**'] 
-        large_guards_needed = sum(guards_large_hall for h in exam.get('halls', []) if h.get('type') == 'كبيرة')
-        
-        for guard in guards_copy[:large_guards_needed]:
-            if guard in prof_stats: prof_stats[guard]['large'] += 1
-        for guard in guards_copy[large_guards_needed:]:
-            if guard in prof_stats: prof_stats[guard]['other'] += 1
+        large_guards_needed = _large_slots(exam, guards_large_hall)
+        for idx, guard in enumerate(exam.get('guards', [])):
+            guard = guard.strip()
+            if guard == '**نقص**' or guard not in prof_stats:
+                continue
+            prof_stats[guard]['large' if idx < large_guards_needed else 'other'] += 1
             
     enable_custom_targets = settings.get('enableCustomTargets', False)
     custom_target_patterns = settings.get('customTargetPatterns', [])
@@ -667,11 +691,11 @@ def complete_schedule_with_guards(subject_schedule, settings, all_professors, as
         prof_assignments = defaultdict(list)
         prof_large_counts = defaultdict(int)
         for exam in all_scheduled_exams_flat:
-            is_large = any(h['type'] == 'كبيرة' for h in exam.get('halls', []))
-            for guard in exam.get('guards', []):
+            n_large = _large_slots(exam, guards_large_hall)
+            for idx, guard in enumerate(exam.get('guards', [])):
                 if guard in all_professors:
                     prof_assignments[guard].append(exam)
-                    if is_large: prof_large_counts[guard] += 1
+                    if idx < n_large: prof_large_counts[guard] += 1
         
         duties_with_candidate_count = []
         for duty_exam in duties_to_fill:
@@ -723,6 +747,108 @@ def complete_schedule_with_guards(subject_schedule, settings, all_professors, as
 # ===================================================================
 # 5. دالة البحث الجواري الواسع (LNS) - النسخة المدمجة لجبر النقص
 # ===================================================================
+def _lns_violators(schedule, settings, duty_patterns, date_map, per_large):
+    """الأساتذة الذين عليهم خطأ صارم في الحراسة: نمط أيام، شريك، تنافر، يوم غياب، تعارض، سقف."""
+    unavailable = settings.get('unavailableDays', {})
+    max_shifts = _parse_limit(settings.get('maxShifts'), '0')
+    max_large = _parse_limit(settings.get('maxLargeHallShifts'), '2')
+    days, slots, large = defaultdict(set), defaultdict(list), defaultdict(int)
+    bad = set()
+    for d in schedule.values():
+        for sl in d.values():
+            for exam in sl:
+                n_large = _large_slots(exam, per_large)
+                for idx, g in enumerate(exam.get('guards', [])):
+                    if g == '**نقص**':
+                        continue
+                    g = g.strip()
+                    days[g].add(exam['date'])
+                    slots[g].append((exam['date'], exam['time']))
+                    if idx < n_large:
+                        large[g] += 1
+                    if exam['date'] in unavailable.get(g, []):
+                        bad.add(g)
+    for g, ds in days.items():
+        idx = {date_map.get(x) for x in ds if date_map.get(x) is not None}
+        if not _pattern_ok(duty_patterns.get(g, 'flexible_2_days'), idx) or \
+                len(slots[g]) != len(set(slots[g])) or len(slots[g]) > max_shifts or large[g] > max_large:
+            bad.add(g)
+    for pair in settings.get('professorPartnerships', []) or []:
+        if len(pair) == 2:
+            a, b = pair[0].strip(), pair[1].strip()
+            if days.get(a, set()) != days.get(b, set()):
+                bad.update((a, b))
+    for pair in settings.get('exclusiveProfessors', []) or []:
+        if len(pair) == 2:
+            a, b = pair[0].strip(), pair[1].strip()
+            if days.get(a, set()) & days.get(b, set()):
+                bad.update((a, b))
+    return bad
+
+
+def _make_candidate_ranker(settings, duty_patterns, date_map, all_exams, per_large):
+    """ترتيب المرشحين لسد حراسة في LNS، بعد استبعاد من لا يجوز إسناده:
+    1. أثر الإسناد في الأخطاء الصارمة: نمط الأيام (أستاذ «يومين» يُعطى يوماً ثانياً خير من يوم أول وحيد)،
+       ومطابقة أيام الشريكين.
+    2. مع الأنماط المستهدفة: هل يقرّب الأستاذَ من نمط ما زال مطلوباً.
+    3. العبء، مخصوماً منه قليلاً لصاحب مادة في ذلك اليوم لا يحرس فيه (ملاحظة «كفاءة الحضور»).
+    4. القرعة بين المتساوين."""
+    partners = defaultdict(set)
+    for pair in settings.get('professorPartnerships', []) or []:
+        if len(pair) == 2:
+            a, b = pair[0].strip(), pair[1].strip()
+            partners[a].add(b)
+            partners[b].add(a)
+    owner_days = defaultdict(set)
+    for exam in all_exams:
+        owner = str(exam.get('professor') or '').strip()
+        if owner:
+            owner_days[owner].add(exam['date'])
+    use_targets = bool(settings.get('enableCustomTargets') and settings.get('customTargetPatterns'))
+    w_large = float(settings.get('largeHallWeight', 3.0))
+
+    def rank(candidates, exam, idx, prof_assignments, prof_large_counts, prof_workload):
+        date = exam['date']
+        big = idx < _large_slots(exam, per_large)
+        view = None
+        if use_targets:
+            stats = {p: {'large': prof_large_counts.get(p, 0),
+                         'other': len(prof_assignments.get(p, [])) - prof_large_counts.get(p, 0)}
+                     for p in set(prof_assignments) | set(candidates)}
+            view = _pattern_view(settings, stats)
+
+        def day_idx(ds):
+            return {date_map.get(x) for x in ds if date_map.get(x) is not None}
+
+        def key(p):
+            ds = {e['date'] for e in prof_assignments.get(p, [])}
+            hard, soft = 0, 0
+            if date not in ds:
+                pattern = duty_patterns.get(p, 'flexible_2_days')
+                new = ds | {date}
+                hard += int(not _pattern_ok(pattern, day_idx(new))) - int(not _pattern_ok(pattern, day_idx(ds)))
+                for q in partners.get(p, ()):
+                    qd = {e['date'] for e in prof_assignments.get(q, [])}
+                    hard += int(new != qd) - int(ds != qd)
+                if date in owner_days.get(p, ()):
+                    soft = -1
+            gain = 0
+            if view:
+                individual, targets, actual = view
+                l, o = prof_large_counts.get(p, 0), len(prof_assignments.get(p, [])) - prof_large_counts.get(p, 0)
+                nxt = (l + 1, o) if big else (l, o + 1)
+                if p in individual:
+                    t = individual[p]
+                    gain = 2 if (nxt[0] <= t[0] and nxt[1] <= t[1]) else 0
+                else:
+                    gain = 1 if actual.get(nxt, 0) < targets.get(nxt, 0) else 0
+            return (hard, -gain, prof_workload.get(p, 0) + soft * w_large, random.random())
+
+        return min(candidates, key=key)
+
+    return rank
+
+
 def run_large_neighborhood_search(
     initial_schedule, settings, all_professors, duty_patterns, date_map, log_q, locked_guards=set(), stop_event=None
 ):
@@ -749,6 +875,7 @@ def run_large_neighborhood_search(
     large_hall_weight = float(settings.get('largeHallWeight', 3.0))
     other_hall_weight = float(settings.get('otherHallWeight', 1.0))
     red_offsets = reduction_offsets(settings, all_professors, initial_schedule)   # المخفَّف عنهم يبدون أثقل
+    per_large = int(settings.get('guardsLargeHall', 4))
 
     current_solution = copy.deepcopy(initial_schedule)
     best_solution_so_far = copy.deepcopy(current_solution)
@@ -778,6 +905,11 @@ def run_large_neighborhood_search(
                             duties_to_destroy.append({'exam': exam, 'guard_index': g_idx})
 
         random.shuffle(duties_to_destroy)
+        if i % 2 == 0 and current_cost[1] > 0:
+            # هدم موجَّه: حراسات من عليهم خطأ صارم أولاً، فيُعاد توزيعها مع مراعاة القيود
+            bad = _lns_violators(ruined_solution, settings, duty_patterns, date_map, per_large)
+            if bad:
+                duties_to_destroy.sort(key=lambda d: d['exam']['guards'][d['guard_index']].strip() not in bad)
         num_to_destroy = int(len(duties_to_destroy) * dynamic_destroy_fraction)
         
         for j in range(min(num_to_destroy, len(duties_to_destroy))):
@@ -785,21 +917,12 @@ def run_large_neighborhood_search(
             duty_info['exam']['guards'][duty_info['guard_index']] = '**نقص**'
 
         # --- 2. مرحلة الإصلاح الذكي (Repair) ---
+        # الأعباء وحراسات القاعات الكبيرة حسب موضع الحارس، كما في التقرير ودالة التكلفة
         all_exams_in_ruined = [exam for day in ruined_solution.values() for slot in day.values() for exam in slot]
-        
-        prof_assignments = defaultdict(list)
-        prof_large_counts = defaultdict(int)
-        prof_workload = defaultdict(float, red_offsets)
-        for exam in all_exams_in_ruined:
-            is_large = any(h['type'] == 'كبيرة' for h in exam.get('halls', []))
-            duty_weight = large_hall_weight if is_large else other_hall_weight
-            for guard in exam.get('guards', []):
-                if guard != '**نقص**':
-                    prof_assignments[guard].append(exam)
-                    prof_workload[guard] += duty_weight
-                    if is_large:
-                        prof_large_counts[guard] += 1
-        
+        prof_assignments, prof_large_counts, prof_workload = _guard_loads(
+            all_exams_in_ruined, per_large, large_hall_weight, other_hall_weight, red_offsets)
+        rank = _make_candidate_ranker(settings, duty_patterns, date_map, all_exams_in_ruined, per_large)
+
         shortage_slots = []
         for exam in all_exams_in_ruined:
             for idx, guard in enumerate(exam.get('guards', [])):
@@ -809,27 +932,22 @@ def run_large_neighborhood_search(
 
         for repair_info in shortage_slots:
             exam_to_repair = repair_info['exam']
-            
-            is_large_repair_exam = any(h['type'] == 'كبيرة' for h in exam_to_repair.get('halls',[]))
-            repair_duty_weight = large_hall_weight if is_large_repair_exam else other_hall_weight
-            
-            valid_candidates = []
-            for prof in all_professors:
-                if prof in exam_to_repair.get('guards', []): continue
-                
-                if is_assignment_valid(prof, exam_to_repair, prof_assignments, prof_large_counts, settings_for_validation, date_map):
-                    valid_candidates.append((prof, prof_workload.get(prof, 0)))
+            idx = repair_info['index_to_fill']
+            in_large = idx < _large_slots(exam_to_repair, per_large)
+            repair_duty_weight = large_hall_weight if in_large else other_hall_weight
+
+            valid_candidates = [prof for prof in all_professors
+                                if prof not in exam_to_repair.get('guards', [])
+                                and _valid_at_position(prof, exam_to_repair, idx, prof_assignments, prof_large_counts, settings_for_validation, date_map)]
 
             if valid_candidates:
-                best_prof_found, _dummy = min(valid_candidates, key=lambda item: item[1])
-                
-                exam_to_repair['guards'][repair_info['index_to_fill']] = best_prof_found
-                
+                best_prof_found = rank(valid_candidates, exam_to_repair, idx, prof_assignments, prof_large_counts, prof_workload)
+                exam_to_repair['guards'][idx] = best_prof_found
                 prof_assignments[best_prof_found].append(exam_to_repair)
                 prof_workload[best_prof_found] += repair_duty_weight
-                if is_large_repair_exam:
+                if in_large:
                     prof_large_counts[best_prof_found] += 1
-        
+
         # --- 3. مرحلة القبول (Acceptance) باستخدام معادلة الحرارة ---
         repaired_solution = ruined_solution
         new_cost = calculate_cost(repaired_solution, settings, all_professors, duty_patterns, date_map)
@@ -854,20 +972,10 @@ def run_large_neighborhood_search(
 
     log_q.put(_("✓ انتهى LNS المحسن بأفضل تكلفة: {cost}").format(cost=format_cost_tuple(best_cost_so_far)))
     
-    final_assignments = defaultdict(list)
-    final_workload = defaultdict(float)
-    final_large_counts = defaultdict(int)
-    for day_data in best_solution_so_far.values():
-        for slot_data in day_data.values():
-            for exam in slot_data:
-                is_large_exam = any(h['type'] == 'كبيرة' for h in exam['halls'])
-                duty_weight = large_hall_weight if is_large_exam else other_hall_weight
-                for guard in exam.get('guards', []):
-                    if guard != '**نقص**':
-                        final_assignments[guard].append(exam)
-                        final_workload[guard] += duty_weight
-                        if is_large_exam: final_large_counts[guard] += 1
-                        
+    final_assignments, final_large_counts, final_workload = _guard_loads(
+        [e for d in best_solution_so_far.values() for sl in d.values() for e in sl],
+        per_large, large_hall_weight, other_hall_weight)
+
     return best_solution_so_far, final_assignments, final_workload, final_large_counts
 
 # ===================================================================
@@ -1446,8 +1554,8 @@ def run_unified_lns_optimizer(initial_schedule, settings, all_professors, assign
                 prof_guard_days[guard].add(exam['date'])
                 prof_duties[guard].append({'exam': exam, 'guard_index': idx})
                 prof_assignments[guard].append(exam)
-                if is_large: prof_large_counts[guard] += 1
-                # إحصاء العبء كما في دالة التكلفة: الحارس ضمن مقاعد القاعة الكبيرة يُعدّ «كبيرة»
+                if idx < large_needed: prof_large_counts[guard] += 1
+                #  إحصاء العبء كما في دالة التكلفة: الحارس ضمن مقاعد القاعة الكبيرة يُعدّ «كبيرة»
                 if guard in prof_stats:
                     prof_stats[guard]['large' if idx < large_needed else 'other'] += 1
 
@@ -1628,19 +1736,10 @@ def run_post_processing_swaps(schedule, prof_assignments, prof_workload, prof_la
     
     temp_schedule = copy.deepcopy(schedule)
     
-    temp_assignments = defaultdict(list)
-    temp_large_counts = defaultdict(int)
-    temp_workload = defaultdict(float)
     all_exams_flat = [exam for day in temp_schedule.values() for slot in day.values() for exam in slot]
-    for exam in all_exams_flat:
-        is_large = any(h['type'] == 'كبيرة' for h in exam.get('halls', []))
-        duty_weight = large_hall_weight if is_large else other_hall_weight
-        for g in exam.get('guards', []):
-            if g != '**نقص**':
-                temp_assignments[g].append(exam)
-                temp_workload[g] += duty_weight
-                if is_large:
-                    temp_large_counts[g] += 1
+    per_large = int(settings.get('guardsLargeHall', 4))
+    temp_assignments, temp_large_counts, temp_workload = _guard_loads(
+        all_exams_flat, per_large, large_hall_weight, other_hall_weight)
 
     settings_for_validation = {
         'dutyPatterns': duty_patterns,
@@ -1685,11 +1784,12 @@ def run_post_processing_swaps(schedule, prof_assignments, prof_workload, prof_la
             random.shuffle(possible_swaps)
             for exam in possible_swaps:
                 date, time = exam['date'], exam['time']
-                is_large_hall_exam = any(h['type'] == 'كبيرة' for h in exam.get('halls', []))
-                duty_weight = large_hall_weight if is_large_hall_exam else other_hall_weight
                 exam_in_schedule = next((e for e in temp_schedule[date][time] if e.get('uuid') == exam.get('uuid')), None)
                 if not exam_in_schedule or donor not in exam_in_schedule.get('guards', []):
                     continue
+                idx = exam_in_schedule['guards'].index(donor)
+                is_large_hall_exam = idx < _large_slots(exam_in_schedule, per_large)
+                duty_weight = large_hall_weight if is_large_hall_exam else other_hall_weight
                 if date in subject_days.get(donor, ()) and \
                         sum(1 for e in temp_assignments[donor] if e['date'] == date) <= 1:
                     continue
@@ -1702,9 +1802,8 @@ def run_post_processing_swaps(schedule, prof_assignments, prof_workload, prof_la
                         continue
                     if receiver in exam_in_schedule['guards']:
                         continue
-                    if not is_assignment_valid(receiver, exam_in_schedule, temp_assignments, temp_large_counts, settings_for_validation, date_map):
+                    if not _valid_at_position(receiver, exam_in_schedule, idx, temp_assignments, temp_large_counts, settings_for_validation, date_map):
                         continue
-                    idx = exam_in_schedule['guards'].index(donor)
                     exam_in_schedule['guards'][idx] = receiver
                     temp_workload[donor] -= duty_weight
                     temp_workload[receiver] += duty_weight
@@ -1732,6 +1831,9 @@ def run_variable_neighborhood_search(initial_schedule, settings, all_professors,
 
     iterations = int(settings.get('vnsIterations', 100))
     k_max = int(settings.get('vnsMaxK', 25))
+    large_hall_weight = float(settings.get('largeHallWeight', 3.0))
+    other_hall_weight = float(settings.get('otherHallWeight', 1.0))
+    per_large = int(settings.get('guardsLargeHall', 4))
 
     settings_for_validation = {
         'dutyPatterns': duty_patterns,
@@ -1747,9 +1849,9 @@ def run_variable_neighborhood_search(initial_schedule, settings, all_professors,
 
     current_solution = copy.deepcopy(initial_schedule)
     
-    # 🌟 التعديل السحري: وضع غشاوة على عيني الخوارزمية إذا كان هناك نقص
-    raw_cost = calculate_cost(current_solution, settings, all_professors, duty_patterns, date_map)
-    current_cost = (raw_cost[0], raw_cost[1], 0.0, 0) if raw_cost[0] > 0 or raw_cost[1] > 0 else raw_cost
+    # التكلفة كاملة: المقارنة بالترتيب (النقص ثم الصارمة ثم الانحراف ثم المرنة) تقدّم الأهم وحدها.
+    # كان الانحراف والمرنة يُهملان ما دام خطأ صارم واحد، فإن تعذّر إصلاحه عاد الجدول كما دخل.
+    current_cost = calculate_cost(current_solution, settings, all_professors, duty_patterns, date_map)
     log_q.put(_("... [VNS] التكلفة الأولية = {cost}").format(cost=format_cost_tuple(current_cost)))
 
     best_solution_so_far = copy.deepcopy(current_solution)
@@ -1782,68 +1884,55 @@ def run_variable_neighborhood_search(initial_schedule, settings, all_professors,
             if not duties_to_destroy: break 
             
             random.shuffle(duties_to_destroy)
+            if current_cost[1] > 0 and random.random() < 0.5:
+                # هزّ موجَّه: حراسات من عليهم خطأ صارم أولاً
+                bad = _lns_violators(shaken_solution, settings, duty_patterns, date_map, per_large)
+                if bad:
+                    duties_to_destroy.sort(key=lambda d: d['exam']['guards'][d['guard_index']].strip() not in bad)
             for j in range(min(k, len(duties_to_destroy))):
                 duty_info = duties_to_destroy[j]
                 duty_info['exam']['guards'][duty_info['guard_index']] = '**نقص**'
 
             # --- ب. مرحلة الإصلاح السريع ---
             all_exams_in_shaken = [exam for day in shaken_solution.values() for slot in day.values() for exam in slot]
-            shortage_slots = []
-            prof_workload = defaultdict(float, reduction_offsets(settings, all_professors, shaken_solution))
-            prof_assignments = defaultdict(list)
-            prof_large_counts = defaultdict(int)
-            
-            large_hall_weight = float(settings.get('largeHallWeight', 3.0))
-            other_hall_weight = float(settings.get('otherHallWeight', 1.0))
-            
-            for exam in all_exams_in_shaken:
-                is_large = any(h['type'] == 'كبيرة' for h in exam.get('halls', []))
-                duty_weight = large_hall_weight if is_large else other_hall_weight
-                for idx, guard in enumerate(exam.get('guards', [])):
-                    if guard == '**نقص**':
-                        shortage_slots.append({'exam': exam, 'index_to_fill': idx})
-                    else:
-                        prof_workload[guard] += duty_weight
-                        prof_assignments[guard].append(exam)
-                        if is_large: prof_large_counts[guard] += 1
+            prof_assignments, prof_large_counts, prof_workload = _guard_loads(
+                all_exams_in_shaken, per_large, large_hall_weight, other_hall_weight,
+                reduction_offsets(settings, all_professors, shaken_solution))
+            rank = _make_candidate_ranker(settings, duty_patterns, date_map, all_exams_in_shaken, per_large)
+            shortage_slots = [{'exam': exam, 'index_to_fill': idx} for exam in all_exams_in_shaken
+                              for idx, guard in enumerate(exam.get('guards', [])) if guard == '**نقص**']
 
             for repair_info in shortage_slots:
                 exam_to_repair = repair_info['exam']
-                is_large_repair = any(h['type'] == 'كبيرة' for h in exam_to_repair.get('halls', []))
-                repair_duty_weight = large_hall_weight if is_large_repair else other_hall_weight
-                
-                valid_candidates = []
-                for prof in all_professors:
-                    if prof in exam_to_repair.get('guards', []): continue
-                    if is_assignment_valid(prof, exam_to_repair, prof_assignments, prof_large_counts, settings_for_validation, date_map):
-                        valid_candidates.append((prof, prof_workload.get(prof, 0)))
-                
+                idx = repair_info['index_to_fill']
+                in_large = idx < _large_slots(exam_to_repair, per_large)
+                repair_duty_weight = large_hall_weight if in_large else other_hall_weight
+
+                valid_candidates = [prof for prof in all_professors
+                                    if prof not in exam_to_repair.get('guards', [])
+                                    and _valid_at_position(prof, exam_to_repair, idx, prof_assignments, prof_large_counts, settings_for_validation, date_map)]
+
                 if valid_candidates:
-                    best_prof_found, _dummy = min(valid_candidates, key=lambda item: item[1])
-                    exam_to_repair['guards'][repair_info['index_to_fill']] = best_prof_found
-                    prof_workload[best_prof_found] += repair_duty_weight
+                    best_prof_found = rank(valid_candidates, exam_to_repair, idx, prof_assignments, prof_large_counts, prof_workload)
+                    exam_to_repair['guards'][idx] = best_prof_found
                     prof_assignments[best_prof_found].append(exam_to_repair)
-                    if is_large_repair: prof_large_counts[best_prof_found] += 1
+                    prof_workload[best_prof_found] += repair_duty_weight
+                    if in_large:
+                        prof_large_counts[best_prof_found] += 1
 
             # --- ج. مرحلة البحث المحلي ---
-            local_search_solution = copy.deepcopy(shaken_solution)
-            
             local_search_solution, _dummy, _dummy, _dummy = run_post_processing_swaps(
-                local_search_solution, defaultdict(list), defaultdict(float), defaultdict(int),
+                shaken_solution, defaultdict(list), defaultdict(float), defaultdict(int),
                 settings, all_professors, date_map, 40, locked_guards
             )
 
-            all_exams_ls = [e for d in local_search_solution.values() for s in d.values() for e in s]
-            prof_assignments_ls = defaultdict(list)
-            prof_large_counts_ls = defaultdict(int)
-            for e in all_exams_ls:
-                is_large = any(h['type'] == 'كبيرة' for h in e.get('halls', []))
-                for g in e.get('guards', []):
-                    if g != '**نقص**':
-                        prof_assignments_ls[g].append(e)
-                        if is_large: prof_large_counts_ls[g] += 1
+            all_exams_ls = [e for d in local_search_solution.values() for sl in d.values() for e in sl]
+            prof_assignments_ls, prof_large_counts_ls, _dummy = _guard_loads(
+                all_exams_ls, per_large, large_hall_weight, other_hall_weight)
 
-            for _dummy in range(30):
+            # k استبدالاً عشوائياً جائزاً (هزّ إضافي بقدر الجوار)، والحكم للتكلفة بعدها.
+            # كانت 30 أياً كان k، فتُفسد ما أصلحته التبادلات ولا يبقى للجوار k معنى.
+            for _dummy in range(k):
                 duties = [(exam, g, idx) for exam in all_exams_ls for idx, g in enumerate(exam.get('guards', [])) if g != '**نقص**' and (exam.get('uuid'), g) not in locked_guards]
                 if not duties: break
                 exam_to_change, prof1, guard_idx = random.choice(duties)
@@ -1852,17 +1941,15 @@ def run_variable_neighborhood_search(initial_schedule, settings, all_professors,
                 if not possible_profs: continue
                 prof2 = random.choice(possible_profs)
                 
-                if is_assignment_valid(prof2, exam_to_change, prof_assignments_ls, prof_large_counts_ls, settings_for_validation, date_map):
+                if _valid_at_position(prof2, exam_to_change, guard_idx, prof_assignments_ls, prof_large_counts_ls, settings_for_validation, date_map):
                     exam_to_change['guards'][guard_idx] = prof2
                     prof_assignments_ls[prof1] = [e for e in prof_assignments_ls[prof1] if e.get('uuid') != exam_to_change.get('uuid')]
                     prof_assignments_ls[prof2].append(exam_to_change)
-                    if any(h['type'] == 'كبيرة' for h in exam_to_change.get('halls', [])):
+                    if guard_idx < _large_slots(exam_to_change, per_large):
                         prof_large_counts_ls[prof1] -= 1
                         prof_large_counts_ls[prof2] += 1
 
-            # 🌟 تطبيق الغشاوة على التكلفة الجديدة أيضاً 🌟
-            raw_new_cost = calculate_cost(local_search_solution, settings, all_professors, duty_patterns, date_map)
-            new_cost = (raw_new_cost[0], raw_new_cost[1], 0.0, 0) if raw_new_cost[0] > 0 or raw_new_cost[1] > 0 else raw_new_cost
+            new_cost = calculate_cost(local_search_solution, settings, all_professors, duty_patterns, date_map)
 
             if new_cost < current_cost:
                 current_solution, current_cost = local_search_solution, new_cost
@@ -1885,22 +1972,9 @@ def run_variable_neighborhood_search(initial_schedule, settings, all_professors,
     final_cost = calculate_cost(best_solution_so_far, settings, all_professors, duty_patterns, date_map)
     log_q.put(_("✓ انتهى VNS بأفضل تكلفة: {cost}").format(cost=format_cost_tuple(final_cost)))
     
-    final_assignments = defaultdict(list)
-    final_workload = defaultdict(float)
-    final_large_counts = defaultdict(int)
-    large_hall_weight = float(settings.get('largeHallWeight', 3.0))
-    other_hall_weight = float(settings.get('otherHallWeight', 1.0))
-    for day in best_solution_so_far.values():
-        for slot in day.values():
-            for exam in slot:
-                 is_large = any(h['type'] == 'كبيرة' for h in exam.get('halls', []))
-                 duty_weight = large_hall_weight if is_large else other_hall_weight
-                 for guard in exam.get('guards',[]):
-                     if guard != '**نقص**':
-                         final_assignments[guard].append(exam)
-                         final_workload[guard] += duty_weight
-                         if is_large:
-                             final_large_counts[guard] += 1
+    final_assignments, final_large_counts, final_workload = _guard_loads(
+        [e for d in best_solution_so_far.values() for sl in d.values() for e in sl],
+        per_large, large_hall_weight, other_hall_weight)
 
     return best_solution_so_far, final_assignments, final_workload, final_large_counts
 
@@ -2064,9 +2138,9 @@ def desperation_repair_pass(schedule, settings, all_professors, duty_patterns, d
             for exam in exams:
                 num_large_halls = len([h for h in exam.get('halls', []) if h.get('type') == 'كبيرة'])
                 large_slots_needed = num_large_halls * guards_per_large_hall
-                valid_guards = [g for g in exam.get('guards', []) if g != '**نقص**']
-                
-                for idx, guard in enumerate(valid_guards):
+                for idx, guard in enumerate(exam.get('guards', [])):
+                    if guard == '**نقص**':
+                        continue
                     guard_clean = guard.strip()
                     prof_assignments[guard_clean].append(exam)
                     # 🌟 يُحسب كحارس قاعة كبيرة فقط إذا كان في المقاعد المخصصة لها
@@ -2109,10 +2183,10 @@ def desperation_repair_pass(schedule, settings, all_professors, duty_patterns, d
                 while '**نقص**' in exam.get('guards', []):
                     num_large_halls = len([h for h in exam.get('halls', []) if h.get('type') == 'كبيرة'])
                     large_slots_needed = num_large_halls * guards_per_large_hall
-                    current_guards_count = len([g for g in exam.get('guards', []) if g != '**نقص**'])
-                    
-                    # 🌟 هل هذا النقص يقع ضمن مقاعد القاعة الكبيرة؟
-                    is_large_hall_position = current_guards_count < large_slots_needed
+                    fill_idx = exam['guards'].index('**نقص**')
+
+                    # 🌟 هل هذا النقص يقع ضمن مقاعد القاعة الكبيرة؟ (حسب موضعه، فيُملأ في مكانه)
+                    is_large_hall_position = fill_idx < large_slots_needed
                     
                     sorted_profs = sorted(all_professors, key=lambda p: len(prof_assignments.get(p.strip(), [])))
                     assigned = False
@@ -2137,8 +2211,7 @@ def desperation_repair_pass(schedule, settings, all_professors, duty_patterns, d
                             elif level == 3:
                                 pass
                             
-                            exam['guards'].remove('**نقص**')
-                            exam['guards'].append(prof_clean)
+                            exam['guards'][fill_idx] = prof_clean
                             prof_assignments[prof_clean].append(exam)
                             if is_large_hall_position:
                                 prof_large_counts[prof_clean] += 1
