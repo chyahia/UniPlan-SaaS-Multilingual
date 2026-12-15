@@ -8810,3 +8810,6 @@ msgstr "Reducing a teacher's load:"
 
 msgid "السعي لأن يحرس الأستاذ المخفَّف عنه (عمود «التخفيف») حراسة أو اثنتين أو ثلاثاً أقل من حصته، من القاعات الكبيرة أولاً."
 msgstr "Aim for a teacher marked in the “Reduction” column to have one, two or three duties fewer than their share, large rooms first."
+
+msgid "... يستمر التحسين مع محاولة سد النقص الباقي."
+msgstr "... Optimisation continues, trying to fill the remaining shortage."

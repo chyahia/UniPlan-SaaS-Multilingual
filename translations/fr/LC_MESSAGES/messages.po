@@ -8206,3 +8206,6 @@ msgstr "Allègement d'un enseignant :"
 
 msgid "السعي لأن يحرس الأستاذ المخفَّف عنه (عمود «التخفيف») حراسة أو اثنتين أو ثلاثاً أقل من حصته، من القاعات الكبيرة أولاً."
 msgstr "Viser à ce qu'un enseignant marqué dans la colonne « Allègement » ait une, deux ou trois surveillances de moins que sa part, en commençant par les grandes salles."
+
+msgid "... يستمر التحسين مع محاولة سد النقص الباقي."
+msgstr "... L'optimisation continue en essayant de combler le manque restant."

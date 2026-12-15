@@ -858,6 +858,35 @@ def run_large_neighborhood_search(
 # ===================================================================
 # 6. المحرك الشامل (Unified LNS V16) - هجين يجمع الإصلاح والتحسين
 # ===================================================================
+def _pattern_view(settings, prof_stats):
+    """مع الأنماط المستهدفة: (أهداف فردية {أستاذ: (كبيرة، أخرى)}، أعداد الأنماط للباقين، الأعداد الفعلية للباقين).
+    الفرديون: المعيَّنون بالاسم والمخفَّف عنهم، كما في دالة التكلفة."""
+    targets = Counter()
+    for p in settings.get('customTargetPatterns') or []:
+        try:
+            targets[(int(p.get('large', 0)), int(p.get('other', 0)))] += int(p.get('count', 0))
+        except (TypeError, ValueError):
+            continue
+    individual = {p: t for p, t in named_targets(settings).items() if p in prof_stats}
+    targets.subtract(Counter(individual.values()))
+    reduced, base = reduced_targets(settings)
+    reduced = {p: t for p, t in reduced.items() if p in prof_stats and p not in individual}
+    if base and reduced:
+        targets.subtract(Counter({base: len(reduced)}))
+    individual.update(reduced)
+    targets = Counter({k: v for k, v in targets.items() if v > 0})
+    actual = Counter((s['large'], s['other']) for p, s in prof_stats.items() if p not in individual)
+    return individual, targets, actual
+
+
+def _valid_at_position(prof, exam, index, prof_assignments, prof_large_counts, settings, date_map):
+    """هل يصلح prof للموضع index من حراس الامتحان؟ is_assignment_valid تفحص «الموضع التالي الفارغ»،
+    فنعطيها نسخة من الامتحان قبل هذا الموضع ليكون الموضع المفحوص هو نفسه (كبيرة أو أخرى)."""
+    view = dict(exam)
+    view['guards'] = ['_'] * index
+    return is_assignment_valid(prof, view, prof_assignments, prof_large_counts, settings, date_map)
+
+
 def run_unified_lns_optimizer(initial_schedule, settings, all_professors, assignments, duty_patterns, date_map, all_subjects, log_q, all_levels_list, locked_guards=set(), stop_event=None):
     log_q.put(_(">>> بدء تشغيل المُحسِّن الهجين (V16)..."))
 
@@ -877,152 +906,203 @@ def run_unified_lns_optimizer(initial_schedule, settings, all_professors, assign
     # =================================================================
     if initial_cost[0] > 0:
         log_q.put(_("--- بدء المرحلة 1: استدعاء LNS العادية لجبر النقص..."))
-        
+
         repaired_solution_from_lns, _dummy, _dummy, _dummy = run_large_neighborhood_search(
-            initial_solution, settings, all_professors, duty_patterns, 
+            initial_solution, settings, all_professors, duty_patterns,
             date_map, log_q, locked_guards, stop_event
         )
-        
+
         if repaired_solution_from_lns:
             repaired_solution = repaired_solution_from_lns
-        
+
         repaired_cost = calculate_cost(repaired_solution, settings, all_professors, duty_patterns, date_map)
-    
+
     if repaired_cost[0] > 0:
+        # لا نتوقف: التحسين يستمر، ولا يُقبل فيه جار يزيد النقص أو الأخطاء الصارمة،
+        # وفيه حركة تحاول سد النقص الباقي
         log_q.put(_("✗ فشلت حتى LNS العادية في جبر النقص. التكلفة النهائية: {cost}").format(cost=format_cost_tuple(repaired_cost)))
-        best_solution = repaired_solution
-        best_cost = repaired_cost
+        log_q.put(_("... يستمر التحسين مع محاولة سد النقص الباقي."))
     else:
         log_q.put(_("✓ نجحت LNS العادية في جبر النقص! التكلفة بعد الإصلاح: {cost}").format(cost=format_cost_tuple(repaired_cost)))
-        
-        # =================================================================
-        # --- المرحلة 2: تشغيل منطق التحسين (Optimization) ---
-        # =================================================================
-        log_q.put(_("--- بدء المرحلة 2: تحسين الجدول الكامل باستخدام منطق V13..."))
-        
-        current_solution = copy.deepcopy(repaired_solution)
-        current_cost = repaired_cost
-        best_solution = copy.deepcopy(current_solution)
-        best_cost = current_cost
-        
-        temp = 5.0
-        cooling_rate = 0.995
 
-        initial_temp = temp  
-        stagnation_counter = 0
-        
-        for i in range(iterations):
-            if stop_event and stop_event.is_set(): break
-            log_q.put(f"PROGRESS:{int(((i+1)/iterations)*100)}")
-            
-            neighbor_solution = copy.deepcopy(current_solution)
-            
-            prof_guard_days = defaultdict(set); prof_subject_days = defaultdict(set)
-            prof_stats = {p: {'large': 0, 'other': 0} for p in all_professors}
-            prof_duties = defaultdict(list); prof_assignments = defaultdict(list); prof_large_counts = defaultdict(int)
-            all_exams_flat = [exam for day in neighbor_solution.values() for slot in day.values() for exam in slot]
-            guards_large_hall = int(settings.get('guardsLargeHall', 4))
-            guards_medium_hall = int(settings.get('guardsMediumHall', 2))
-            guards_small_hall = int(settings.get('guardsSmallHall', 1))
-            
-            for exam in all_exams_flat:
-                owner = exam.get('professor', 'غير محدد')
-                if owner != 'غير محدد': prof_subject_days[owner].add(exam['date'])
-                is_large = any(h['type'] == 'كبيرة' for h in exam.get('halls',[]))
-                large_needed = sum(guards_large_hall for h in exam.get('halls', []) if h.get('type') == 'كبيرة')
-                for idx, guard in enumerate(exam.get('guards', [])):
-                    if guard != '**نقص**':
-                        prof_guard_days[guard].add(exam['date'])
-                        prof_duties[guard].append({'exam': exam, 'guard_index': idx})
-                        prof_assignments[guard].append(exam)
-                        if is_large: prof_large_counts[guard] += 1
-                        # إحصاء العبء كما في دالة التكلفة: الحارس ضمن مقاعد القاعة الكبيرة يُعدّ «كبيرة»
-                        if guard in prof_stats:
-                            prof_stats[guard]['large' if idx < large_needed else 'other'] += 1
-            
-            tool_choice = random.random()
-            if tool_choice < 0.6: # 60% فرصة لمحاولة تحسين الانحراف والموازنة
-                custom_patterns = settings.get('customTargetPatterns', [])
-                recipients = list(all_professors)
-                if settings.get('enableCustomTargets', False) and custom_patterns:
-                    target_counts = Counter((p['large'], p['other']) for p in custom_patterns for _dummy in range(p.get('count', 0)))
-                    actual_counts = Counter((s['large'], s['other']) for s in prof_stats.values())
-                    over_patterns = {p for p, a in actual_counts.items() if a > target_counts.get(p, 0)}
-                    donors = [p for p, s in prof_stats.items() if (s['large'], s['other']) in over_patterns]
-                    random.shuffle(donors); random.shuffle(recipients)
+    # =================================================================
+    # --- المرحلة 2: تشغيل منطق التحسين (Optimization) ---
+    # =================================================================
+    log_q.put(_("--- بدء المرحلة 2: تحسين الجدول الكامل باستخدام منطق V13..."))
+
+    current_solution = copy.deepcopy(repaired_solution)
+    current_cost = repaired_cost
+    best_solution = copy.deepcopy(current_solution)
+    best_cost = current_cost
+
+    # الحرارة تبرد من 5 إلى 0.1 على امتداد الدورات أياً كان عددها،
+    # والصدمة الحرارية بعد ركود بقدر سدس الدورات (بين 50 و500)
+    initial_temp = 5.0
+    final_temp = 0.1
+    temp = initial_temp
+    cooling_rate = (final_temp / initial_temp) ** (1.0 / max(1, iterations))
+    stagnation_limit = min(500, max(50, iterations // 6))
+    stagnation_counter = 0
+    last_progress = -1
+
+    use_targets = bool(settings.get('enableCustomTargets', False) and settings.get('customTargetPatterns'))
+    guards_large_hall = int(settings.get('guardsLargeHall', 4))
+    guards_medium_hall = int(settings.get('guardsMediumHall', 2))
+    guards_small_hall = int(settings.get('guardsSmallHall', 1))
+    lhw = float(settings.get('largeHallWeight', 3.0))
+    ohw = float(settings.get('otherHallWeight', 1.0))
+
+    for i in range(iterations):
+        if stop_event and stop_event.is_set(): break
+        progress = int(((i + 1) / iterations) * 100)
+        if progress != last_progress:
+            log_q.put(f"PROGRESS:{progress}")
+            last_progress = progress
+
+        neighbor_solution = copy.deepcopy(current_solution)
+
+        prof_guard_days = defaultdict(set); prof_subject_days = defaultdict(set)
+        prof_stats = {p: {'large': 0, 'other': 0} for p in all_professors}
+        prof_duties = defaultdict(list); prof_assignments = defaultdict(list); prof_large_counts = defaultdict(int)
+        shortage_slots = []
+        all_exams_flat = [exam for day in neighbor_solution.values() for slot in day.values() for exam in slot]
+
+        for exam in all_exams_flat:
+            owner = exam.get('professor', 'غير محدد')
+            if owner != 'غير محدد': prof_subject_days[owner].add(exam['date'])
+            is_large = any(h['type'] == 'كبيرة' for h in exam.get('halls',[]))
+            large_needed = sum(guards_large_hall for h in exam.get('halls', []) if h.get('type') == 'كبيرة')
+            for idx, guard in enumerate(exam.get('guards', [])):
+                if guard == '**نقص**':
+                    shortage_slots.append({'exam': exam, 'guard_index': idx})
+                    continue
+                prof_guard_days[guard].add(exam['date'])
+                prof_duties[guard].append({'exam': exam, 'guard_index': idx})
+                prof_assignments[guard].append(exam)
+                if is_large: prof_large_counts[guard] += 1
+                # إحصاء العبء كما في دالة التكلفة: الحارس ضمن مقاعد القاعة الكبيرة يُعدّ «كبيرة»
+                if guard in prof_stats:
+                    prof_stats[guard]['large' if idx < large_needed else 'other'] += 1
+
+        def _large_pos(exam, idx):
+            return idx < sum(guards_large_hall for h in exam.get('halls', []) if h.get('type') == 'كبيرة')
+
+        def _rank_recipients(candidates, exam, idx):
+            """مع الأنماط المستهدفة: يُقدَّم من يقرّبه الاستلام من نمط ناقص (أو من هدفه الفردي)."""
+            if not use_targets:
+                return candidates
+            individual, targets, actual = _pattern_view(settings, prof_stats)
+            big = _large_pos(exam, idx)
+            def gain(p):
+                s = prof_stats.get(p, {'large': 0, 'other': 0})
+                new = (s['large'] + (1 if big else 0), s['other'] + (0 if big else 1))
+                if p in individual:
+                    t = individual[p]
+                    return 2 if (new[0] <= t[0] and new[1] <= t[1]) else 0
+                return 1 if actual.get(new, 0) < targets.get(new, 0) else 0
+            random.shuffle(candidates)
+            return sorted(candidates, key=gain, reverse=True)
+
+        move_made = False
+        tool_choice = random.random()
+        if shortage_slots and tool_choice < 0.3:
+            # سد نقص باقٍ بأستاذ صالح لموضعه (لا يُقبل إلا إن لم يزد الأخطاء الصارمة)
+            slot = random.choice(shortage_slots)
+            exam_s, idx_s = slot['exam'], slot['guard_index']
+            cands = [p for p in all_professors if p not in exam_s.get('guards', [])
+                     and _valid_at_position(p, exam_s, idx_s, prof_assignments, prof_large_counts, settings, date_map)]
+            if cands:
+                if use_targets:
+                    chosen = _rank_recipients(cands, exam_s, idx_s)[0]
                 else:
-                    # الموازنة العادية: يتبرع الأثقل عبئاً للأخف
-                    lhw = float(settings.get('largeHallWeight', 3.0))
-                    ohw = float(settings.get('otherHallWeight', 1.0))
                     offs = reduction_offsets(settings, all_professors, neighbor_solution)
-                    load = {p: s['large'] * lhw + s['other'] * ohw + offs.get(p, 0.0) for p, s in prof_stats.items()}
-                    ranked = sorted(all_professors, key=lambda p: (load.get(p, 0), random.random()))
-                    k = max(1, len(ranked) // 5)
-                    donors = ranked[-k:][::-1]
-                    recipients = ranked[:k] + ranked[k:]
-                move_made = False
-                for prof_donor in donors:
-                    donatable_duties = [d for d in prof_duties[prof_donor] if (d['exam'].get('uuid'), prof_donor) not in locked_guards]
-                    random.shuffle(donatable_duties)
-                    for duty_to_donate in donatable_duties:
-                        for prof_recipient in recipients:
-                            if prof_donor == prof_recipient: continue
-                            exam_to_reassign = duty_to_donate['exam']
-                            if is_assignment_valid(prof_recipient, exam_to_reassign, prof_assignments, prof_large_counts, settings, date_map):
-                                neighbor_solution[exam_to_reassign['date']][exam_to_reassign['time']][
-                                    [e['uuid'] for e in neighbor_solution[exam_to_reassign['date']][exam_to_reassign['time']]].index(exam_to_reassign['uuid'])
-                                ]['guards'][duty_to_donate['guard_index']] = prof_recipient
-                                move_made = True
-                                break
-                        if move_made: break
+                    chosen = min(cands, key=lambda p: (prof_stats[p]['large'] * lhw + prof_stats[p]['other'] * ohw + offs.get(p, 0.0), random.random()))
+                exam_s['guards'][idx_s] = chosen
+                move_made = True
+        elif tool_choice < 0.6: # فرصة لمحاولة تحسين الانحراف والموازنة
+            recipients = list(all_professors)
+            if use_targets:
+                individual, targets, actual = _pattern_view(settings, prof_stats)
+                over_patterns = {p for p, a in actual.items() if a > targets.get(p, 0)}
+                donors = [p for p, s in prof_stats.items()
+                          if (p in individual and (s['large'] > individual[p][0] or s['other'] > individual[p][1]))
+                          or (p not in individual and (s['large'], s['other']) in over_patterns)]
+                random.shuffle(donors)
+            else:
+                # الموازنة العادية: يتبرع الأثقل عبئاً للأخف
+                offs = reduction_offsets(settings, all_professors, neighbor_solution)
+                load = {p: s['large'] * lhw + s['other'] * ohw + offs.get(p, 0.0) for p, s in prof_stats.items()}
+                ranked = sorted(all_professors, key=lambda p: (load.get(p, 0), random.random()))
+                k = max(1, len(ranked) // 5)
+                donors = ranked[-k:][::-1]
+                recipients = ranked[:k] + ranked[k:]
+            for prof_donor in donors:
+                donatable_duties = [d for d in prof_duties[prof_donor] if (d['exam'].get('uuid'), prof_donor) not in locked_guards]
+                random.shuffle(donatable_duties)
+                for duty_to_donate in donatable_duties:
+                    exam_to_reassign = duty_to_donate['exam']
+                    idx = duty_to_donate['guard_index']
+                    for prof_recipient in _rank_recipients(list(recipients), exam_to_reassign, idx):
+                        if prof_donor == prof_recipient: continue
+                        # يُفحص الموضع المتبرَّع به نفسه (قاعة كبيرة أو أخرى)
+                        if _valid_at_position(prof_recipient, exam_to_reassign, idx, prof_assignments, prof_large_counts, settings, date_map):
+                            exam_to_reassign['guards'][idx] = prof_recipient
+                            move_made = True
+                            break
                     if move_made: break
-            else: # 40% فرصة لمحاولة التبديل الذكي للمواد لتحسين القيود المرنة
-                improvement_candidates = [p for p, s_days in prof_subject_days.items() if not s_days.issubset(prof_guard_days.get(p, set()))]
-                # مخطط المواد اليدوي (المثبَّت) لا تُبدَّل مواده
-                if improvement_candidates and not settings.get('pinnedSubjects'):
-                    prof_to_fix = random.choice(improvement_candidates)
-                    guard_days = prof_guard_days.get(prof_to_fix, set())
-                    non_guard_subject_days = prof_subject_days.get(prof_to_fix, set()) - guard_days
-                    
-                    if non_guard_subject_days and guard_days:
-                        day_from = random.choice(list(non_guard_subject_days))
-                        day_to = random.choice(list(guard_days))
-                        
-                        exam_A = next((e for e in all_exams_flat if e['date'] == day_from and e['professor'] == prof_to_fix), None)
-                        
-                        partners = [e for e in all_exams_flat if exam_A and e['date'] == day_to and e['level'] == exam_A.get('level')]
-                        locked_uuids = {u for u, _p in locked_guards}
-                        partners = [e for e in partners if e.get('uuid') not in locked_uuids]
-                        if exam_A and partners and exam_A.get('uuid') not in locked_uuids:
-                            exam_B = random.choice(partners)
+                if move_made: break
+        else: # فرصة لمحاولة التبديل الذكي للمواد لتحسين القيود المرنة
+            improvement_candidates = [p for p, s_days in prof_subject_days.items() if not s_days.issubset(prof_guard_days.get(p, set()))]
+            # مخطط المواد اليدوي (المثبَّت) لا تُبدَّل مواده
+            if improvement_candidates and not settings.get('pinnedSubjects'):
+                prof_to_fix = random.choice(improvement_candidates)
+                guard_days = prof_guard_days.get(prof_to_fix, set())
+                non_guard_subject_days = prof_subject_days.get(prof_to_fix, set()) - guard_days
 
-                            props_A = {'subject': exam_A['subject'], 'professor': exam_A['professor'], 'halls': exam_A['halls']}
-                            props_B = {'subject': exam_B['subject'], 'professor': exam_B['professor'], 'halls': exam_B['halls']}
-                            exam_A.update(props_B)
-                            exam_B.update(props_A)
+                if non_guard_subject_days and guard_days:
+                    day_from = random.choice(list(non_guard_subject_days))
+                    day_to = random.choice(list(guard_days))
 
-                            for exam in [exam_A, exam_B]:
-                                needed = (sum(guards_large_hall for h in exam.get('halls',[]) if h['type']=='كبيرة') +
-                                        sum(guards_medium_hall for h in exam.get('halls',[]) if h['type']=='متوسطة') +
-                                        sum(guards_small_hall for h in exam.get('halls',[]) if h['type']=='صغيرة'))
-                                
-                                current_guards = [g for g in exam.get('guards', []) if g != '**نقص**']
-                                if len(current_guards) > needed:
-                                    exam['guards'] = current_guards[:needed]
-                                else:
-                                    exam['guards'] = current_guards + ['**نقص**'] * (needed - len(current_guards))
+                    exam_A = next((e for e in all_exams_flat if e['date'] == day_from and e.get('professor') == prof_to_fix), None)
 
+                    partners = [e for e in all_exams_flat if exam_A and e['date'] == day_to and e['level'] == exam_A.get('level')]
+                    locked_uuids = {u for u, _p in locked_guards}
+                    partners = [e for e in partners if e.get('uuid') not in locked_uuids]
+                    if exam_A and partners and exam_A.get('uuid') not in locked_uuids:
+                        exam_B = random.choice(partners)
+
+                        props_A = {'subject': exam_A['subject'], 'professor': exam_A['professor'], 'halls': exam_A['halls']}
+                        props_B = {'subject': exam_B['subject'], 'professor': exam_B['professor'], 'halls': exam_B['halls']}
+                        exam_A.update(props_B)
+                        exam_B.update(props_A)
+
+                        for exam in [exam_A, exam_B]:
+                            needed = (sum(guards_large_hall for h in exam.get('halls',[]) if h['type']=='كبيرة') +
+                                    sum(guards_medium_hall for h in exam.get('halls',[]) if h['type']=='متوسطة') +
+                                    sum(guards_small_hall for h in exam.get('halls',[]) if h['type']=='صغيرة'))
+
+                            current_guards = [g for g in exam.get('guards', []) if g != '**نقص**']
+                            if len(current_guards) > needed:
+                                exam['guards'] = current_guards[:needed]
+                            else:
+                                exam['guards'] = current_guards + ['**نقص**'] * (needed - len(current_guards))
+                        move_made = True
+
+        if not move_made:
+            stagnation_counter += 1
+        else:
             final_neighbor = neighbor_solution
             new_cost = calculate_cost(final_neighbor, settings, all_professors, duty_patterns, date_map)
-            
+
             # حساب الفرق
             cost_diff = sum(w * (n - c) for w, n, c in zip((10, 1), new_cost[2:], current_cost[2:]))
-            
+
             # لا نقبل جاراً يزيد النقص أو الأخطاء الصارمة، ثم التلدين المحاكي على الانحراف والمرن
+            better_hard = tuple(new_cost[:2]) < tuple(current_cost[:2])
             no_worse_hard = tuple(new_cost[:2]) <= tuple(current_cost[:2])
-            if no_worse_hard and (cost_diff < 0 or random.random() < math.exp(-cost_diff / temp if temp > 0 else float('-inf'))):
+            if better_hard or (no_worse_hard and (cost_diff < 0 or random.random() < math.exp(-cost_diff / temp if temp > 0 else float('-inf')))):
                 current_solution, current_cost = final_neighbor, new_cost
-                
+
                 if new_cost < best_cost:
                     best_solution, best_cost = copy.deepcopy(current_solution), new_cost
                     log_q.put(_("... [مُحسِّن LNS v16] دورة {cycle}: حل أفضل بتكلفة = {cost}").format(cycle=i+1, cost=format_cost_tuple(best_cost)))
@@ -1032,18 +1112,18 @@ def run_unified_lns_optimizer(initial_schedule, settings, all_professors, assign
             else:
                 stagnation_counter += 1
 
-            # --- ⚡ الصدمة الكهربائية (إعادة التسخين) ⚡ ---
-            if stagnation_counter >= 500:
-                log_q.put(_("... ⚡ [تنبيه] الخوارزمية عالقة في الفخ! جاري تنشيط صدمة حرارية في الدورة {cycle} للهروب...").format(cycle=i+1))
-                temp = max(temp, initial_temp * 0.4) # نرفع درجة الحرارة لإجبارها على حركات عشوائية
-                stagnation_counter = 0 # نصفر العداد ونبدأ المحاولة من جديد
-                
-            # التبريد العادي
-            temp = max(0.1, temp * cooling_rate)
+        # --- ⚡ الصدمة الكهربائية (إعادة التسخين) ⚡ ---
+        if stagnation_counter >= stagnation_limit:
+            log_q.put(_("... ⚡ [تنبيه] الخوارزمية عالقة في الفخ! جاري تنشيط صدمة حرارية في الدورة {cycle} للهروب...").format(cycle=i+1))
+            temp = max(temp, initial_temp * 0.4) # نرفع درجة الحرارة لإجبارها على حركات عشوائية
+            stagnation_counter = 0 # نصفر العداد ونبدأ المحاولة من جديد
 
-            # --- 🕵️‍♂️ رسالة التتبع الصامتة (لتتأكد من أن الخوارزمية تعمل) ---
-            if (i + 1) % 500 == 0:
-                log_q.put(_("... ⚙️ جاري المعالجة بصمت: وصلنا للدورة {cycle} من أصل {total}...").format(cycle=i+1, total=iterations))
+        # التبريد العادي
+        temp = max(final_temp, temp * cooling_rate)
+
+        # --- 🕵️‍♂️ رسالة التتبع الصامتة (لتتأكد من أن الخوارزمية تعمل) ---
+        if (i + 1) % 500 == 0:
+            log_q.put(_("... ⚙️ جاري المعالجة بصمت: وصلنا للدورة {cycle} من أصل {total}...").format(cycle=i+1, total=iterations))
 
     log_q.put(_("✓ انتهى مُحسِّن LNS v16 بأفضل تكلفة: {cost}").format(cost=format_cost_tuple(best_cost)))
     return best_solution, True
