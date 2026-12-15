@@ -8033,3 +8033,12 @@ msgstr "Plus d’enseignants attribués nommément que l’effectif du modèle"
 
 msgid "✅ رائع! جميع القيود المرنة والحدود القصوى محترمة 100%."
 msgstr "✅ Excellent ! Toutes les contraintes souples et les limites maximales sont respectées à 100 %."
+
+msgid "النمط المستهدف لأستاذ بعينه:"
+msgstr "Modèle visé pour un enseignant précis :"
+
+msgid "السعي لأن يحرس الأستاذ المعيَّن له نمط في جدول قيود الأساتذة (عمود «النمط المستهدف») عدد القاعات الكبيرة والأخرى في نمطه بالضبط. عدم تحققه ملاحظة مرنة، لا خطأ صارم."
+msgstr "Viser à ce qu’un enseignant à qui un modèle est attribué dans le tableau des contraintes des enseignants (colonne « Modèle visé ») surveille exactement le nombre de grandes salles et d’autres salles de ce modèle. Ne pas l’atteindre est une remarque souple, pas une erreur stricte."
+
+msgid "(عقوبة: 10 نقاط عن كل أستاذ لم يتحقق نمطه، ويدخل أيضاً في حساب الانحراف)."
+msgstr "(Pénalité : 10 points par enseignant dont le modèle n’est pas atteint ; cela compte aussi dans l’écart.)"

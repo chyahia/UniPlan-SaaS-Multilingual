@@ -8637,3 +8637,12 @@ msgstr "✅ Great! All soft constraints and maximum limits are 100% respected."
 
 msgid "تحديد أنماط التوزيع المستهدفة يدوياً (يتجاوز الموازنة التلقائية للخوارزمية)"
 msgstr "Set target distribution patterns manually (overrides the algorithm's automatic balancing)"
+
+msgid "النمط المستهدف لأستاذ بعينه:"
+msgstr "Target pattern for a particular teacher:"
+
+msgid "السعي لأن يحرس الأستاذ المعيَّن له نمط في جدول قيود الأساتذة (عمود «النمط المستهدف») عدد القاعات الكبيرة والأخرى في نمطه بالضبط. عدم تحققه ملاحظة مرنة، لا خطأ صارم."
+msgstr "Aim for a teacher given a pattern in the teachers’ constraints table (“Target pattern” column) to invigilate exactly the number of large and other rooms in that pattern. Missing it is a soft note, not a hard error."
+
+msgid "(عقوبة: 10 نقاط عن كل أستاذ لم يتحقق نمطه، ويدخل أيضاً في حساب الانحراف)."
+msgstr "(Penalty: 10 points for each teacher whose pattern is not met; it also counts in the deviation.)"
