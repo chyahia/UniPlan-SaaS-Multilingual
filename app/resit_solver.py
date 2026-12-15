@@ -38,10 +38,52 @@ class StopRequested(Exception):
 
 # ==============================================================================
 
+def merged_level_incompatibles(db):
+    """مستوى مدمج («أ + ب + ج») طلبته هم طلبة مكوّناته: لا يجتمع امتحانه مع امتحان أي مكوّن منها.
+    يعيد أزواج [المدمج، المكوّن] للمكوّنات الموجودة في قائمة المستويات."""
+    levels = set(db.get('levels', []))
+    pairs = []
+    for lvl in db.get('levels', []):
+        if '+' not in lvl:
+            continue
+        for part in lvl.split('+'):
+            part = part.strip()
+            if part and part != lvl and part in levels:
+                pairs.append([lvl, part])
+    return pairs
+
+
+def effective_incompatibles(db):
+    """المستويات التي لا تجتمع: ما حدده المستخدم، ومعه كل مستوى مدمج مع مكوّناته."""
+    out = [list(p) for p in db.get('constraints', {}).get('incompatible_levels', [])
+           if isinstance(p, (list, tuple)) and len(p) == 2]
+    seen = {frozenset(p) for p in out}
+    for p in merged_level_incompatibles(db):
+        if frozenset(p) not in seen:
+            seen.add(frozenset(p))
+            out.append(p)
+    return out
+
+
+def levels_without_slots(db):
+    """المستويات التي لها مواد ولم تُحدَّد لها أي فترة أساسية أو احتياطية في جدول الأيام: لن تُبرمج موادها."""
+    with_slots = set()
+    for slots in db.get('schedule', {}).values():
+        for slot in slots:
+            with_slots.update(slot.get('primary_levels', []))
+            with_slots.update(slot.get('reserve_levels', []))
+    out = []
+    for sub in db.get('subjects', []):
+        lvl = sub.get('level')
+        if lvl and lvl not in with_slots and lvl not in out:
+            out.append(lvl)
+    return out
+
+
 def validate_schedule(db, final_dist):
     violations = []
     constraints = db.get('constraints', {})
-    incompatibles = constraints.get('incompatible_levels', [])
+    incompatibles = effective_incompatibles(db)
     prioritized_teachers = constraints.get('prioritized_teachers', [])
     carpool_pairs = constraints.get('carpool_pairs', [])
     conflict_pairs = constraints.get('conflict_pairs', [])
@@ -106,7 +148,12 @@ def validate_schedule(db, final_dist):
             
     return violations
 
-def optimize_unified_rooms(final_dist):
+def optimize_unified_rooms(final_dist, db=None):
+    """الأستاذ الذي اجتمعت مواده لمستويات عدة في فترة واحدة يُجمع طلبتها في قاعة واحدة،
+    وهي أكبر قاعات تلك المستويات (كبيرة ثم متوسطة ثم صغيرة)."""
+    room_types = (db or {}).get('rooms', {})
+    room_types = room_types if isinstance(room_types, dict) else {}
+    size = {'كبيرة': 3, 'متوسطة': 2, 'صغيرة': 1}
     for day, times in final_dist.items():
         for time_val, levels_dict in times.items():
             teacher_to_levels = {}
@@ -119,10 +166,10 @@ def optimize_unified_rooms(final_dist):
                         
             for t, lvls in teacher_to_levels.items():
                 if len(lvls) > 1:
-                    primary_lvl = lvls[0]
-                    primary_rooms = levels_dict[primary_lvl].get("rooms", {})
-                    if primary_rooms:
-                        unified_room = list(primary_rooms.keys())[0]
+                    candidates = [r for lvl in lvls for r in levels_dict[lvl].get("rooms", {})]
+                    if candidates:
+                        # عند التساوي تبقى قاعة المستوى الأول
+                        unified_room = max(candidates, key=lambda r: size.get(room_types.get(r), 0))
                     else:
                         unified_room = _("قاعة مدمجة")
                     for lvl in lvls:
@@ -136,7 +183,7 @@ def build_teacher_focused_schedule(db, sub_info_list, randomize=False, destructi
     schedule = db.get('schedule', {})
     levels = db.get('levels', [])
     constraints = db.get('constraints', {})
-    incompatibles = constraints.get('incompatible_levels', [])
+    incompatibles = effective_incompatibles(db)
     prioritized_teachers = constraints.get('prioritized_teachers', [])
     carpool_pairs = constraints.get('carpool_pairs', [])
     conflict_pairs = constraints.get('conflict_pairs', [])
@@ -311,7 +358,7 @@ def build_student_focused_schedule(db, sub_info_list, randomize=False, destructi
     schedule = db.get('schedule', {})
     levels = db.get('levels', [])
     constraints = db.get('constraints', {})
-    incompatibles = constraints.get('incompatible_levels', [])
+    incompatibles = effective_incompatibles(db)
     prioritized_teachers = constraints.get('prioritized_teachers', [])
     carpool_pairs = constraints.get('carpool_pairs', [])
     conflict_pairs = constraints.get('conflict_pairs', [])
@@ -558,12 +605,16 @@ def run_distribution(db, duration=5, destruction_rate=25, progress_callback=None
             last_ui_update = current_time
 
     if best_dist:
-        best_dist = optimize_unified_rooms(best_dist)
+        best_dist = optimize_unified_rooms(best_dist, db)
 
     final_violations = []
     unassigned_list = best_unassigned
+    no_slots = set(levels_without_slots(db))
     for s in unassigned_list:
-        final_violations.append(_("❌ المادة '{s_name}' ({s_level}): لم تُبرمج! كل الأوقات المتاحة تسبب تعارضاً.").format(s_name=s['name'], s_level=s['level']))
+        if s['level'] in no_slots:
+            final_violations.append(_("❌ المادة '{s_name}' ({s_level}): لم تُبرمج! لم تُحدَّد لمستواها أي فترة أساسية أو احتياطية في «الأيام والأوقات».").format(s_name=s['name'], s_level=s['level']))
+        else:
+            final_violations.append(_("❌ المادة '{s_name}' ({s_level}): لم تُبرمج! كل الأوقات المتاحة تسبب تعارضاً.").format(s_name=s['name'], s_level=s['level']))
 
     if best_dist:
         eval_violations = validate_schedule(db, best_dist)

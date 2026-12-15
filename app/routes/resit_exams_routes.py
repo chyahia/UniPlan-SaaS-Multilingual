@@ -695,7 +695,9 @@ def generate_schedule():
     db_dict = load_full_db()
     # جلب المخالفات من التوليد السابق إن وجدت
     app_state = {'is_generated': 'final_schedule' in db_dict, 'violations': db_dict.get('final_violations', [])}
-    return render_template('resit_exams/generate_schedule.html', db=db_dict, app_state=app_state)
+    from app.resit_solver import levels_without_slots
+    return render_template('resit_exams/generate_schedule.html', db=db_dict, app_state=app_state,
+                           levels_without_slots=levels_without_slots(db_dict))
 
 # ==========================================
 # 🌟 مسارات تشغيل الخوارزمية (SaaS & Desktop)

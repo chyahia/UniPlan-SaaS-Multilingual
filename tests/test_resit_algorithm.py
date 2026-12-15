@@ -45,3 +45,48 @@ def test_subject_of_a_teacher_missing_from_the_list_does_not_crash():
     db['teachers'] = TEACHERS[1:]
     dist, _v = run_distribution(db, duration=1, destruction_rate=25, is_teacher_focused=True)
     assert sum(len(l) for t in dist.values() for l in t.values()) == 15
+
+
+def _merged_db():
+    """مستوى مدمج «L1 + L2» له مادة، ولا قيد تعارض مسجَّل بينه وبين مكوّنيه."""
+    db = _db({})
+    merged = 'L1 + L2'
+    db['levels'] = LEVELS + [merged]
+    for slots in db['schedule'].values():
+        for slot in slots:
+            key = 'primary_levels' if slot['time'] != '13:00' else 'reserve_levels'
+            slot[key] = slot[key] + [merged]
+    db['subjects'].append({'name': 'SM', 'level': merged})
+    db['level_rooms'][merged] = ['RM']
+    return db
+
+
+@pytest.mark.parametrize('teacher_focused', [False, True], ids=['students', 'teachers'])
+def test_merged_level_never_meets_its_components(teacher_focused):
+    from app.resit_solver import run_distribution, effective_incompatibles
+    db = _merged_db()
+    assert sorted(map(sorted, effective_incompatibles(db))) == [['L1', 'L1 + L2'], ['L1 + L2', 'L2']]
+    dist, violations = run_distribution(db, duration=1, destruction_rate=25, is_teacher_focused=teacher_focused)
+    assert violations == []
+    for times in dist.values():
+        for levels in times.values():
+            if 'L1 + L2' in levels:
+                assert 'L1' not in levels and 'L2' not in levels
+
+
+def test_level_without_periods_is_reported_clearly():
+    from app.resit_solver import run_distribution, levels_without_slots
+    db = _db({})
+    db['levels'] = LEVELS + ['L4']
+    db['subjects'].append({'name': 'S40', 'level': 'L4'})
+    assert levels_without_slots(db) == ['L4']
+    dist, violations = run_distribution(db, duration=1, destruction_rate=25)
+    assert len(violations) == 1 and 'S40' in violations[0] and 'لم تُحدَّد لمستواها' in violations[0]
+
+
+def test_merged_room_is_the_largest():
+    from app.resit_solver import optimize_unified_rooms
+    dist = {'d1': {'08:00': {'L1': {'subject': 'a', 'subject_teachers': ['T0'], 'rooms': {'ق1': ['T0']}},
+                             'L2': {'subject': 'b', 'subject_teachers': ['T0'], 'rooms': {'مدرج': ['T0']}}}}}
+    out = optimize_unified_rooms(dist, {'rooms': {'ق1': 'صغيرة', 'مدرج': 'كبيرة'}})
+    assert out['d1']['08:00']['L1']['rooms'] == {'مدرج': ['T0']} == out['d1']['08:00']['L2']['rooms']

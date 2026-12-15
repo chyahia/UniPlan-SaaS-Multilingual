@@ -38,6 +38,7 @@
                     <button type="submit" class="btn btn-danger w-100 fw-bold shadow-sm" data-confirm="{{ _('هل أنت متأكد؟ سيقوم النظام بالبحث عن أي مستوى يحتوي على علامة (+) وإضافة قيد تعارض بينه وبين مستوياته الفرعية آلياً.') }}" onclick="return confirm(this.getAttribute('data-confirm'));">
                         {{ _('🤖 استخراج آلي للمستويات المشتركة') }}
                     </button>
+                    <small class="text-muted d-block mt-1">{{ _('ويُطبَّق هذا التعارض أثناء التوزيع تلقائياً، ولو لم يُضغط الزر.') }}</small>
                 </form>
                 <hr>
                 <ul class="list-group">

@@ -5,6 +5,15 @@
     {{ _('التوزيع الذكي والتصدير') }}
 </h2>
 
+{% if levels_without_slots %}
+<div class="alert alert-danger shadow-sm" id="levelsWithoutSlots">
+    <h6 class="fw-bold mb-2">{{ _('⚠️ مستويات لها مواد ولم تُحدَّد لها أي فترة أساسية أو احتياطية في «الأيام والأوقات»، فلن تُبرمج موادها:') }}</h6>
+    <ul class="mb-0">
+        {% for lvl in levels_without_slots %}<li>{{ lvl }}</li>{% endfor %}
+    </ul>
+</div>
+{% endif %}
+
 <div class="card shadow-sm border-primary mb-5">
     <div class="card-body p-4">
         <!-- ✨ التعديل هنا: منع الإرسال الافتراضي (Enter) وربطه بالدالة مباشرة ✨ -->

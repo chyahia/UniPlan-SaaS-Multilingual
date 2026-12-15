@@ -8813,3 +8813,12 @@ msgstr "Aim for a teacher marked in the “Reduction” column to have one, two 
 
 msgid "... يستمر التحسين مع محاولة سد النقص الباقي."
 msgstr "... Optimisation continues, trying to fill the remaining shortage."
+
+msgid "❌ المادة '{s_name}' ({s_level}): لم تُبرمج! لم تُحدَّد لمستواها أي فترة أساسية أو احتياطية في «الأيام والأوقات»."
+msgstr "❌ Subject '{s_name}' ({s_level}): not scheduled! No main or backup period is set for its level in “Days and Times”."
+
+msgid "⚠️ مستويات لها مواد ولم تُحدَّد لها أي فترة أساسية أو احتياطية في «الأيام والأوقات»، فلن تُبرمج موادها:"
+msgstr "⚠️ Levels that have subjects but no main or backup period in “Days and Times”; their subjects will not be scheduled:"
+
+msgid "ويُطبَّق هذا التعارض أثناء التوزيع تلقائياً، ولو لم يُضغط الزر."
+msgstr "This incompatibility is also applied automatically during distribution, even if the button is not pressed."

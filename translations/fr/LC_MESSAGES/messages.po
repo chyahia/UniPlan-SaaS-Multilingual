@@ -8209,3 +8209,12 @@ msgstr "Viser à ce qu'un enseignant marqué dans la colonne « Allègement » a
 
 msgid "... يستمر التحسين مع محاولة سد النقص الباقي."
 msgstr "... L'optimisation continue en essayant de combler le manque restant."
+
+msgid "❌ المادة '{s_name}' ({s_level}): لم تُبرمج! لم تُحدَّد لمستواها أي فترة أساسية أو احتياطية في «الأيام والأوقات»."
+msgstr "❌ Matière '{s_name}' ({s_level}) : non programmée ! Aucun créneau principal ou de réserve n'est défini pour son niveau dans « Jours et horaires »."
+
+msgid "⚠️ مستويات لها مواد ولم تُحدَّد لها أي فترة أساسية أو احتياطية في «الأيام والأوقات»، فلن تُبرمج موادها:"
+msgstr "⚠️ Niveaux ayant des matières mais aucun créneau principal ou de réserve dans « Jours et horaires » ; leurs matières ne seront pas programmées :"
+
+msgid "ويُطبَّق هذا التعارض أثناء التوزيع تلقائياً، ولو لم يُضغط الزر."
+msgstr "Cette incompatibilité est aussi appliquée automatiquement lors de la répartition, même sans appuyer sur le bouton."
