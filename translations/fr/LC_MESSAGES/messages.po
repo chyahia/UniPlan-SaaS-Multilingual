@@ -8042,3 +8042,15 @@ msgstr "Viser à ce qu’un enseignant à qui un modèle est attribué dans le t
 
 msgid "(عقوبة: 10 نقاط عن كل أستاذ لم يتحقق نمطه، ويدخل أيضاً في حساب الانحراف)."
 msgstr "(Pénalité : 10 points par enseignant dont le modèle n’est pas atteint ; cela compte aussi dans l’écart.)"
+
+msgid "حراسة الامتحانات"
+msgstr "Surveillance des examens"
+
+msgid "حراسة الامتحانات السداسية والامتحانات الاستدراكية: توزيع الحراسات، وتحقيق التوازن العادل، وتوليد جداول الامتحانات."
+msgstr "Surveillance des examens semestriels et de rattrapage : répartition des surveillances, équilibre équitable et génération des plannings d’examens."
+
+msgid "اختر نوع الامتحانات"
+msgstr "Choisissez le type d’examens"
+
+msgid "↩️ حراسة الامتحانات"
+msgstr "↩️ Surveillance des examens"

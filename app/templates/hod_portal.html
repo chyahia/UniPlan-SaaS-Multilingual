@@ -220,13 +220,20 @@
 
         <div class="header">
             <div style="font-size: 42px; margin-bottom: 4px;">🏛️</div>
+            {% if view == 'invigilation' %}
+            <h1>{{ _('حراسة الامتحانات') }}</h1>
+            <p>{{ _('اختر نوع الامتحانات') }}</p>
+            <a href="/" style="display: inline-block; margin-top: 8px; color: #2980b9; font-weight: bold; text-decoration: none;">↩️ {{ _('العودة للبوابة') }}</a>
+            {% else %}
             <h1>{{ _('مرحباً بك في منصة UniPlan السحابية') }}</h1>
             <p>{{ _('بوابة رئيس القسم - يرجى اختيار النظام لإدارة العمليات الأكاديمية') }}</p>
+            {% endif %}
         </div>
 
         <div class="cards-wrapper">
             
-            {% if tenant.has_teaching %}
+            {% if view == 'invigilation' %}
+            {% elif tenant.has_teaching %}
             <a href="/teaching" class="system-card teaching">
                 <div class="card-icon">🗓️</div>
                 <div class="card-title">{{ _('نظام الجداول الدراسية') }}</div>
@@ -243,6 +250,8 @@
             </div>
             {% endif %}
 
+            {% if view == 'invigilation' %}
+            {# صفحة «حراسة الامتحانات»: الاختيار بين السداسية والاستدراكية #}
             {% if tenant.has_exams %}
             <a href="/exams" class="system-card exams">
                 <div class="card-icon">🎓</div>
@@ -272,6 +281,23 @@
             <div class="system-card" style="opacity: 0.6; filter: grayscale(100%); cursor: not-allowed; border-top-color: #95a5a6;">
                 <div class="card-icon" style="background: #ecf0f1; color: #7f8c8d;">🔒</div>
                 <div class="card-title" style="color: #7f8c8d;">{{ _('الامتحانات الاستدراكية') }}</div>
+                <div class="card-desc">{{ _('هذا النظام غير مفعل لقسمك حالياً. يرجى التواصل مع الإدارة المركزية لتفعيله.') }}</div>
+                <div class="card-btn" style="background: #95a5a6;">{{ _('غير مصرح') }}</div>
+            </div>
+            {% endif %}
+
+            {% elif tenant.has_exams %}
+            <a href="/invigilation" class="system-card exams">
+                <div class="card-icon">🎓</div>
+                <div class="card-title">{{ _('حراسة الامتحانات') }}</div>
+                {% set term_lbl = current_term_label('exams') %}<div class="term-badge{{ '' if term_lbl else ' term-unset' }}">📅 {{ term_lbl or _('لم يُحدَّد السداسي بعد') }}</div>
+                <div class="card-desc">{{ _('حراسة الامتحانات السداسية والامتحانات الاستدراكية: توزيع الحراسات، وتحقيق التوازن العادل، وتوليد جداول الامتحانات.') }}</div>
+                <div class="card-btn">{{ _('الدخول للنظام') }}</div>
+            </a>
+            {% else %}
+            <div class="system-card" style="opacity: 0.6; filter: grayscale(100%); cursor: not-allowed; border-top-color: #95a5a6;">
+                <div class="card-icon" style="background: #ecf0f1; color: #7f8c8d;">🔒</div>
+                <div class="card-title" style="color: #7f8c8d;">{{ _('حراسة الامتحانات') }}</div>
                 <div class="card-desc">{{ _('هذا النظام غير مفعل لقسمك حالياً. يرجى التواصل مع الإدارة المركزية لتفعيله.') }}</div>
                 <div class="card-btn" style="background: #95a5a6;">{{ _('غير مصرح') }}</div>
             </div>

@@ -8646,3 +8646,15 @@ msgstr "Aim for a teacher given a pattern in the teachers’ constraints table (
 
 msgid "(عقوبة: 10 نقاط عن كل أستاذ لم يتحقق نمطه، ويدخل أيضاً في حساب الانحراف)."
 msgstr "(Penalty: 10 points for each teacher whose pattern is not met; it also counts in the deviation.)"
+
+msgid "حراسة الامتحانات"
+msgstr "Exam Invigilation"
+
+msgid "حراسة الامتحانات السداسية والامتحانات الاستدراكية: توزيع الحراسات، وتحقيق التوازن العادل، وتوليد جداول الامتحانات."
+msgstr "Semester and resit exam invigilation: distributing duties, balancing fairly and generating exam schedules."
+
+msgid "اختر نوع الامتحانات"
+msgstr "Choose the type of exams"
+
+msgid "↩️ حراسة الامتحانات"
+msgstr "↩️ Exam Invigilation"
