@@ -8822,3 +8822,12 @@ msgstr "⚠️ Levels that have subjects but no main or backup period in “Days
 
 msgid "ويُطبَّق هذا التعارض أثناء التوزيع تلقائياً، ولو لم يُضغط الزر."
 msgstr "This incompatibility is also applied automatically during distribution, even if the button is not pressed."
+
+msgid "التخفيف عن أساتذة (عددهم {n}): يُعطى كلٌّ منهم النمط «{p}» منقوصاً منه. فيبقى من الحراسات الكبيرة {l} ومن الأخرى {o}، وتوزّعها الخوارزمية تلقائياً على أنماط الباقين دون تجاوز الحد الأقصى للحراسات، وتذكر في سجل التوليد ما عدّلته."
+msgstr "Reduced invigilation for teachers ({n}): each is given the pattern “{p}” minus the reduction. This leaves {l} large-hall and {o} other duties, which the algorithm adds automatically to the others' patterns without exceeding the duty limits, and reports the change in the generation log."
+
+msgid "ℹ️ التخفيف ترك حراسات بلا نمط، فعُدّلت أعداد الأنماط المستهدفة للباقين لتطابق مجموع الحراسات: {changes}"
+msgstr "ℹ️ The reductions left duties with no pattern, so the target pattern counts of the others were adjusted to match the total duties: {changes}"
+
+msgid "⚠️ تعذّر توزيع الباقي كله دون تجاوز الحد الأقصى للحراسات (كبيرة: {l}، أخرى: {o})، فسيخرج بعض الأساتذة عن أنماطهم."
+msgstr "⚠️ Not all of the remainder could be placed within the duty limits (large: {l}, other: {o}), so some teachers will be off their patterns."

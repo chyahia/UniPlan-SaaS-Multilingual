@@ -343,19 +343,10 @@ def calculate_cost(schedule, settings, all_professors, duty_patterns, date_map):
     custom_target_patterns = settings.get('customTargetPatterns', [])
 
     if enable_custom_targets and custom_target_patterns:
-        target_counts = Counter((p['large'], p['other']) for p in custom_target_patterns for _dummy in range(p.get('count', 0)))
-        # المعيَّنون بالاسم: يُحاسَب كلٌّ منهم على نمطه هو، ويُطرحون من أعداد الأنماط قبل مقارنة الباقين
-        named = {p: t for p, t in named_targets(settings).items() if p in prof_stats}
-        # المخفَّف عنهم: يُحاسَب كلٌّ على نمط أخف، ويأخذ مكان واحد من النمط الأساسي
-        reduced, base = reduced_targets(settings)
-        reduced = {p: t for p, t in reduced.items() if p in prof_stats}
-        named_mismatch = sum(1 for p, t in list(named.items()) + list(reduced.items())
-                             if (prof_stats[p]['large'], prof_stats[p]['other']) != t)
-        target_counts.subtract(Counter(named.values()))
-        if base and reduced:
-            target_counts.subtract(Counter({base: len(reduced)}))
-        target_counts = Counter({k: v for k, v in target_counts.items() if v > 0})
-        actual_counts = Counter((s['large'], s['other']) for p, s in prof_stats.items() if p not in named and p not in reduced)
+        # الأنماط المستهدفة (ومنها تصحيحها بعد التخفيف) كما يراها البحث نفسه
+        individual, target_counts, actual_counts = _pattern_view(
+            settings, prof_stats, _guard_totals(all_exams_flat, guards_large_hall))
+        named_mismatch = sum(1 for p, t in individual.items() if (prof_stats[p]['large'], prof_stats[p]['other']) != t)
         total_deviation = sum(abs(actual_counts.get(p, 0) - target_counts.get(p, 0)) for p in set(target_counts.keys()) | set(actual_counts.keys()))
         deviation_component = (total_deviation + 2 * named_mismatch) * 2.0
     else:
@@ -806,6 +797,7 @@ def _make_candidate_ranker(settings, duty_patterns, date_map, all_exams, per_lar
             owner_days[owner].add(exam['date'])
     use_targets = bool(settings.get('enableCustomTargets') and settings.get('customTargetPatterns'))
     w_large = float(settings.get('largeHallWeight', 3.0))
+    totals = _guard_totals(all_exams, per_large)
 
     def rank(candidates, exam, idx, prof_assignments, prof_large_counts, prof_workload):
         date = exam['date']
@@ -815,7 +807,7 @@ def _make_candidate_ranker(settings, duty_patterns, date_map, all_exams, per_lar
             stats = {p: {'large': prof_large_counts.get(p, 0),
                          'other': len(prof_assignments.get(p, [])) - prof_large_counts.get(p, 0)}
                      for p in set(prof_assignments) | set(candidates)}
-            view = _pattern_view(settings, stats)
+            view = _pattern_view(settings, stats, totals)
 
         def day_idx(ds):
             return {date_map.get(x) for x in ds if date_map.get(x) is not None}
@@ -981,7 +973,94 @@ def run_large_neighborhood_search(
 # ===================================================================
 # 6. المحرك الشامل (Unified LNS V16) - هجين يجمع الإصلاح والتحسين
 # ===================================================================
-def _pattern_view(settings, prof_stats):
+def _guard_totals(exams, per_large):
+    """عدد مواضع الحراسة في الجدول: (في القاعات الكبيرة، في غيرها)، ومنها مواضع النقص."""
+    total_large = sum(_large_slots(e, per_large) for e in exams)
+    return total_large, sum(len(e.get('guards', [])) for e in exams) - total_large
+
+
+def _adjust_targets(targets, need_large, need_other, settings):
+    """التخفيف يترك حراسات لا نمط لها: تُوزَّع على أنماط الباقين ليطابق مجموعُها مجموعَ الحراسات.
+    كل وحدة ناقصة تُعطى لأخف الأنماط عبئاً مما يقبلها دون تجاوز الحد الأقصى للحراسات
+    وحد القاعات الكبيرة؛ والحراسة الكبيرة إن لم تُقبل زيادةً تؤخذ مكان حراسة أخرى (تبادل).
+    وكل وحدة زائدة تُنقص من أثقل الأنماط. يعيد الأنماط بعد التصحيح."""
+    t = Counter({k: v for k, v in targets.items() if v > 0})
+    max_s = _parse_limit(settings.get('maxShifts'), '0')
+    max_l = _parse_limit(settings.get('maxLargeHallShifts'), '2')
+    wl, wo = float(settings.get('largeHallWeight', 3.0)), float(settings.get('otherHallWeight', 1.0))
+    load = lambda k: k[0] * wl + k[1] * wo
+    dl = need_large - sum(k[0] * c for k, c in t.items())
+    do = need_other - sum(k[1] * c for k, c in t.items())
+
+    def move(old, new):
+        t[old] -= 1
+        if t[old] <= 0:
+            del t[old]
+        t[new] += 1
+
+    for _guard in range(1000):
+        if dl > 0:
+            opts = []
+            for (l, o) in t:
+                if l + 1 <= max_l and l + o + 1 <= max_s:
+                    opts.append((load((l + 1, o)), 0, (l, o), (l + 1, o)))
+                if o >= 1 and l + 1 <= max_l:
+                    opts.append((load((l + 1, o - 1)), 1, (l, o), (l + 1, o - 1)))
+            if not opts:
+                break
+            _w, swap, old, new = min(opts)
+            move(old, new)
+            dl -= 1
+            do += swap
+        elif do > 0:
+            opts = [(load((l, o + 1)), (l, o)) for (l, o) in t if l + o + 1 <= max_s]
+            if not opts:
+                break
+            _w, (l, o) = min(opts)
+            move((l, o), (l, o + 1))
+            do -= 1
+        elif dl < 0:
+            opts = [(-load(k), k) for k in t if k[0] >= 1]
+            if not opts:
+                break
+            _w, (l, o) = min(opts)
+            move((l, o), (l - 1, o))
+            dl += 1
+        elif do < 0:
+            opts = [(-load(k), k) for k in t if k[1] >= 1]
+            if not opts:
+                break
+            _w, (l, o) = min(opts)
+            move((l, o), (l, o - 1))
+            do += 1
+        else:
+            break
+    return t
+
+
+def target_adjustment_note(settings, schedule, all_professors):
+    """رسالة للسجل: كيف عُدّلت أعداد الأنماط المستهدفة بعد التخفيف (أو None إن لم يلزم تعديل)."""
+    if not (settings.get('enableCustomTargets') and settings.get('customTargetPatterns')):
+        return None
+    stats = {p: {'large': 0, 'other': 0} for p in all_professors}
+    exams = [e for d in schedule.values() for sl in d.values() for e in sl]
+    totals = _guard_totals(exams, int(settings.get('guardsLargeHall', 4)))
+    individual, before, _a = _pattern_view(settings, stats)
+    _i, after, _a = _pattern_view(settings, stats, totals)
+    if before == after:
+        return None
+    changes = ['{l}+{o}: {a} → {b}'.format(l=k[0], o=k[1], a=before.get(k, 0), b=after.get(k, 0))
+               for k in sorted(set(before) | set(after), key=lambda k: (-k[0], -k[1]))
+               if before.get(k, 0) != after.get(k, 0)]
+    note = _("ℹ️ التخفيف ترك حراسات بلا نمط، فعُدّلت أعداد الأنماط المستهدفة للباقين لتطابق مجموع الحراسات: {changes}").format(changes='، '.join(changes))
+    left_l = totals[0] - sum(t[0] for t in individual.values()) - sum(k[0] * c for k, c in after.items())
+    left_o = totals[1] - sum(t[1] for t in individual.values()) - sum(k[1] * c for k, c in after.items())
+    if left_l or left_o:
+        note += '\n' + _("⚠️ تعذّر توزيع الباقي كله دون تجاوز الحد الأقصى للحراسات (كبيرة: {l}، أخرى: {o})، فسيخرج بعض الأساتذة عن أنماطهم.").format(l=left_l, o=left_o)
+    return note
+
+
+def _pattern_view(settings, prof_stats, totals=None):
     """مع الأنماط المستهدفة: (أهداف فردية {أستاذ: (كبيرة، أخرى)}، أعداد الأنماط للباقين، الأعداد الفعلية للباقين).
     الفرديون: المعيَّنون بالاسم والمخفَّف عنهم، كما في دالة التكلفة."""
     targets = Counter()
@@ -998,6 +1077,10 @@ def _pattern_view(settings, prof_stats):
         targets.subtract(Counter({base: len(reduced)}))
     individual.update(reduced)
     targets = Counter({k: v for k, v in targets.items() if v > 0})
+    if reduced and totals is not None:
+        # التخفيف يترك حراسات بلا نمط: تُوزَّع على أنماط الباقين ليطابق المجموع
+        targets = _adjust_targets(targets, totals[0] - sum(t[0] for t in individual.values()),
+                                  totals[1] - sum(t[1] for t in individual.values()), settings)
     actual = Counter((s['large'], s['other']) for p, s in prof_stats.items() if p not in individual)
     return individual, targets, actual
 
@@ -1462,6 +1545,74 @@ def _apply_relocation_move(schedule, all_exams_flat, prof_subject_days, prof_gua
                             prof_assignments, prof_large_counts, date_map)
 
 
+def _pattern_swap_move(prof_duties, prof_assignments, prof_large_counts, prof_stats, settings, date_map,
+                       locked_guards, all_professors, per_large, totals=None):
+    """مع الأنماط المستهدفة: يتبادل أستاذان حراستين من نوعين مختلفين (كبيرة بأخرى)،
+    فيقترب كلاهما من نمطه دون أن يتغير عدد حراسات أي منهما.
+    حركة التبرع وحدها تغيّر عددي الأستاذين معاً، فلا تصل إلى نمط مثل (1، 4) من (3، 2)."""
+    individual, targets, actual = _pattern_view(settings, prof_stats, totals)
+    over = {k for k, a in actual.items() if a > targets.get(k, 0)}
+
+    def dist(p, st):
+        t = individual[p]
+        return abs(st[0] - t[0]) + abs(st[1] - t[1])
+
+    donors = [p for p, s in prof_stats.items()
+              if (p in individual and (s['large'], s['other']) != individual[p])
+              or (p not in individual and (s['large'], s['other']) in over)]
+    random.shuffle(donors)
+    for p in donors[:6]:
+        s = prof_stats[p]
+        if p in individual:
+            tl, to = individual[p]
+            if s['large'] > tl and s['other'] < to:
+                give_large = True
+            elif s['large'] < tl and s['other'] > to:
+                give_large = False
+            else:
+                continue
+        else:
+            give_large = random.random() < 0.5
+        mine = [d for d in prof_duties.get(p, [])
+                if (d['guard_index'] < _large_slots(d['exam'], per_large)) == give_large
+                and (d['exam'].get('uuid'), p) not in locked_guards]
+        random.shuffle(mine)
+        qs = [q for q in all_professors if q != p and q in prof_stats]
+        random.shuffle(qs)
+        for q in qs:
+            sq = (prof_stats[q]['large'], prof_stats[q]['other'])
+            newq = (sq[0] + (1 if give_large else -1), sq[1] + (-1 if give_large else 1))
+            if min(newq) < 0:
+                continue
+            if q in individual:
+                if dist(q, newq) >= dist(q, sq):
+                    continue
+            elif not (actual.get(newq, 0) < targets.get(newq, 0) or sq in over):
+                continue
+            theirs = [d for d in prof_duties.get(q, [])
+                      if (d['guard_index'] < _large_slots(d['exam'], per_large)) != give_large
+                      and (d['exam'].get('uuid'), q) not in locked_guards]
+            random.shuffle(theirs)
+            for d1 in mine[:4]:
+                for d2 in theirs[:4]:
+                    e1, i1, e2, i2 = d1['exam'], d1['guard_index'], d2['exam'], d2['guard_index']
+                    if q in e1.get('guards', []) or p in e2.get('guards', []):
+                        continue
+                    saved = (prof_assignments[p], prof_assignments[q], prof_large_counts[p], prof_large_counts[q])
+                    prof_assignments[p] = [e for e in saved[0] if e is not e1]
+                    prof_assignments[q] = [e for e in saved[1] if e is not e2]
+                    prof_large_counts[p] -= int(give_large)
+                    prof_large_counts[q] -= int(not give_large)
+                    ok = _valid_at_position(q, e1, i1, prof_assignments, prof_large_counts, settings, date_map) and \
+                        _valid_at_position(p, e2, i2, prof_assignments, prof_large_counts, settings, date_map)
+                    prof_assignments[p], prof_assignments[q], prof_large_counts[p], prof_large_counts[q] = saved
+                    if ok:
+                        e1['guards'][i1] = q
+                        e2['guards'][i2] = p
+                        return True
+    return False
+
+
 def run_unified_lns_optimizer(initial_schedule, settings, all_professors, assignments, duty_patterns, date_map, all_subjects, log_q, all_levels_list, locked_guards=set(), stop_event=None):
     log_q.put(_(">>> بدء تشغيل المُحسِّن الهجين (V16)..."))
 
@@ -1559,6 +1710,8 @@ def run_unified_lns_optimizer(initial_schedule, settings, all_professors, assign
                 if guard in prof_stats:
                     prof_stats[guard]['large' if idx < large_needed else 'other'] += 1
 
+        totals = _guard_totals(all_exams_flat, guards_large_hall)
+
         def _large_pos(exam, idx):
             return idx < sum(guards_large_hall for h in exam.get('halls', []) if h.get('type') == 'كبيرة')
 
@@ -1566,7 +1719,7 @@ def run_unified_lns_optimizer(initial_schedule, settings, all_professors, assign
             """مع الأنماط المستهدفة: يُقدَّم من يقرّبه الاستلام من نمط ناقص (أو من هدفه الفردي)."""
             if not use_targets:
                 return candidates
-            individual, targets, actual = _pattern_view(settings, prof_stats)
+            individual, targets, actual = _pattern_view(settings, prof_stats, totals)
             big = _large_pos(exam, idx)
             def gain(p):
                 s = prof_stats.get(p, {'large': 0, 'other': 0})
@@ -1607,8 +1760,12 @@ def run_unified_lns_optimizer(initial_schedule, settings, all_professors, assign
                                                    prof_assignments, prof_large_counts, date_map, prefer='hard')
         elif tool_choice < 0.6: # فرصة لمحاولة تحسين الانحراف والموازنة
             recipients = list(all_professors)
+            if use_targets and random.random() < 0.5:
+                # تبادل حراسة كبيرة بأخرى بين أستاذين: يقرّب النمطين دون تغيير عدد حراسات أيٍّ منهما
+                move_made = _pattern_swap_move(prof_duties, prof_assignments, prof_large_counts, prof_stats, settings,
+                                               date_map, locked_guards, all_professors, guards_large_hall, totals)
             if use_targets:
-                individual, targets, actual = _pattern_view(settings, prof_stats)
+                individual, targets, actual = _pattern_view(settings, prof_stats, totals)
                 over_patterns = {p for p, a in actual.items() if a > targets.get(p, 0)}
                 donors = [p for p, s in prof_stats.items()
                           if (p in individual and (s['large'] > individual[p][0] or s['other'] > individual[p][1]))
@@ -1622,7 +1779,7 @@ def run_unified_lns_optimizer(initial_schedule, settings, all_professors, assign
                 k = max(1, len(ranked) // 5)
                 donors = ranked[-k:][::-1]
                 recipients = ranked[:k] + ranked[k:]
-            for prof_donor in donors:
+            for prof_donor in (donors if not move_made else []):
                 donatable_duties = [d for d in prof_duties[prof_donor] if (d['exam'].get('uuid'), prof_donor) not in locked_guards]
                 random.shuffle(donatable_duties)
                 for duty_to_donate in donatable_duties:

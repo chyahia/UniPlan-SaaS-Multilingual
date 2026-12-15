@@ -89,3 +89,34 @@ def test_vns_still_balances_when_a_hard_error_cannot_be_fixed():
     after = calculate_cost(best, settings, profs, patterns, date_map)
     assert after[1] == before[1] == 1
     assert after[2] < before[2]
+
+
+def test_reduction_leftover_is_added_to_the_other_patterns_within_limits():
+    """مثال القسم: «-1» لأستاذ من (2، 4) يترك حراسة كبيرة. مع حد 6 حراسات و3 كبيرة لا يقبلها
+    (2، 4) ولا (3، 2) زيادةً، فيصير أستاذ من (2، 4) إلى (3، 3)، ثم أستاذ من (3، 2) إلى (3، 3)."""
+    from collections import Counter
+    from app.services.exams_algorithms import _adjust_targets
+    settings = {'maxShifts': '6', 'maxLargeHallShifts': '3', 'largeHallWeight': 2, 'otherHallWeight': 1}
+    before = Counter({(3, 3): 3, (3, 2): 14, (2, 4): 21})
+    after = _adjust_targets(before, 94, 121, settings)
+    assert after == Counter({(3, 3): 5, (3, 2): 13, (2, 4): 20})
+    assert sum(k[0] * c for k, c in after.items()) == 94 and sum(k[1] * c for k, c in after.items()) == 121
+
+
+def test_pattern_swap_exchanges_a_large_duty_for_another():
+    """«أ» نمطه بالاسم (0 كبيرة، 1 أخرى) وله حراسة كبيرة، و«ب» له حراسة أخرى والمطلوب للباقين (1، 0):
+    يتبادلان، ولا يتغير عدد حراسات أيٍّ منهما."""
+    from app.services.exams_algorithms import _pattern_swap_move, _guard_loads
+    big = [{'name': 'مدرج', 'type': 'كبيرة'}]
+    small = [{'name': 'قاعة', 'type': 'صغيرة'}]
+    e1 = dict(_exam(D1, '08:00', ['أ'], 'e1'), halls=big)
+    e2 = dict(_exam(D2, '08:00', ['ب'], 'e2'), halls=small)
+    settings = {'guardsLargeHall': 1, 'maxShifts': '6', 'maxLargeHallShifts': '3', 'enableCustomTargets': True,
+                'customTargetPatterns': [{'large': 0, 'other': 1, 'count': 1}, {'large': 1, 'other': 0, 'count': 1}],
+                'professorTargets': {'أ': '0-1'}, 'dutyPatterns': {'أ': 'unlimited', 'ب': 'unlimited'}}
+    assignments, large, _load = _guard_loads([e1, e2], 1, 3.0, 1.0)
+    stats = {'أ': {'large': 1, 'other': 0}, 'ب': {'large': 0, 'other': 1}}
+    duties = {'أ': [{'exam': e1, 'guard_index': 0}], 'ب': [{'exam': e2, 'guard_index': 0}]}
+    assert _pattern_swap_move(duties, assignments, large, stats, settings, build_date_map([D1, D2]),
+                              set(), ['أ', 'ب'], 1, (1, 1))
+    assert e1['guards'] == ['ب'] and e2['guards'] == ['أ']

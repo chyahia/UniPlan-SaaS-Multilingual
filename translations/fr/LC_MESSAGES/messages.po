@@ -8218,3 +8218,12 @@ msgstr "⚠️ Niveaux ayant des matières mais aucun créneau principal ou de r
 
 msgid "ويُطبَّق هذا التعارض أثناء التوزيع تلقائياً، ولو لم يُضغط الزر."
 msgstr "Cette incompatibilité est aussi appliquée automatiquement lors de la répartition, même sans appuyer sur le bouton."
+
+msgid "التخفيف عن أساتذة (عددهم {n}): يُعطى كلٌّ منهم النمط «{p}» منقوصاً منه. فيبقى من الحراسات الكبيرة {l} ومن الأخرى {o}، وتوزّعها الخوارزمية تلقائياً على أنماط الباقين دون تجاوز الحد الأقصى للحراسات، وتذكر في سجل التوليد ما عدّلته."
+msgstr "Allègement pour des enseignants ({n}) : chacun reçoit le modèle « {p} » diminué. Il reste {l} surveillances en grande salle et {o} autres, que l'algorithme ajoute automatiquement aux modèles des autres sans dépasser les plafonds, et il indique la modification dans le journal de génération."
+
+msgid "ℹ️ التخفيف ترك حراسات بلا نمط، فعُدّلت أعداد الأنماط المستهدفة للباقين لتطابق مجموع الحراسات: {changes}"
+msgstr "ℹ️ Les allègements ont laissé des surveillances sans modèle : les effectifs des modèles cibles des autres ont été ajustés pour correspondre au total : {changes}"
+
+msgid "⚠️ تعذّر توزيع الباقي كله دون تجاوز الحد الأقصى للحراسات (كبيرة: {l}، أخرى: {o})، فسيخرج بعض الأساتذة عن أنماطهم."
+msgstr "⚠️ Le reste n'a pas pu être entièrement réparti dans les plafonds (grande salle : {l}, autres : {o}) ; certains enseignants s'écarteront de leur modèle."

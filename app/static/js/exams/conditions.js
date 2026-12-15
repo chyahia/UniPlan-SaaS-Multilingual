@@ -665,7 +665,7 @@ function renderReductionHint(afterEl) {
         const dl = Math.min(base.large, r), dO = Math.min(base.other, r - dl);
         lessLarge += dl; lessOther += dO;
     });
-    hint.textContent = _t('التخفيف عن أساتذة (عددهم {n}): يُعطى كلٌّ منهم النمط «{p}» منقوصاً منه. فيبقى من الحراسات الكبيرة {l} ومن الأخرى {o}، أضفها إلى أنماط الباقين ليطابق المجموع.')
+    hint.textContent = _t('التخفيف عن أساتذة (عددهم {n}): يُعطى كلٌّ منهم النمط «{p}» منقوصاً منه. فيبقى من الحراسات الكبيرة {l} ومن الأخرى {o}، وتوزّعها الخوارزمية تلقائياً على أنماط الباقين دون تجاوز الحد الأقصى للحراسات، وتذكر في سجل التوليد ما عدّلته.')
         .replace('{n}', reds.length).replace('{p}', patternLabel(base)).replace('{l}', lessLarge).replace('{o}', lessOther);
     hint.style.display = 'block';
 }

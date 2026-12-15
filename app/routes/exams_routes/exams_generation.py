@@ -17,7 +17,8 @@ from app.services.exams_algorithms import (
     complete_schedule_with_guards, run_unified_lns_optimizer,
     run_large_neighborhood_search, run_variable_neighborhood_search,
     desperation_repair_pass, calculate_cost, format_cost_tuple, generate_violation_report,
-    build_date_map, named_targets, professor_reductions, reduce_pattern, reduced_targets
+    build_date_map, named_targets, professor_reductions, reduce_pattern, reduced_targets,
+    target_adjustment_note
 )
 
 # 🌟 استدعاء أدوات السحابة (Celery و Redis)
@@ -607,7 +608,10 @@ def background_exam_generation_task(tenant_id, algorithm_choices, algo_params, l
             subject_schedule, main_settings, all_professors, assignments, 
             all_levels_list, duty_patterns, date_map, all_subjects_list, locked_guards, None, log_queue
         )
-        
+        note = target_adjustment_note(main_settings, current_schedule, all_professors)
+        if note:
+            log_queue.put(note)
+
         best_schedule = current_schedule
         
         for algo in algorithm_choices:
