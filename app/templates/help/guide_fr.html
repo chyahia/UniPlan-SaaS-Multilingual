@@ -425,62 +425,183 @@
 {{ fig('e0_home', "Page d'accueil du système de surveillance") }}
 
 <h3 id="exams-1">Étape 1 : Données de base</h3>
-<p>Le bouton <span class="kbd">🔄 Importer les enseignants, niveaux et matières depuis l'enseignement</span> reprend les données du système des emplois du temps pour le même semestre. La saisie manuelle est aussi possible : enseignants, salles avec leur <b>type</b> (petite, moyenne, grande), niveaux, et matières après avoir coché leurs niveaux.</p>
+<p>Les données se saisissent de deux façons :</p>
+<ul>
+  <li><b>En les reprenant des emplois du temps</b> : le bouton <span class="kbd">🔄 Importer les enseignants, niveaux et matières depuis l'enseignement</span> reprend les enseignants, les niveaux, les matières et leur attribution depuis le système des emplois du temps pour le même semestre, sans doublons. Il ne reste au chef de département qu'à saisir les <b>salles</b> selon leur type : petite, moyenne ou grande.</li>
+  <li><b>En les saisissant à la main</b> : le chef de département saisit lui-même les enseignants, les salles avec leur type, les niveaux, et les matières après avoir coché leurs niveaux, sans rien reprendre des emplois du temps.</li>
+</ul>
+<div class="note">💡 Le type d'une salle fixe son nombre de surveillants (réglé à l'étape 5) et ses points de charge dans le calcul de l'équité entre enseignants.</div>
 {{ fig('e1', "Étape 1 : saisie des données d'examen") }}
 
 <h3 id="exams-2">Étape 2 : Gestion des données</h3>
-<p>Vérifier les quatre listes, modifier ou supprimer leurs éléments. Les matières sont regroupées par niveau.</p>
+<p>Vérifier les quatre listes, modifier ou supprimer leurs éléments. Les matières sont regroupées par niveau. Renommer un enseignant ou un niveau ici se répercute sur les contraintes et les jours d'examen.</p>
 {{ fig('e2', 'Étape 2 : vérification des données') }}
 
 <h3 id="exams-3">Étape 3 : Attribution et choix des salles</h3>
 <ul>
-  <li><b>A. Attribution des matières aux enseignants</b> : utilisée ensuite par la contrainte « l'enseignant de la matière surveille son examen ».</li>
-  <li><b>B. Salles d'examen de chaque niveau</b> : choisissez les salles où chaque niveau passe ses examens, puis cliquez sur <span class="kbd">💾 Enregistrer les salles de tous les niveaux</span>.</li>
+  <li><b>A. Attribution des matières aux enseignants</b> : comme dans le système des emplois du temps : sélectionner l'enseignant, puis ses matières, puis attribuer. L'attribution indique au programme le « titulaire » de chaque matière, utilisé par la contrainte « l'enseignant de la matière surveille son examen ».</li>
+  <li><b>B. Salles d'examen de chaque niveau</b> : un tableau des niveaux, chacun suivi de toutes les salles avec une case à cocher. Cochez les salles de chaque niveau, puis cliquez sur <span class="kbd">💾 Enregistrer les salles de tous les niveaux</span>.</li>
 </ul>
-{{ fig('e3', 'Étape 3 : attribution et salles par niveau') }}
+{{ fig('e3', 'Étape 3 : attribution et salles des niveaux') }}
 
 <h3 id="exams-4">Étape 4 : Jours et horaires des examens</h3>
-<p>Ajoutez les jours d'examen avec leurs dates ; chaque jour a des créneaux, et chaque créneau les niveaux qui y composent. Un créneau est <b>principal</b> ou <b>de réserve</b> (pour accueillir les matières restantes). Enregistrez avec <span class="kbd">💾 Enregistrer la structure horaire</span>.</p>
+<ol class="steps">
+  <li><b>Les jours</b> : ajoutez les jours d'examen et donnez à chacun sa date exacte dans le calendrier. Un jour peut être dupliqué avec ses créneaux. Une même date ne peut pas servir deux fois.</li>
+  <li><b>Les créneaux</b> : dans chaque jour, ajoutez les créneaux d'examen. Ils sont triés par heure de début, et un créneau qui se termine avant de commencer est refusé.</li>
+  <li><b>Les niveaux de chaque créneau</b> : un nouveau créneau affiche tous les niveaux dans deux listes :
+    <ul>
+      <li><b>🎯 Niveaux concernés (créneau principal)</b> : les niveaux qui composent d'abord dans ce créneau.</li>
+      <li><b>⏳ Niveaux de réserve</b> (dans une section qui s'ouvre d'un clic) : les niveaux dont les examens en trop peuvent y être placés.</li>
+    </ul>
+    Un niveau ne peut pas être principal et de réserve dans le même créneau, et un niveau non coché n'y compose pas.</li>
+  <li>Enregistrez avec <span class="kbd">💾 Enregistrer la structure horaire</span>.</li>
+</ol>
+<h4>Créneaux principaux et créneaux de réserve</h4>
+<p>Pour placer les matières d'un niveau, l'algorithme utilise d'abord ses créneaux <b>principaux</b>. S'ils sont tous pleins et qu'il reste des matières, le reste va dans ses créneaux <b>de réserve</b>.</p>
+<p><b>Exemple :</b> chaque jour compte trois créneaux :</p>
+<table class="t">
+  <tr><th>Créneau</th><th>Rôle</th></tr>
+  <tr><td>Premier</td><td>Créneau principal du groupe 1 de niveaux.</td></tr>
+  <tr><td>Deuxième</td><td>Créneau principal du groupe 2 de niveaux.</td></tr>
+  <tr><td>Troisième</td><td>Créneau de réserve des deux groupes : il accueille les examens des niveaux dont le créneau principal n'a pas suffi, à condition que les deux groupes ne se retrouvent jamais au même moment.</td></tr>
+</table>
+<p>Pour garantir que les deux groupes ne se retrouvent jamais dans les créneaux de réserve, l'étape 5 comporte une carte <b>Gestion des groupes d'isolement</b> (voir ci-dessous).</p>
+<div class="tip">✅ Si vous modifiez les jours puis passez à un autre onglet sans enregistrer, vos modifications sont enregistrées automatiquement en quittant l'onglet.</div>
 {{ fig('e4', 'Étape 4 : jours, créneaux et niveaux') }}
 
 <h3 id="exams-5">Étape 5 : Contraintes et conditions</h3>
-<p>L'étape commence par un guide des contraintes appliquées par l'algorithme. Les principales : pas deux surveillances pour un même enseignant sur un même créneau, respect des jours d'absence, plafond de surveillances non dépassé, priorité au comblement du manque de surveillants, puis équilibrage de la charge entre les enseignants.</p>
+<p>L'étape s'ouvre sur le <b>guide des contraintes utilisées par l'algorithme</b>, en deux colonnes :</p>
+<table class="t">
+  <tr><th>🔴 Contraintes strictes<br><small>en enfreindre une gâche le planning ; l'algorithme l'interdit totalement</small></th><th>🟠 Contraintes souples<br><small>les enfreindre est permis, mais l'algorithme lutte contre pour réduire la pénalité</small></th></tr>
+  <tr><td>
+    <ul>
+      <li><b>Pas de doublon</b> : un enseignant ne surveille jamais deux examens le même jour au même créneau.</li>
+      <li><b>Jours d'absence</b> : les jours de congé ou d'indisponibilité d'un enseignant sont respectés.</li>
+      <li><b>Maximum global</b> : un enseignant ne dépasse jamais le nombre de surveillances fixé.</li>
+      <li><b>Maximum en grande salle</b> : le nombre permis de surveillances pénibles n'est jamais dépassé.</li>
+      <li><b>Mode de jours de surveillance</b> : le mode de chaque enseignant est respecté (un jour, deux jours, consécutifs, 2 ou 3 jours).</li>
+      <li><b>Enseignants associés</b> : les deux « partenaires » travaillent exactement les mêmes jours.</li>
+      <li><b>Enseignants séparés</b> : deux enseignants de la liste « à séparer » ne se retrouvent jamais le même jour.</li>
+      <li><b>Comblement du manque</b> : couvrir les surveillants manquants est la priorité absolue.</li>
+    </ul>
+  </td><td>
+    <ul>
+      <li><b>Équilibre de la charge (écart)</b> : ramener l'écart d'effort entre enseignants au plus près de 0,00, selon les points des salles. C'est l'objectif principal.</li>
+      <li><b>Présence</b> : les jours de surveillance d'un enseignant devraient être ceux des examens de ses matières, pour qu'il ne vienne jamais pour sa matière seule sans surveiller.</li>
+      <li><b>Pas de dispersion des matières</b> : les examens des matières d'un enseignant tiennent en deux jours au plus.</li>
+      <li><b>Modèle visé pour un enseignant précis</b> : l'enseignant à qui un modèle est attribué surveille exactement son nombre de grandes salles et d'autres salles.</li>
+    </ul>
+  </td></tr>
+</table>
+<p>Viennent ensuite les cartes des contraintes :</p>
 <table class="t">
   <tr><th>Carte</th><th>Contenu</th></tr>
-  <tr><td>A. Contraintes générales et organisationnelles</td><td>L'enseignant de la matière surveille son examen, regroupement des matières d'un même enseignant sur le moins de jours possible (étape 1.5), nombre de surveillants par type de salle (grande, moyenne, petite), points de charge de chaque type, et sens de « deux jours consécutifs » (voir ci-dessous).</td></tr>
-  <tr><td>B. Contraintes des enseignants</td><td>Le mode de surveillance de chaque enseignant (un jour, deux jours, consécutifs…) et ses jours d'indisponibilité ; les dates de l'étape 4 y apparaissent. Sa colonne <b>Modèle visé</b> attribue un modèle de répartition à un enseignant précis (voir ci-dessous).</td></tr>
+  <tr><td>A. Contraintes générales et organisationnelles</td><td>L'enseignant de la matière surveille son examen, regroupement des matières d'un même enseignant sur le moins de jours possible (étape 1.5), nombre de surveillants par type de salle (grande, moyenne, petite), points de charge de chaque type, interdiction des examens et surveillances le dernier jour ou au dernier créneau, et sens de « deux jours consécutifs » (voir ci-dessous).</td></tr>
+  <tr><td>B. Contraintes des enseignants</td><td>Un tableau des enseignants (voir ci-dessous).</td></tr>
   <tr><td>C. Enseignants associés</td><td>Deux enseignants qui travaillent les mêmes jours.</td></tr>
   <tr><td>D. Enseignants séparés</td><td>Deux enseignants qui ne se retrouvent jamais le même jour.</td></tr>
-  <tr><td>E. Groupes d'isolement</td><td>Chaque niveau d'un groupe réserve son créneau de réserve à son groupe ; les niveaux libres (le « joker ») peuvent entrer dans le créneau de réserve de n'importe quel groupe.</td></tr>
-  <tr><td>F. Calculateur de répartition équitable</td><td>Simule le nombre de surveillances en grande salle et autres par enseignant, avec la possibilité d'imposer des modes de répartition à la main.</td></tr>
+  <tr><td>E. Groupes d'isolement</td><td>La protection des créneaux de réserve (voir ci-dessous).</td></tr>
+  <tr><td>F. Outil de répartition équitable</td><td>Le calculateur de planification et les modes visés (voir ci-dessous).</td></tr>
 </table>
+
+<h4>B. Contraintes des enseignants (modes de surveillance et jours indisponibles)</h4>
+<table class="t">
+  <tr><th>Colonne</th><th>Signification</th></tr>
+  <tr><td>Enseignant</td><td>Les noms de tous les enseignants.</td></tr>
+  <tr><td>Mode de jours de surveillance</td><td>Une liste déroulante : <b>Un seul jour</b> ; <b>Souple (2 jours)</b> : exactement deux jours, pas forcément consécutifs ; <b>2 jours consécutifs (obligatoire)</b> ; <b>Souple (2 ou 3 jours)</b> ; <b>Non précisé</b> : sans contrainte.</td></tr>
+  <tr><td>Jours indisponibles (absence)</td><td>Cocher les dates d'examen où l'enseignant ne travaille pas.</td></tr>
+  <tr><td>Modèle visé</td><td>Un mode de répartition pour cet enseignant précis, par exemple « 2 grandes (amphithéâtre) + 3 autres (ordinaires) », choisi parmi les modes définis dans la carte F.</td></tr>
+</table>
+
 <h4>Sens de « deux jours consécutifs »</h4>
-<p>Une liste dans les contraintes générales décide quand deux jours d'examen sont consécutifs pour un enseignant dont le mode est « deux jours consécutifs (obligatoire) » :</p>
+<p>Une liste dans les contraintes générales décide quand deux jours d'examen sont consécutifs pour un enseignant dont le mode est « 2 jours consécutifs (obligatoire) » :</p>
 <ul>
   <li><b>Selon les jours d'examen</b> (par défaut) : deux jours d'examen voisins dans la liste sont consécutifs, même séparés par un week-end. Avec des examens du lundi au jeudi, puis le dimanche et le lundi de la semaine suivante, jeudi et dimanche sont consécutifs.</li>
   <li><b>Selon le calendrier</b> : ils ne sont consécutifs que si le second est le jour suivant du calendrier. Jeudi et dimanche ne sont alors pas consécutifs, et ne sont pas donnés à un enseignant dont le mode est deux jours consécutifs.</li>
 </ul>
+
+<h4>E. Gestion des groupes d'isolement (codage des créneaux de réserve)</h4>
+<ul>
+  <li><b>La règle d'or</b> : tout niveau placé dans un groupe réserve son créneau de réserve à son groupe et n'y laisse entrer aucun étranger.</li>
+  <li><b>Le niveau joker</b> : les niveaux qui n'appartiennent à aucun groupe (libres) peuvent entrer comme « joker » dans le créneau de réserve de n'importe quel groupe, sans en chasser personne.</li>
+</ul>
+<p>Dans l'exemple de l'étape 4 : créez un groupe pour les niveaux du groupe 1 et un autre pour ceux du groupe 2, et aucun niveau du premier ne retrouvera un niveau du second dans le créneau de réserve.</p>
+
+<h4>F. Calcul de la répartition équitable et modes personnalisés</h4>
+<p>L'algorithme recherche l'équité dans la surveillance de l'une de deux façons :</p>
+<ul>
+  <li><b>Équilibrage automatique</b> (si « Définir manuellement les modes de répartition visés » n'est pas coché) : la charge est partagée aussi également que possible, et l'« écart » est la différence entre l'enseignant le plus chargé et le moins chargé.</li>
+  <li><b>Modes visés</b> (si la case est cochée) : l'algorithme reçoit des modes tout prêts et s'efforce de les atteindre ; l'« écart » mesure alors la distance à ces modes.</li>
+</ul>
+<p>Le <b>📊 Calculateur de planification (simulation de la répartition)</b> aide à choisir des modes équitables et réalisables. Ses champs : <b>Enseignants</b> (leur nombre), <b>Surveillances en grande salle</b> et <b>Autres surveillances</b> (le nombre de surveillances de chaque sorte), et le <b>Coefficient de charge</b> (combien d'autres surveillances vaut une surveillance en grande salle). <span class="kbd">⚙️ Récupérer les chiffres</span> les remplit à partir de vos données, et <span class="kbd">Calculer</span> propose une répartition : combien d'enseignants prennent combien de surveillances en grande salle et autres, avec les points de charge de chacun.</p>
+<p>Ces modes se saisissent ensuite un à un dans le tableau des modes, une fois la case cochée, avec <span class="kbd">Ajouter le mode</span>. Par exemple :</p>
+<table class="t">
+  <tr><th>Nombre d'enseignants</th><th>Mode</th></tr>
+  <tr><td>1</td><td>1 grande + 1 autre</td></tr>
+  <tr><td>3</td><td>3 grandes + 3 autres</td></tr>
+  <tr><td>14</td><td>3 grandes + 2 autres</td></tr>
+  <tr><td>22</td><td>2 grandes + 4 autres</td></tr>
+</table>
+<p>Sous le tableau, un message compare le total des enseignants des modes au nombre réel d'enseignants : vert s'ils sont égaux, orange s'il est inférieur (les autres sont répartis automatiquement), rouge s'il est supérieur.</p>
+
 <h4>Un modèle visé pour un enseignant précis</h4>
 <ol class="steps">
-  <li>Activez « Définir manuellement les modes de répartition visés » dans la carte F, et définissez les modèles et leurs effectifs, par exemple « 2 grandes + 3 autres pour 18 enseignants ».</li>
-  <li>Dans le tableau des contraintes des enseignants (B), choisissez le modèle d'un enseignant dans la colonne <b>Modèle visé</b>. Les autres restent sur « Automatique ».</li>
-  <li>La colonne <b>Attribués nommément</b> du tableau des modèles indique combien d'enseignants ont été attribués nommément sur l'effectif de chaque modèle (par exemple 3 / 18), en rouge si l'effectif est dépassé.</li>
+  <li>Une fois les modes définis dans la carte F, choisissez le mode d'un enseignant dans la colonne <b>Modèle visé</b> du tableau des contraintes des enseignants (B). Les autres restent sur « Automatique ».</li>
+  <li>La colonne <b>Attribués nommément</b> du tableau des modes indique combien d'enseignants ont été attribués nommément sur l'effectif de chaque mode (par exemple 3 / 14), en rouge si l'effectif est dépassé.</li>
 </ol>
-<p>L'algorithme évalue chaque enseignant nommé par rapport à son propre modèle, ne lui donne jamais plus de grandes salles ni de surveillances que son modèle, et répartit les modèles restants sur les autres. Si un modèle ne peut être atteint (à cause des jours ou des absences de l'enseignant, par exemple), il apparaît comme remarque souple dans le rapport (« 🟠 Modèle visé… »), et non comme erreur stricte.</p>
+<p>L'algorithme évalue chaque enseignant nommé par rapport à son propre mode, ne lui donne jamais plus de grandes salles ni de surveillances que ce mode, et répartit les modes restants sur les autres. Si un mode ne peut être atteint (à cause des jours ou des absences de l'enseignant, par exemple), il apparaît comme remarque souple dans le rapport (« 🟠 Modèle visé… »), et non comme erreur stricte.</p>
 <div class="note">💡 Plus il y a d'enseignants attribués nommément, moins l'algorithme a de liberté ; n'attribuez nommément que ceux qui en ont besoin.</div>
 {{ fig('e5', 'Étape 5 : contraintes de surveillance') }}
 
 <h3 id="exams-6">Étape 6 : Génération et affichage des plannings</h3>
+<h4>⚙️ Choix et paramétrage des algorithmes (pipeline)</h4>
+<p>Chacun des trois algorithmes traite la solution entière : il cherche à combler le manque, à éliminer les erreurs strictes, à réduire l'écart et à réduire les erreurs souples, dans cet ordre. On peut choisir un seul algorithme ou en combiner plusieurs qui s'exécutent à la suite ; chacun part alors de la meilleure solution atteinte par le précédent et tente de l'améliorer avec sa propre manière de chercher :</p>
 <ul>
-  <li>Choisissez un algorithme ou une suite d'algorithmes : <b>Moteur global (Unified LNS)</b>, <b>LNS</b> et <b>VNS</b>.</li>
-  <li><b>Répartition manuelle des matières</b> (facultatif) : exporter le plan des matières vers Excel, le modifier, puis l'importer pour le figer avant la génération des surveillances.</li>
-  <li><span class="kbd">🚀 Lancer la génération</span>, avec un écran de suivi en direct et un bouton d'arrêt.</li>
-  <li>Après la génération : le <b>rapport des erreurs</b> (🔴 erreurs strictes et manques, 🟠 remarques souples), puis les résultats finaux et les boutons d'exportation : examens (Word), enseignants (Word), enseignants (simplifié), et publication ou retrait.</li>
+  <li><b>Moteur global (Unified LNS)</b> : ajuste la surveillance et peut aussi échanger les jours des matières pour améliorer la solution.</li>
+  <li><b>Recherche à voisinage large (LNS)</b>.</li>
+  <li><b>Recherche à voisinage variable (VNS)</b>.</li>
+</ul>
+
+<h4>Répartition manuelle des matières (facultatif)</h4>
+<p>L'algorithme place d'abord les <b>matières</b> dans les créneaux principaux et de réserve automatiquement, puis répartit la <b>surveillance</b>. Le chef de département peut préférer placer lui-même les matières aux heures de son choix et ne laisser à l'algorithme que la surveillance :</p>
+<ol class="steps">
+  <li>Cliquez sur <span class="kbd">📤 Exporter le plan des matières</span> pour obtenir un fichier Excel avec un premier plan des matières.</li>
+  <li>Modifiez le fichier : placez chaque matière au jour et au créneau voulus.</li>
+  <li>Cliquez sur <span class="kbd">📥 Importer le plan</span> et choisissez le fichier modifié. À la génération, les matières restent figées à leur place.</li>
+</ol>
+<ul>
+  <li>La case <b>« Autoriser le moteur global à échanger les jours des matières figées pour améliorer la solution »</b> : cochée, elle permet au seul moteur global de réordonner les matières figées si cela donne une meilleure solution.</li>
+  <li>Si vous changez les heures des créneaux à l'étape 4 après avoir importé le plan, chaque matière passe à la nouvelle heure du créneau de même rang dans la journée.</li>
+</ul>
+
+<h4>Écran de suivi en direct</h4>
+<p>Cliquez sur <span class="kbd">🚀 Lancer la génération</span> pour démarrer l'algorithme. L'écran de suivi affiche des lignes comme celles-ci :</p>
+<pre dir="ltr" style="background:#1e272e; color:#dfe6e9; padding:12px 16px; border-radius:8px; font-size:14px; line-height:1.7; overflow-x:auto;">... [LNS] Cycle 5 : meilleure solution trouvée avec un coût = (Manque : 1, contraintes strictes : 1, écart : 84.00, contraintes souples : 80)
+... [LNS] Cycle 9 : meilleure solution trouvée avec un coût = (Manque : 0, contraintes strictes : 0, écart : 92.00, contraintes souples : 80)
+... [LNS] Cycle 25 : meilleure solution trouvée avec un coût = (Manque : 0, contraintes strictes : 0, écart : 88.00, contraintes souples : 80)
+... [LNS] Cycle 33 : meilleure solution trouvée avec un coût = (Manque : 0, contraintes strictes : 0, écart : 88.00, contraintes souples : 70)
+... [LNS] Cycle 34 : meilleure solution trouvée avec un coût = (Manque : 0, contraintes strictes : 0, écart : 76.00, contraintes souples : 70)
+... [LNS] Cycle 78 : meilleure solution trouvée avec un coût = (Manque : 0, contraintes strictes : 0, écart : 72.00, contraintes souples : 80)</pre>
+<ul>
+  <li><b>Manque</b> : les surveillants manquants. À la première ligne le manque vaut 1, il manque un surveillant ; à la ligne suivante l'algorithme en a trouvé un et il passe à 0.</li>
+  <li><b>Contraintes strictes</b> : les infractions aux contraintes strictes de l'étape 5. Il y en avait 1, puis l'algorithme l'a éliminée et le compte passe à 0.</li>
+  <li><b>Écart</b> : la distance entre la répartition et l'idéal visé par l'algorithme : les modes visés s'ils sont activés, sinon une charge égale.</li>
+  <li><b>Contraintes souples</b> : le total des pénalités des remarques souples.</li>
+</ul>
+<p><b>Pourquoi l'écart est-il passé de 84 à 92 ?</b> Parce que l'algorithme suit une <b>hiérarchie</b> : le manque d'abord, puis les contraintes strictes, puis l'écart, puis les contraintes souples. Il accepte un écart plus grand si c'est le prix pour éliminer une erreur stricte. Une fois les erreurs strictes éliminées, il commence à réduire l'écart ; et si cela augmente les erreurs souples, il accepte davantage d'erreurs souples pour un écart plus faible, comme à la dernière ligne : un écart de 72 avec 80 de contraintes souples vaut mieux à ses yeux qu'un écart de 76 avec 70.</p>
+<p>La recherche peut être interrompue à tout moment, et la meilleure solution trouvée jusque-là est affichée.</p>
+{{ fig('e6', "Étape 6 : algorithmes et écran de suivi") }}
+
+<h4>Résultats</h4>
+<ul>
+  <li><b>Rapport des erreurs</b> : 🔴 erreurs strictes et manques, et 🟠 remarques souples.</li>
+  <li><b>Tableau de bord statistique</b> : total des surveillances, moyenne par enseignant, jour le plus chargé, enseignants les plus et les moins chargés, et rapports de manque.</li>
+  <li><b>⚖️ Rapport d'équilibre de la répartition des surveillances</b> : un tableau comparant le résultat de l'algorithme à l'objectif, avec les colonnes <b>Mode de répartition</b>, <b>Nombre d'enseignants visé</b>, <b>Nombre réel</b> et <b>Écart</b> (vert s'il correspond, rouge au-dessus ou en dessous). En dessous figure l'<b>Indice d'équilibre (équité)</b> : 100 % signifie que la répartition réelle correspond exactement aux objectifs.</li>
+  <li><b>📈 Graphique de la charge de surveillance</b> : une barre colorée par enseignant indiquant ses surveillances en grande salle et dans les autres salles, pour voir la répartition d'un coup d'œil.</li>
+  <li><b>Boutons d'exportation et de publication</b> : examens (Word), enseignants (Word), enseignants (simplifié), publication et retrait.</li>
   <li><span class="kbd">Export simplifié des examens (Word)</span> : un tableau par niveau sans surveillants, sur des pages en paysage. Les lignes sont les créneaux d'examen et les colonnes les jours ; chaque case contient la matière et son enseignant, et la dernière colonne liste les salles du niveau. Si un examen a eu lieu dans une salle hors de celles du niveau, cette salle est écrite dans sa case. Une matière commune à deux niveaux figure dans les deux tableaux.</li>
   <li><span class="kbd">📑 Exporter le rapport de qualité (HTML)</span> : un seul fichier qui s'ouvre dans n'importe quel navigateur et s'imprime, avec un résumé chiffré, les erreurs strictes et les manques, les remarques souples, le rapport d'équilibre et le graphique de la charge de surveillance. Le fichier est autonome et peut être envoyé par courriel.</li>
-  <li>Le <b>tableau de bord statistique</b> et un graphique de la charge de surveillance par enseignant, avec le rapport d'équilibre de la répartition.</li>
 </ul>
-{{ fig('e6', "Étape 6 : algorithmes et écran de suivi") }}
 {{ fig('e6_results', "Résultats finaux et rapport d'équilibre") }}
 
 <h3 id="exams-7">Étape 7 : Sauvegarde et publication</h3>
