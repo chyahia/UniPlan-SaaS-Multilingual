@@ -65,6 +65,59 @@ class StopByUserException(Exception):
 # =====================================================================
 # START: LARGE NEIGHBORHOOD SEARCH (LNS) - MODIFIED
 # =====================================================================
+def _make_repair_penalty(special_constraints, teacher_constraints, distribution_rule_type, teacher_pairs,
+                         non_sharing_teacher_pairs, last_slot_restrictions, max_sessions_per_day, num_slots,
+                         constraint_severities, saturday_teachers, day_to_idx, teacher_schedule):
+    """دالة تقدّر عقوبة وضع حصة أستاذ في خانة (يوم، حصة) بالقيود التي لا يفحصها is_placement_valid،
+    وبالأوزان نفسها التي تستعملها دالة التكلفة. تقرأ teacher_schedule كما هو لحظة السؤال."""
+    sev = constraint_severities or {}
+    pen = lambda key, default: SEVERITY_PENALTIES.get(sev.get(key, default), 0)
+    p_last, p_max, p_dist = pen('last_slot', 'low'), pen('max_sessions', 'low'), pen('distribution', 'low')
+    p_pairs, p_nonshare = pen('teacher_pairs', 'low'), pen('non_sharing_days', 'hard')
+    restricted_idx = day_to_idx.get(sev.get('restricted_day', 'السبت'), -1)
+    p_restricted = pen('saturday_work', 'disabled') if restricted_idx != -1 else 0
+    last_idx = {}
+    for t, r in (last_slot_restrictions or {}).items():
+        last_idx[t] = {num_slots - 1} if r == 'last_1' else ({num_slots - 1, num_slots - 2} if r == 'last_2' else set())
+    partners, apart = defaultdict(set), defaultdict(set)
+    for a, b in teacher_pairs or []:
+        partners[a].add(b); partners[b].add(a)
+    for a, b in non_sharing_teacher_pairs or []:
+        apart[a].add(b); apart[b].add(a)
+
+    def days_of(t):
+        return {d for d, _s in teacher_schedule.get(t, set())}
+
+    def penalty(teacher, d, s):
+        total = 0
+        mine = teacher_schedule.get(teacher, set())
+        my_days = {x for x, _y in mine}
+        if s in last_idx.get(teacher, ()):
+            total += p_last
+        if max_sessions_per_day and sum(1 for x, _y in mine if x == d) + 1 > max_sessions_per_day:
+            total += p_max
+        if p_restricted and d == restricted_idx and teacher not in saturday_teachers:
+            total += p_restricted
+        if d not in my_days:
+            rule = (special_constraints.get(teacher, {}) or {}).get('distribution_rule', 'غير محدد')
+            if rule != 'غير محدد' and not teacher_constraints.get(teacher, {}).get('allowed_days'):
+                target = 2 if ('يومان' in rule or 'يومين' in rule) else (3 if ('ثلاثة أيام' in rule or '3 أيام' in rule) else 0)
+                if target and len(my_days) + 1 > target:
+                    total += 100 if distribution_rule_type == 'strict' else p_dist
+                if ('متتاليان' in rule or 'متتالية' in rule) and my_days and all(abs(d - x) != 1 for x in my_days):
+                    total += p_dist
+            for other in apart.get(teacher, ()):
+                if d in days_of(other):
+                    total += p_nonshare
+            for other in partners.get(teacher, ()):
+                od = days_of(other)
+                if od and d not in od:
+                    total += p_pairs
+        return total
+
+    return penalty
+
+
 def _copy_grid(solution):
     """نسخة من الجدول تنسخ القوائم فقط: عناصر المحاضرات لا تُعدَّل في مكانها (يُنسخ العنصر قبل أي تعديل)،
     فتكفي مشاركتها، وهذا أسرع بكثير من deepcopy في كل دورة."""
@@ -212,6 +265,19 @@ def run_large_neighborhood_search(log_q, all_lectures, days, slots, rooms_data, 
         base_weight = 1 # وزن أساسي لكل أستاذ لضمان فرصة الاختيار
         teacher_weights = [base_weight + prof_conflict_weights.get(name, 0) for name in unique_teacher_names]
         professors_to_ruin = list(set(random.choices(unique_teacher_names, weights=teacher_weights, k=num_to_ruin))) if sum(prof_conflict_weights.values()) > 0 else random.sample(unique_teacher_names, num_to_ruin)
+        # هدم مترابط: المادة غير المبرمجة غالباً لا تجد قاعة لأن قاعات مستواها تشغلها مواد أخرى من نوعها؛
+        # فنهدم معها أساتذة تلك المواد ليعيد البناء ترتيبها
+        unplaced_failures = [f for f in current_failures_list if f.get('penalty', 0) >= 1000]
+        if unplaced_failures and random.random() < 0.5:
+            target = random.choice(unplaced_failures)
+            target_lec = next((l for l in all_lectures if l.get('name') == target.get('course_name') and l.get('teacher_name') == target.get('teacher_name')), None)
+            if target_lec:
+                levels = set(target_lec.get('levels', []))
+                rival_teachers = list({l.get('teacher_name') for l in all_lectures
+                                       if l.get('teacher_name') and l.get('room_type') == target_lec.get('room_type')
+                                       and levels & set(l.get('levels', []))} - set(professors_to_ruin))
+                random.shuffle(rival_teachers)
+                professors_to_ruin = list(set(professors_to_ruin) | set(rival_teachers[:3]) | {target_lec.get('teacher_name')})
         lectures_to_reinsert = [lec for lec in all_lectures if lec.get('teacher_name') in professors_to_ruin]
         ids_to_remove = {lec.get('id') for lec in lectures_to_reinsert}
         for level_grid in new_solution_candidate.values():
@@ -227,8 +293,12 @@ def run_large_neighborhood_search(log_q, all_lectures, days, slots, rooms_data, 
                         teacher_schedule_rebuild.setdefault(lec['teacher_name'], set()).add((day_idx, slot_idx))
                         if lec.get('room'): room_schedule_rebuild.setdefault(lec['room'], set()).add((day_idx, slot_idx))
         lectures_to_reinsert_sorted = sorted(lectures_to_reinsert, key=lambda lec: calculate_lecture_difficulty(lec, lectures_by_teacher_map.get(lec.get('teacher_name'), []), special_constraints, teacher_constraints), reverse=True)
+        # إعادة البناء تراعي القيود التي يقيسها التقييم ولا يفحصها التحقق من الخانة
+        repair_penalty = _make_repair_penalty(special_constraints, teacher_constraints, distribution_rule_type, teacher_pairs,
+                                              non_sharing_teacher_pairs, last_slot_restrictions, max_sessions_per_day, len(slots),
+                                              constraint_severities, saturday_teachers, day_to_idx, teacher_schedule_rebuild)
         for lecture in lectures_to_reinsert_sorted:
-            find_slot_for_single_lecture(lecture, new_solution_candidate, teacher_schedule_rebuild, room_schedule_rebuild, days, slots, rules_grid, rooms_data, teacher_constraints, globally_unavailable_slots, special_constraints, primary_slots, reserve_slots, identifiers_by_level, prioritize_primary, saturday_teachers, day_to_idx, level_specific_large_rooms, specific_small_room_assignments, consecutive_large_hall_rule, prefer_morning_slots=prefer_morning_slots)
+            find_slot_for_single_lecture(lecture, new_solution_candidate, teacher_schedule_rebuild, room_schedule_rebuild, days, slots, rules_grid, rooms_data, teacher_constraints, globally_unavailable_slots, special_constraints, primary_slots, reserve_slots, identifiers_by_level, prioritize_primary, saturday_teachers, day_to_idx, level_specific_large_rooms, specific_small_room_assignments, consecutive_large_hall_rule, prefer_morning_slots=prefer_morning_slots, extra_penalty=repair_penalty)
         # ...
         
         # ✨ 4. حساب لياقة الحل الجديد
@@ -1715,7 +1785,7 @@ def calculate_lecture_difficulty(lecture, all_lectures_for_teacher, special_cons
 # === خوارزميات البناء المبدئي (Greedy Algorithms) ===
 # ==============================================================================
 
-def _find_best_greedy_placement_in_slots(slots_to_search, lecture, final_schedule, teacher_schedule, teacher_constraints, special_constraints, identifiers_by_level, rules_grid, globally_unavailable_slots, room_schedule, rooms_data, saturday_teachers, day_to_idx, level_specific_large_rooms, specific_small_room_assignments, consecutive_large_hall_rule, prefer_morning_slots=False):
+def _find_best_greedy_placement_in_slots(slots_to_search, lecture, final_schedule, teacher_schedule, teacher_constraints, special_constraints, identifiers_by_level, rules_grid, globally_unavailable_slots, room_schedule, rooms_data, saturday_teachers, day_to_idx, level_specific_large_rooms, specific_small_room_assignments, consecutive_large_hall_rule, prefer_morning_slots=False, extra_penalty=None):
     best_placement = None
     max_fitness = -float('inf')
 
@@ -1750,6 +1820,10 @@ def _find_best_greedy_placement_in_slots(slots_to_search, lecture, final_schedul
                 penalty_val = SEVERITY_PENALTIES.get(weight_restricted, 10)
                 current_fitness -= (penalty_val * 10)
 
+        if extra_penalty:
+            # عقوبة القيود التي لا يفحصها is_placement_valid (آخر الحصص، الحد اليومي، التوزيع، الأزواج...)
+            current_fitness -= 30 * extra_penalty(lecture.get('teacher_name'), day_idx, slot_idx)
+
         if current_fitness > max_fitness:
             max_fitness = current_fitness
             best_placement = {"day_idx": day_idx, "slot_idx": slot_idx, "room": available_room}
@@ -1760,7 +1834,7 @@ def find_slot_for_single_lecture(lecture, final_schedule, teacher_schedule, room
                                  days, slots, rules_grid, rooms_data,
                                  teacher_constraints, globally_unavailable_slots, special_constraints,
                                  primary_slots, reserve_slots, identifiers_by_level, prioritize_primary,
-                                 saturday_teachers, day_to_idx, level_specific_large_rooms, specific_small_room_assignments, consecutive_large_hall_rule, prefer_morning_slots=False):
+                                 saturday_teachers, day_to_idx, level_specific_large_rooms, specific_small_room_assignments, consecutive_large_hall_rule, prefer_morning_slots=False, extra_penalty=None):
     teacher = lecture.get('teacher_name')
     if not teacher: 
         return False, _("المادة غير مسندة لأستاذ")
@@ -1772,14 +1846,14 @@ def find_slot_for_single_lecture(lecture, final_schedule, teacher_schedule, room
     args_for_placement = (lecture, final_schedule, teacher_schedule, teacher_constraints, special_constraints, identifiers_by_level, rules_grid, globally_unavailable_slots, room_schedule, rooms_data, saturday_teachers, day_to_idx, level_specific_large_rooms, specific_small_room_assignments, consecutive_large_hall_rule, prefer_morning_slots)
 
     if is_large_room_course and prioritize_primary:
-        best_placement = _find_best_greedy_placement_in_slots(primary_slots, *args_for_placement)
+        best_placement = _find_best_greedy_placement_in_slots(primary_slots, *args_for_placement, extra_penalty=extra_penalty)
         if not best_placement:
-            best_placement = _find_best_greedy_placement_in_slots(reserve_slots, *args_for_placement)
+            best_placement = _find_best_greedy_placement_in_slots(reserve_slots, *args_for_placement, extra_penalty=extra_penalty)
     else:
         slots_to_search = primary_slots + reserve_slots
         if not is_large_room_course: 
             random.shuffle(slots_to_search)
-        best_placement = _find_best_greedy_placement_in_slots(slots_to_search, *args_for_placement)
+        best_placement = _find_best_greedy_placement_in_slots(slots_to_search, *args_for_placement, extra_penalty=extra_penalty)
 
     if best_placement:
         d_idx, s_idx, room = best_placement["day_idx"], best_placement["slot_idx"], best_placement["room"]
