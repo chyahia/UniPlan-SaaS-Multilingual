@@ -91,3 +91,28 @@ def test_generation_respects_named_target(app, exams_tenant):
     print('\nNAMED', prof, got, ('نمط مستهدف' in soft))
     assert got == (1, 4) or 'نمط مستهدف' in soft
     assert got[0] <= 1                                           # لا يتجاوز عدد الكبيرة في نمطه
+
+
+def test_guard_hall_follows_position_large_first():
+    from app.routes.exams_routes.exams_export import guard_hall
+    exam = {'halls': [{'name': 'ق1', 'type': 'صغيرة'}, {'name': 'مدرج', 'type': 'كبيرة'}, {'name': 'م1', 'type': 'متوسطة'}],
+            'guards': ['أ', 'ب', 'ج', 'د', 'هـ']}
+    per = {'كبيرة': 2, 'متوسطة': 2, 'صغيرة': 1}
+    assert [guard_hall(exam, g, per) for g in exam['guards']] == ['مدرج', 'مدرج', 'م1', 'م1', 'ق1']
+    assert guard_hall(exam, 'غيره', per) is None
+
+
+def test_profs_word_shows_each_guard_room(app, hod, exams_tenant):
+    client, token, _t = hod
+    tid, _data = exams_tenant
+    res = _schedule(app, tid)
+    r = client.post('/exams/api/export/word/all-profs?lang=ar', json=res['schedule'], headers={'X-CSRFToken': token})
+    assert r.status_code == 200
+    text = '\n'.join(c.text for tb in Document(io.BytesIO(r.data)).tables for row in tb.rows for c in row.cells)
+    halls = {h['name'] for d in res['schedule'].values() for s in d.values() for e in s for h in e.get('halls', [])}
+    lines = [l for l in text.split('\n') if l.startswith('القاعة:')]
+    assert lines and all(l.split(':', 1)[1].strip() in halls for l in lines)
+    r2 = client.post('/exams/api/export/word/all-profs-anonymous?lang=ar', json=res['schedule'], headers={'X-CSRFToken': token})
+    if r2.status_code == 200:   # المبسط يبقى كما هو
+        text2 = '\n'.join(c.text for tb in Document(io.BytesIO(r2.data)).tables for row in tb.rows for c in row.cells)
+        assert not any(l.startswith('القاعة:') for l in text2.split('\n'))

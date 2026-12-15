@@ -150,6 +150,28 @@ def _teachers_with_subjects(tenant_id):
             for t in ExamTeacher.query.filter_by(tenant_id=tenant_id).all()]
 
 
+def guard_hall(exam, prof, per_type):
+    """قاعة الأستاذ prof في الامتحان: موضعه في قائمة الحراس يحدد قاعته
+    (الكبيرة أولاً ثم المتوسطة ثم الصغيرة، ولكل قاعة عدد حراس نوعها). None إن تعذّر."""
+    seats = []
+    for kind in ('كبيرة', 'متوسطة', 'صغيرة'):
+        for h in exam.get('halls', []):
+            if h.get('type') == kind:
+                seats.extend([h.get('name')] * per_type.get(kind, 0))
+    guards = exam.get('guards', [])
+    if prof in guards:
+        i = guards.index(prof)
+        if i < len(seats):
+            return seats[i]
+    return None
+
+
+def _hall_counts(settings):
+    return {'كبيرة': int(settings.get('guardsLargeHall', 4)),
+            'متوسطة': int(settings.get('guardsMediumHall', 2)),
+            'صغيرة': int(settings.get('guardsSmallHall', 1))}
+
+
 def _main_settings(tenant_id):
     src = _archive_source()
     if src is not None:
@@ -359,6 +381,7 @@ def export_profs_word():
 
     teachers_subjects = _teachers_with_subjects(tenant_id)
     all_professors = sorted([name for name, _subs in teachers_subjects])
+    per_type = _hall_counts(_main_settings(tenant_id))   # لكتابة قاعة الحارس في خانته
     
     prof_owned_subjects = defaultdict(set)
     for prof_name, subs in teachers_subjects:
@@ -440,7 +463,9 @@ def export_profs_word():
                         has_any_duty = True
                         if is_guarding:
                             if is_owner: is_teaching_and_guarding = True
-                            cell_content_parts.append(f"{exam['subject']} ({exam['level']})\n{t['is_guarding']}")
+                            hall = guard_hall(exam, prof_name, per_type)
+                            cell_content_parts.append(f"{exam['subject']} ({exam['level']})\n{t['is_guarding']}"
+                                                      + (f"\n{t['hall']} {hall}" if hall else ''))
                         elif is_owner:
                             is_teaching_only = True
                             cell_content_parts.append(f"{exam['subject']} ({exam['level']})\n{t['no_guarding']}")

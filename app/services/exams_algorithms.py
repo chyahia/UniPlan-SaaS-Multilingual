@@ -289,6 +289,7 @@ def calculate_cost(schedule, settings, all_professors, duty_patterns, date_map):
 
     deviation_component = 0.0
     large_hall_weight = float(settings.get('largeHallWeight', 3.0))
+    other_hall_weight = float(settings.get('otherHallWeight', 1.0))   # كما في التقارير وبقية الخوارزمية
     prof_stats = {prof: {'large': 0, 'other': 0} for prof in all_professors}
     guards_large_hall = int(settings.get('guardsLargeHall', 4))
     
@@ -331,11 +332,11 @@ def calculate_cost(schedule, settings, all_professors, duty_patterns, date_map):
             miss = 0.0
             for p, r in red.items():
                 tl, to = reduce_pattern(share[0], share[1], r)
-                miss += abs(prof_stats[p]['large'] - tl) * large_hall_weight + abs(prof_stats[p]['other'] - to)
-            loads = [s['large'] * large_hall_weight + s['other'] for p, s in prof_stats.items() if p not in red]
+                miss += abs(prof_stats[p]['large'] - tl) * large_hall_weight + abs(prof_stats[p]['other'] - to) * other_hall_weight
+            loads = [s['large'] * large_hall_weight + s['other'] * other_hall_weight for p, s in prof_stats.items() if p not in red]
             deviation_component = (max(loads) - min(loads) if loads else 0.0) + miss
         else:
-            prof_workload = {p: s['large'] * large_hall_weight + s['other'] for p, s in prof_stats.items()}
+            prof_workload = {p: s['large'] * large_hall_weight + s['other'] * other_hall_weight for p, s in prof_stats.items()}
             if prof_workload:
                 workload_values = list(prof_workload.values())
                 deviation_component = max(workload_values) - min(workload_values) if workload_values else 0.0
@@ -952,8 +953,9 @@ def run_unified_lns_optimizer(initial_schedule, settings, all_professors, assign
                 else:
                     # الموازنة العادية: يتبرع الأثقل عبئاً للأخف
                     lhw = float(settings.get('largeHallWeight', 3.0))
-                    offs = reduction_offsets(settings, all_professors, neighbor_solution, other_weight=1.0)
-                    load = {p: s['large'] * lhw + s['other'] + offs.get(p, 0.0) for p, s in prof_stats.items()}
+                    ohw = float(settings.get('otherHallWeight', 1.0))
+                    offs = reduction_offsets(settings, all_professors, neighbor_solution)
+                    load = {p: s['large'] * lhw + s['other'] * ohw + offs.get(p, 0.0) for p, s in prof_stats.items()}
                     ranked = sorted(all_professors, key=lambda p: (load.get(p, 0), random.random()))
                     k = max(1, len(ranked) // 5)
                     donors = ranked[-k:][::-1]
