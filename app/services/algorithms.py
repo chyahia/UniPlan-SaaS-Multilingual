@@ -65,6 +65,12 @@ class StopByUserException(Exception):
 # =====================================================================
 # START: LARGE NEIGHBORHOOD SEARCH (LNS) - MODIFIED
 # =====================================================================
+def _copy_grid(solution):
+    """نسخة من الجدول تنسخ القوائم فقط: عناصر المحاضرات لا تُعدَّل في مكانها (يُنسخ العنصر قبل أي تعديل)،
+    فتكفي مشاركتها، وهذا أسرع بكثير من deepcopy في كل دورة."""
+    return {level: [[list(slot) for slot in day] for day in grid] for level, grid in solution.items()}
+
+
 def run_large_neighborhood_search(log_q, all_lectures, days, slots, rooms_data, teachers, all_levels, identifiers_by_level, special_constraints, teacher_constraints, distribution_rule_type, lectures_by_teacher_map, globally_unavailable_slots, saturday_teachers, teacher_pairs, day_to_idx, rules_grid, max_iterations, ruin_factor, prioritize_primary, scheduling_state, last_slot_restrictions, level_specific_large_rooms, specific_small_room_assignments, constraint_severities, initial_solution=None, max_sessions_per_day=None, consecutive_large_hall_rule="none", progress_channel=None, prefer_morning_slots=False, use_strict_hierarchy=False, non_sharing_teacher_pairs=[], mutation_hard_intensity=3, mutation_soft_probability=0.5, lns_stagnation_threshold=100):
     
     # ✨ 1. إضافة الدالة المساعدة لتحويل اللياقة إلى درجة رقمية
@@ -93,7 +99,7 @@ def run_large_neighborhood_search(log_q, all_lectures, days, slots, rooms_data, 
         current_solution = copy.deepcopy(initial_solution)
     
     # ✨ 2. حساب اللياقة الأولية بدلًا من التكلفة
-    initial_fitness, _dummy = calculate_fitness(
+    initial_fitness, current_failures_list = calculate_fitness(
         current_solution, all_lectures, days, slots, teachers, rooms_data, all_levels, 
         identifiers_by_level, special_constraints, teacher_constraints, distribution_rule_type, 
         lectures_by_teacher_map, globally_unavailable_slots, saturday_teachers, teacher_pairs, 
@@ -133,9 +139,11 @@ def run_large_neighborhood_search(log_q, all_lectures, days, slots, rooms_data, 
                 best_solution_so_far, all_lectures, days, slots, rooms_data, teachers, all_levels, teacher_constraints, 
                 special_constraints, identifiers_by_level, rules_grid, lectures_by_teacher_map, globally_unavailable_slots, 
                 saturday_teachers, day_to_idx, level_specific_large_rooms, specific_small_room_assignments, constraint_severities, 
-                consecutive_large_hall_rule, prefer_morning_slots, extra_teachers_on_hard_error=mutation_hard_intensity, soft_error_shake_probability=mutation_soft_probability, non_sharing_teacher_pairs=non_sharing_teacher_pairs
+                consecutive_large_hall_rule, prefer_morning_slots, extra_teachers_on_hard_error=mutation_hard_intensity, soft_error_shake_probability=mutation_soft_probability, non_sharing_teacher_pairs=non_sharing_teacher_pairs,
+                distribution_rule_type=distribution_rule_type, teacher_pairs=teacher_pairs,
+                last_slot_restrictions=last_slot_restrictions, max_sessions_per_day=max_sessions_per_day
             )
-            current_fitness, _dummy = calculate_fitness(current_solution, all_lectures, days, slots, teachers, rooms_data, all_levels, identifiers_by_level, special_constraints, teacher_constraints, distribution_rule_type, lectures_by_teacher_map, globally_unavailable_slots, saturday_teachers, teacher_pairs, day_to_idx, rules_grid, last_slot_restrictions, level_specific_large_rooms, specific_small_room_assignments, 
+            current_fitness, current_failures_list = calculate_fitness(current_solution, all_lectures, days, slots, teachers, rooms_data, all_levels, identifiers_by_level, special_constraints, teacher_constraints, distribution_rule_type, lectures_by_teacher_map, globally_unavailable_slots, saturday_teachers, teacher_pairs, day_to_idx, rules_grid, last_slot_restrictions, level_specific_large_rooms, specific_small_room_assignments, 
                 constraint_severities=constraint_severities, use_strict_hierarchy=use_strict_hierarchy, max_sessions_per_day=max_sessions_per_day, consecutive_large_hall_rule=consecutive_large_hall_rule, prefer_morning_slots=prefer_morning_slots, non_sharing_teacher_pairs=non_sharing_teacher_pairs)
             stagnation_counter = 0 # إعادة تصفير العداد
 
@@ -153,10 +161,12 @@ def run_large_neighborhood_search(log_q, all_lectures, days, slots, rooms_data, 
                 consecutive_large_hall_rule, prefer_morning_slots,
                 extra_teachers_on_hard_error=intensity,
                 soft_error_shake_probability=mutation_soft_probability,
-                non_sharing_teacher_pairs=non_sharing_teacher_pairs
+                non_sharing_teacher_pairs=non_sharing_teacher_pairs,
+                distribution_rule_type=distribution_rule_type, teacher_pairs=teacher_pairs,
+                last_slot_restrictions=last_slot_restrictions, max_sessions_per_day=max_sessions_per_day
             )
             
-            current_fitness, _dummy = calculate_fitness(current_solution, all_lectures, days, slots, teachers, rooms_data, all_levels, identifiers_by_level, special_constraints, teacher_constraints, distribution_rule_type, lectures_by_teacher_map, globally_unavailable_slots, saturday_teachers, teacher_pairs, day_to_idx, rules_grid, last_slot_restrictions, level_specific_large_rooms, specific_small_room_assignments, constraint_severities=constraint_severities, use_strict_hierarchy=use_strict_hierarchy, max_sessions_per_day=max_sessions_per_day, consecutive_large_hall_rule=consecutive_large_hall_rule, prefer_morning_slots=prefer_morning_slots, non_sharing_teacher_pairs=non_sharing_teacher_pairs)
+            current_fitness, current_failures_list = calculate_fitness(current_solution, all_lectures, days, slots, teachers, rooms_data, all_levels, identifiers_by_level, special_constraints, teacher_constraints, distribution_rule_type, lectures_by_teacher_map, globally_unavailable_slots, saturday_teachers, teacher_pairs, day_to_idx, rules_grid, last_slot_restrictions, level_specific_large_rooms, specific_small_room_assignments, constraint_severities=constraint_severities, use_strict_hierarchy=use_strict_hierarchy, max_sessions_per_day=max_sessions_per_day, consecutive_large_hall_rule=consecutive_large_hall_rule, prefer_morning_slots=prefer_morning_slots, non_sharing_teacher_pairs=non_sharing_teacher_pairs)
             
             # إعادة تعيين الإشارة والعدادات
             scheduling_state['force_mutation'] = False 
@@ -180,7 +190,7 @@ def run_large_neighborhood_search(log_q, all_lectures, days, slots, rooms_data, 
             time.sleep(0.05)
             last_progress_report = i
 
-        new_solution_candidate = copy.deepcopy(current_solution)
+        new_solution_candidate = _copy_grid(current_solution)
         
         # --- (منطق Ruin & Repair يبقى كما هو بدون تغيير) ---
         # ... 
@@ -188,7 +198,7 @@ def run_large_neighborhood_search(log_q, all_lectures, days, slots, rooms_data, 
         if not unique_teacher_names: continue
         adaptive_ruin_factor = ruin_factor * (1 - (i / max_iterations) * 0.5)
         num_to_ruin = max(1, min(int(len(unique_teacher_names) * adaptive_ruin_factor), len(unique_teacher_names)))
-        _dummy, current_failures_list = calculate_fitness(current_solution, all_lectures, days, slots, teachers, rooms_data, all_levels, identifiers_by_level, special_constraints, teacher_constraints, distribution_rule_type, lectures_by_teacher_map, globally_unavailable_slots, saturday_teachers, teacher_pairs, day_to_idx, rules_grid, last_slot_restrictions, level_specific_large_rooms, specific_small_room_assignments, constraint_severities=constraint_severities, use_strict_hierarchy=use_strict_hierarchy, max_sessions_per_day=max_sessions_per_day, consecutive_large_hall_rule=consecutive_large_hall_rule, prefer_morning_slots=prefer_morning_slots, non_sharing_teacher_pairs=non_sharing_teacher_pairs)
+        # قائمة أخطاء الحل الحالي محفوظة معه منذ قُبل: لا حاجة لإعادة تقييمه في كل دورة
         prof_conflict_weights = defaultdict(int)
         for failure in current_failures_list:
             teacher = failure.get('teacher_name')
@@ -222,7 +232,7 @@ def run_large_neighborhood_search(log_q, all_lectures, days, slots, rooms_data, 
         # ...
         
         # ✨ 4. حساب لياقة الحل الجديد
-        new_fitness, _dummy = calculate_fitness(
+        new_fitness, new_failures = calculate_fitness(
             new_solution_candidate, all_lectures, days, slots, teachers, rooms_data, all_levels,
             identifiers_by_level, special_constraints, teacher_constraints, distribution_rule_type, 
             lectures_by_teacher_map, globally_unavailable_slots, saturday_teachers, teacher_pairs, 
@@ -244,17 +254,17 @@ def run_large_neighborhood_search(log_q, all_lectures, days, slots, rooms_data, 
 
         # إذا لم يتم قبول الحركة، نلجأ إلى منطق التلدين المحاكى كفرصة أخيرة
         if not accept_move:
-            temperature = 1.0 - (i / max_iterations)
-            if temperature > 0.1:
-                current_score = fitness_tuple_to_score(current_fitness)
-                new_score = fitness_tuple_to_score(new_fitness)
-                # أُسّ غير موجب: احتمال ≤ 1 ولا فيضان في math.exp
-                if random.random() < math.exp(min(0.0, -(new_score - current_score) / temperature)):
-                    accept_move = True
+            # حرارة بوحدات العقوبة نفسها: تبدأ بـ 5 نقاط وتبرد حتى 0.05 في آخر دورة.
+            # زيادة نقطة مرنة تُقبل أحياناً في البداية، وخطأ صارم (100 نقطة) لا يُقبل عملياً أبداً
+            temperature = 5.0 * (0.01 ** (i / max(1, max_iterations - 1)))
+            delta = fitness_tuple_to_score(new_fitness) - fitness_tuple_to_score(current_fitness)
+            if delta <= 0 or random.random() < math.exp(-delta / temperature):
+                accept_move = True
 
         if accept_move:
             current_solution = new_solution_candidate
             current_fitness = new_fitness
+            current_failures_list = new_failures
             
             # ✨ 6. تحديث أفضل حل بناءً على اللياقة
             if current_fitness > best_fitness_so_far:
@@ -265,7 +275,7 @@ def run_large_neighborhood_search(log_q, all_lectures, days, slots, rooms_data, 
                 unplaced, hard, soft_sum, soft_count = -best_fitness_so_far[0], -best_fitness_so_far[1], -best_fitness_so_far[2], -best_fitness_so_far[3]
                 log_q.put(_('   >>> إنجاز جديد! أخطاء (نقص, صارم, مرن)=({unplaced}, {hard}, {soft_count}={soft_sum})').format(unplaced=unplaced, hard=hard, soft_count=soft_count, soft_sum=soft_sum))
                 
-                _dummy, errors_for_best = calculate_fitness(best_solution_so_far, all_lectures, days, slots, teachers, rooms_data, all_levels, identifiers_by_level, special_constraints, teacher_constraints, distribution_rule_type, lectures_by_teacher_map, globally_unavailable_slots, saturday_teachers, teacher_pairs, day_to_idx, rules_grid, last_slot_restrictions, level_specific_large_rooms, specific_small_room_assignments, constraint_severities=constraint_severities, use_strict_hierarchy=use_strict_hierarchy, max_sessions_per_day=max_sessions_per_day, consecutive_large_hall_rule=consecutive_large_hall_rule, prefer_morning_slots=prefer_morning_slots, non_sharing_teacher_pairs=non_sharing_teacher_pairs)
+                errors_for_best = new_failures   # أخطاء أفضل حل محسوبة للتو
                 progress_percentage = calculate_progress_percentage(errors_for_best)
                 log_q.put(f"PROGRESS:{progress_percentage:.1f}")
                 send_chart_data(log_q, errors_for_best, use_strict_hierarchy)
@@ -362,7 +372,9 @@ def run_variable_neighborhood_search(
                 best_solution_so_far, all_lectures, days, slots, rooms_data, teachers, all_levels, teacher_constraints, 
                 special_constraints, identifiers_by_level, rules_grid, lectures_by_teacher_map, globally_unavailable_slots, 
                 saturday_teachers, day_to_idx, level_specific_large_rooms, specific_small_room_assignments, constraint_severities, 
-                consecutive_large_hall_rule, prefer_morning_slots, extra_teachers_on_hard_error=mutation_hard_intensity, soft_error_shake_probability=mutation_soft_probability, non_sharing_teacher_pairs=non_sharing_teacher_pairs
+                consecutive_large_hall_rule, prefer_morning_slots, extra_teachers_on_hard_error=mutation_hard_intensity, soft_error_shake_probability=mutation_soft_probability, non_sharing_teacher_pairs=non_sharing_teacher_pairs,
+                distribution_rule_type=distribution_rule_type, teacher_pairs=teacher_pairs,
+                last_slot_restrictions=last_slot_restrictions, max_sessions_per_day=max_sessions_per_day
             )
             # نقوم بإعادة تقييم الحل الجديد وتحديث اللياقة الحالية
             current_fitness, _dummy = calculate_fitness(current_solution, all_lectures, days, slots, teachers, rooms_data, all_levels, identifiers_by_level, special_constraints, teacher_constraints, distribution_rule_type, lectures_by_teacher_map, globally_unavailable_slots, saturday_teachers, teacher_pairs, day_to_idx, rules_grid, last_slot_restrictions, level_specific_large_rooms, specific_small_room_assignments, 
@@ -380,7 +392,9 @@ def run_variable_neighborhood_search(
                 consecutive_large_hall_rule, prefer_morning_slots,
                 extra_teachers_on_hard_error=intensity,
                 soft_error_shake_probability=mutation_soft_probability,
-                non_sharing_teacher_pairs=non_sharing_teacher_pairs
+                non_sharing_teacher_pairs=non_sharing_teacher_pairs,
+                distribution_rule_type=distribution_rule_type, teacher_pairs=teacher_pairs,
+                last_slot_restrictions=last_slot_restrictions, max_sessions_per_day=max_sessions_per_day
             )
             current_fitness, _dummy = calculate_fitness(current_solution, all_lectures, days, slots, teachers, rooms_data, all_levels, identifiers_by_level, special_constraints, teacher_constraints, distribution_rule_type, lectures_by_teacher_map, globally_unavailable_slots, saturday_teachers, teacher_pairs, day_to_idx, rules_grid, last_slot_restrictions, level_specific_large_rooms, specific_small_room_assignments, constraint_severities=constraint_severities, use_strict_hierarchy=use_strict_hierarchy, max_sessions_per_day=max_sessions_per_day, consecutive_large_hall_rule=consecutive_large_hall_rule, prefer_morning_slots=prefer_morning_slots, non_sharing_teacher_pairs=non_sharing_teacher_pairs)
             
@@ -1219,7 +1233,8 @@ def mutate(
     soft_error_shake_probability,
     stagnation_counter=0,
     mutation_intensity=1.0, 
-    non_sharing_teacher_pairs=[]
+    non_sharing_teacher_pairs=[],
+    distribution_rule_type='allowed', teacher_pairs=None, last_slot_restrictions=None, max_sessions_per_day=99
     ):
     """
     تقوم بطفرة ذكية وموجهة (نسخة مدمجة):
@@ -1231,12 +1246,14 @@ def mutate(
     teachers_to_shake = []
 
     # --- 1. تشخيص الأخطاء ---
+    # التشخيص بالقيود الفعلية كلها (أزواج الأساتذة، آخر حصة، الحد اليومي، قاعدة التوزيع)
+    # ليستهدف كل مخالف، لا من يخالف بعضها فقط
     current_failures = calculate_schedule_cost(
         mutated_schedule, days, slots, teachers, rooms_data, all_levels,
-        identifiers_by_level, special_constraints, teacher_constraints, 'allowed',
-        lectures_by_teacher_map, globally_unavailable_slots, saturday_teachers, [],
-        day_to_idx, rules_grid, {}, level_specific_large_rooms, 
-        specific_small_room_assignments, constraint_severities, max_sessions_per_day=99, 
+        identifiers_by_level, special_constraints, teacher_constraints, distribution_rule_type,
+        lectures_by_teacher_map, globally_unavailable_slots, saturday_teachers, teacher_pairs or [],
+        day_to_idx, rules_grid, last_slot_restrictions or {}, level_specific_large_rooms, 
+        specific_small_room_assignments, constraint_severities, max_sessions_per_day=max_sessions_per_day if max_sessions_per_day else 99, 
         consecutive_large_hall_rule=consecutive_large_hall_rule, prefer_morning_slots=prefer_morning_slots, non_sharing_teacher_pairs=non_sharing_teacher_pairs
     )
 

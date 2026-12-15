@@ -543,12 +543,13 @@ def background_generation_task(tenant_id, strict_hierarchy, algorithms, algo_set
             matched_name = next((t['name'] for t in teachers if str(t['id']) == str(t_id)), None)
             if matched_name: domino_teacher_names.append(matched_name)
 
+        # الفترات الأساسية لحصص المدرجات: الخانات التي يسمح فيها هيكل الجدول بالمدرج (كما في LNS وVNS).
+        # تفضيل الصباح لا يُفرض هنا: له قيد «تفضيل الحصص الصباحية» في الشروط
         primary_slots = []
         reserve_slots = []
-        half_slots = max(1, len(slots) // 2)
         for d_idx in range(len(days)):
             for s_idx in range(len(slots)):
-                if s_idx < half_slots:
+                if any(rule.get('rule_type') == 'SPECIFIC_LARGE_HALL' for rule in rules_grid[d_idx][s_idx]):
                     primary_slots.append((d_idx, s_idx))
                 else:
                     reserve_slots.append((d_idx, s_idx))
