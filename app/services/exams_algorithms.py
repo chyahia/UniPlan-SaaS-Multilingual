@@ -150,6 +150,18 @@ def reduced_targets(settings):
     return {prof: reduce_pattern(base[0], base[1], r) for prof, r in red.items()}, base
 
 
+def last_day_blocked_slots(settings):
+    """الحصص الممنوعة بخيار «منع التوزيع في آخر يوم»: آخر حصة أو حصتين أو 3 حصص من آخر يوم امتحان فقط.
+    يعيد مجموعة {(تاريخ، وقت)}."""
+    n = {'last_1': 1, 'last_2': 2, 'last_3': 3}.get(str(settings.get('lastDayRestriction') or 'none'), 0)
+    exam_schedule = settings.get('examSchedule') or {}
+    if not n or not exam_schedule:
+        return set()
+    last = max(exam_schedule)
+    times = sorted({s.get('time') for s in exam_schedule.get(last, []) if s.get('time')})
+    return {(last, t) for t in times[-n:]}
+
+
 def build_date_map(dates, settings=None):
     """رقم كل يوم امتحان لحساب «التوالي» في نمط اليومين المتتاليين.
     - حسب أيام الامتحان (الافتراضي): يوما امتحان متجاوران في القائمة متتاليان، ولو فصلت بينهما عطلة
@@ -417,6 +429,9 @@ def _run_initial_subject_placement(settings, all_subjects, all_levels_list, subj
     
     leftovers_by_group = defaultdict(set)
     available_halls_by_slot = defaultdict(lambda: {h['name'] for h in all_halls})
+    blocked = last_day_blocked_slots(settings)   # «منع التوزيع في آخر يوم»: لا مواد في هذه الحصص
+    primary_slots_by_group = {k: [x for x in v if (x['date'], x['time']) not in blocked] for k, v in primary_slots_by_group.items()}
+    reserve_slots = [x for x in reserve_slots if (x['date'], x['time']) not in blocked]
     level_hall_assignments = settings.get('levelHallAssignments', {})
 
     def schedule_exam_internal(subject, date, time, available_halls):
@@ -967,7 +982,7 @@ def _hard_targets(prof_duties, settings, duty_patterns, date_map, locked_guards)
 
 
 def _apply_hard_move(prof_duties, prof_assignments, prof_large_counts, prof_stats, settings, duty_patterns,
-                     date_map, locked_guards, all_professors, weights):
+                     date_map, locked_guards, all_professors, weights, schedule=None):
     """حركة تستهدف خطأً صارماً. لا تُحدث في غير المستهدف مخالفة نمط جديدة:
     لا يُعطى أستاذ يوماً لا يسمح به نمطه، ولا يُؤخذ من أستاذ آخرُ حراسة في يوم إن كان ذلك يكسر نمطه.
     تعيد True إن عُدِّل الجدول (القبول بعدها لدالة التكلفة كالعادة)."""
@@ -1074,7 +1089,39 @@ def _apply_hard_move(prof_duties, prof_assignments, prof_large_counts, prof_stat
             sets = [s for s in sets if not (set(s) & unavailable) and set(s) != mine]
             if not sets:
                 return False
-            chosen = random.choice(sets)
+            # حراسته المثبَّتة (امتحان مادته) لا تُنقل وحدها: يجب أن يكون يومها ضمن الأيام الجديدة
+            locked = [d for d in prof_duties.get(prof, []) if (d['exam'].get('uuid'), prof) in locked_guards]
+            locked_days = {d['exam']['date'] for d in locked}
+            good = [s for s in sets if locked_days <= set(s)]
+            if good:
+                chosen = random.choice(good)
+            elif len(locked) == 1 and schedule is not None and settings.get('examSchedule') and not settings.get('pinnedSubjects'):
+                # ننقل امتحان مادته إلى أحد الأيام الجديدة (فترة فارغة، وإلا تبادلاً مع امتحان من مستواه)،
+                # ثم نكمل نقل بقية حراساته في الحركة نفسها
+                chosen = random.choice(sets)
+                exam = locked[0]['exam']
+                slots = [s for s in _relocation_slots(exam, schedule, settings) if s[0] in chosen]
+                if slots:
+                    _relocate_exam(schedule, exam, *random.choice(slots), settings, all_professors, locked_guards,
+                                   prof_assignments, prof_large_counts, date_map)
+                else:
+                    partners = [e for d in chosen for es in schedule.get(d, {}).values() for e in es
+                                if e is not exam and e.get('level') == exam.get('level')]
+                    if not partners:
+                        return False
+                    if not _swap_exam_slots(schedule, exam, random.choice(partners), settings, all_professors, locked_guards,
+                                            prof_assignments, prof_large_counts, date_map):
+                        return False
+                prof_duties = defaultdict(list)       # الحراسات تغيّرت مواضعها: نعيد بناءها
+                for es in schedule.values():
+                    for lst in es.values():
+                        for e in lst:
+                            for i, g in enumerate(e.get('guards', [])):
+                                if g != '**نقص**':
+                                    prof_duties[g].append({'exam': e, 'guard_index': i})
+                mine = pdays(prof)
+            else:
+                return False
             for day in sorted(mine - set(chosen)):
                 if not give_day(prof, day, plan):
                     return False
@@ -1099,6 +1146,212 @@ def _apply_hard_move(prof_duties, prof_assignments, prof_large_counts, prof_stat
     for d, r in plan:
         d['exam']['guards'][d['guard_index']] = r
     return bool(plan)
+
+
+def _exam_levels(exam):
+    lv = exam.get('levels_list')
+    if lv:
+        return [clean_string_for_matching(l) for l in lv]
+    return [clean_string_for_matching(l) for l in str(exam.get('level', '')).split(' + ') if l.strip()]
+
+
+def _slot_levels(slot):
+    """(أساسية، احتياطية) لفترة من إعدادات أيام الامتحان، مع دعم الصيغة القديمة."""
+    pri = slot.get('primary_levels') or (slot.get('levels', []) if slot.get('type') == 'primary' else [])
+    res = slot.get('reserve_levels') or (slot.get('levels', []) if slot.get('type') == 'reserve' else [])
+    return {clean_string_for_matching(l) for l in pri}, {clean_string_for_matching(l) for l in res}
+
+
+def _relocation_slots(exam, schedule, settings):
+    """الفترات التي يمكن نقل الامتحان إليها، بقواعد التوزيع الأولي نفسها:
+    فترة أساسية لأحد مستوياته، أو احتياطية إن كان الامتحان أصلاً في فترة احتياطية (فلا يُستعمل الاحتياط إلا للفائض)،
+    مع خلو قاعاته فيها، واحترام مجموعات العزل في الفترات الاحتياطية."""
+    exam_schedule = settings.get('examSchedule') or {}
+    levels = set(_exam_levels(exam))
+    if not levels or not exam_schedule:
+        return []
+    iso = {}
+    for g, lvls in (settings.get('isolation_groups') or {}).items():
+        for l in lvls:
+            iso[clean_string_for_matching(l)] = g
+    group_of = lambda e: next((iso[l] for l in _exam_levels(e) if l in iso), None)
+    my_group = group_of(exam)
+    halls = {h.get('name') for h in exam.get('halls', [])}
+
+    in_reserve = False
+    for s in exam_schedule.get(exam['date'], []):
+        if s.get('time') == exam['time']:
+            pri, res = _slot_levels(s)
+            in_reserve = not (levels & pri) and bool(levels & res)
+
+    blocked = last_day_blocked_slots(settings)
+    out = []
+    for date, slots in exam_schedule.items():
+        for s in slots:
+            time = s.get('time')
+            if (date, time) == (exam['date'], exam['time']) or (date, time) in blocked:
+                continue
+            pri, res = _slot_levels(s)
+            as_primary = bool(levels & pri)
+            as_reserve = in_reserve and bool(levels & res)
+            if not (as_primary or as_reserve):
+                continue
+            others = [e for e in schedule.get(date, {}).get(time, []) if e is not exam]
+            if any(h.get('name') in halls for e in others for h in e.get('halls', [])):
+                continue
+            if as_reserve and not as_primary and my_group is not None:
+                if any(group_of(e) not in (None, my_group) for e in others):
+                    continue      # فترة احتياطية مشفَّرة لمجموعة عزل أخرى
+            out.append((date, time))
+    return out
+
+
+def _relocate_exam(schedule, exam, date, time, settings, all_professors, locked_guards,
+                   prof_assignments, prof_large_counts, date_map):
+    """ينقل الامتحان بحراسه إلى (date, time). الحراسة المثبَّتة (أستاذ المادة) تبقى معه،
+    ومن صار من الحراس متعارضاً أو غائباً في الموعد الجديد يُستبدل بأستاذ صالح، وإلا فنقص."""
+    old = schedule.get(exam['date'], {}).get(exam['time'], [])
+    for i, e in enumerate(old):
+        if e is exam:
+            del old[i]
+            break
+    exam['date'], exam['time'] = date, time
+    schedule.setdefault(date, {}).setdefault(time, []).append(exam)
+    _repair_moved_guards(schedule, exam, settings, all_professors, locked_guards, prof_assignments, prof_large_counts, date_map)
+
+
+def _swap_exam_slots(schedule, exam_a, exam_b, settings, all_professors, locked_guards,
+                     prof_assignments, prof_large_counts, date_map):
+    """يتبادل امتحانان من المستوى نفسه موعديهما: تنتقل المادة وأستاذها المثبَّت فقط، ويبقى بقية الحراس
+    في فتراتهم (فلا تتغير أيامهم). يعيد False دون تعديل إن لم يكن أستاذ المادة متاحاً وفارغاً في الموعد الجديد."""
+    unavailable = settings.get('unavailableDays', {})
+    slot_of = {id(exam_a): (exam_a['date'], exam_a['time']), id(exam_b): (exam_b['date'], exam_b['time'])}
+    if set(slot_of.values()) & last_day_blocked_slots(settings):
+        return False      # لا تدخل مادة حصة ممنوعة (وما كان فيها بمخطط يدوي يبقى مكانه)
+    moves = []          # (الامتحان الذي يغادره المثبَّت، موضعه، الامتحان الذي يصل إليه)
+    for src, dst in ((exam_a, exam_b), (exam_b, exam_a)):
+        owner = src.get('professor')
+        if owner and (src.get('uuid'), owner) in locked_guards and owner in src.get('guards', []):
+            moves.append((src, src['guards'].index(owner), dst))
+    movers = {src['professor'] for src, _i, _d in moves}
+    for src, idx, dst in moves:
+        owner = src['professor']
+        d, t = slot_of[id(dst)]
+        if d in unavailable.get(owner, []):
+            return False
+        if any(owner in e.get('guards', []) for e in schedule.get(d, {}).get(t, []) if e is not dst):
+            return False
+        # من يأخذ مكانه في فترته القديمة: حارس الموضع نفسه في الامتحان الآخر
+        if idx >= len(dst.get('guards', [])):
+            return False
+        g = dst['guards'][idx]
+        if g != '**نقص**' and g not in movers:     # مثبَّت الامتحان الآخر يتبادل معه، ويُفحص في دوره
+            if (dst.get('uuid'), g) in locked_guards:
+                return False
+            sd, st = slot_of[id(src)]
+            if sd in unavailable.get(g, []) or any(g in e.get('guards', []) for e in schedule.get(sd, {}).get(st, []) if e is not src):
+                return False
+            if not _day_ok_for(g, sd, prof_assignments, settings, date_map, exclude=dst):
+                return False      # لا نكسر نمط الحارس الذي يأخذ مكانه
+    if len(moves) == 2 and moves[0][1] == moves[1][1]:
+        moves = moves[:1]          # المثبَّتان في الموضع نفسه: تبادل واحد ينقل كليهما
+    keys = ('subject', 'professor', 'halls', 'levels_list', 'uuid')
+    props_a = {k: exam_a[k] for k in keys if k in exam_a}
+    props_b = {k: exam_b[k] for k in keys if k in exam_b}
+    for src, idx, dst in moves:
+        # المثبَّت ينتقل مع مادته: يتبادل موضعه مع حارس الموضع نفسه في الامتحان الآخر
+        owner, g = src['guards'][idx], dst['guards'][idx]
+        src['guards'][idx], dst['guards'][idx] = g, owner
+        prof_assignments[owner] = [e for e in prof_assignments.get(owner, []) if e is not src] + [dst]
+        if g != '**نقص**':
+            prof_assignments[g] = [e for e in prof_assignments.get(g, []) if e is not dst] + [src]
+    for k in keys:
+        exam_a.pop(k, None); exam_b.pop(k, None)
+    exam_a.update(props_b)
+    exam_b.update(props_a)
+    # الخانة المعنية تبقى في مكانها، لكن المادة (ومعها مثبَّتها) انتقلت: الحراس الآن في exam_a/exam_b الصحيحين
+    return True
+
+
+def _day_ok_for(p, date, prof_assignments, settings, date_map, exclude=None):
+    """هل يُعطى p حراسة يوم date دون أن ينكسر نمطه؟ (من يعمل في ذلك اليوم مقبول دائماً)"""
+    days = {e['date'] for e in prof_assignments.get(p, []) if e is not exclude}
+    if date in days:
+        return True
+    pattern = (settings.get('dutyPatterns') or {}).get(p, 'flexible_2_days')
+    return _pattern_ok(pattern, [date_map.get(x, -1) for x in days | {date}])
+
+
+def _repair_moved_guards(schedule, exam, settings, all_professors, locked_guards, prof_assignments, prof_large_counts, date_map):
+    """بعد نقل الامتحان إلى فترة فارغة: يبقى معه المثبَّت، ومن يعمل أصلاً في اليوم الجديد وهو فارغ في الفترة؛
+    ويُستبدل غيرهم بأستاذ صالح لا ينكسر نمطه، وإلا فنقص."""
+    date, time = exam['date'], exam['time']
+    unavailable = settings.get('unavailableDays', {})
+    for g in list(prof_assignments):
+        prof_assignments[g] = [e for e in prof_assignments[g] if e is not exam]
+    busy = {g for e in schedule[date][time] if e is not exam for g in e.get('guards', [])}
+    for idx, g in enumerate(exam.get('guards', [])):
+        if g == '**نقص**':
+            continue
+        locked = (exam.get('uuid'), g) in locked_guards
+        works_that_day = any(e['date'] == date for e in prof_assignments.get(g, []))
+        if locked or (works_that_day and g not in busy and date not in unavailable.get(g, [])
+                      and not any(e['date'] == date and e['time'] == time for e in prof_assignments.get(g, []))):
+            prof_assignments[g].append(exam)
+            continue
+        exam['guards'][idx] = '**نقص**'
+    for idx, g in enumerate(exam.get('guards', [])):
+        if g != '**نقص**':
+            continue
+        cands = [p for p in all_professors if p not in exam['guards'] and p not in busy
+                 and _day_ok_for(p, date, prof_assignments, settings, date_map)
+                 and _valid_at_position(p, exam, idx, prof_assignments, prof_large_counts, settings, date_map)]
+        if cands:
+            cands.sort(key=lambda p: (not any(e['date'] == date for e in prof_assignments.get(p, [])), random.random()))
+            exam['guards'][idx] = cands[0]
+            prof_assignments[cands[0]].append(exam)
+
+
+def _apply_relocation_move(schedule, all_exams_flat, prof_subject_days, prof_guard_days, violators, settings,
+                           all_professors, locked_guards, prof_assignments, prof_large_counts, date_map, prefer=None):
+    """ينقل امتحان مادة إلى فترة صالحة فارغة من قاعاته:
+    - امتحان أستاذ مخالف لقيد صارم يحرس مادته، إلى أي فترة صالحة،
+    - أو امتحان أستاذ ليس من أيام حراسته (كفاءة الحضور)، إلى فترة في أحد أيام حراسته،
+    - أو امتحان عشوائي أحياناً. تعيد True إن نُقل."""
+    if settings.get('pinnedSubjects') or not settings.get('examSchedule'):
+        return False
+    picks = []
+    owned_locked = [e for e in all_exams_flat if e.get('professor') in violators
+                    and (e.get('uuid'), e.get('professor')) in locked_guards]
+    if owned_locked:
+        picks.append(('hard', random.choice(owned_locked)))
+    misplaced = [e for e in all_exams_flat if e.get('professor') in prof_subject_days
+                 and e['date'] not in prof_guard_days.get(e.get('professor'), set())]
+    if misplaced:
+        picks.append(('attend', random.choice(misplaced)))
+    if all_exams_flat:
+        picks.append(('random', random.choice(all_exams_flat)))
+    if not picks:
+        return False
+    preferred = [x for x in picks if x[0] == prefer]
+    kind, exam = random.choice(preferred or picks)
+    slots = _relocation_slots(exam, schedule, settings)
+    if kind == 'attend':
+        wanted = prof_guard_days.get(exam.get('professor'), set())
+        slots = [s for s in slots if s[0] in wanted]
+    if slots:
+        date, time = random.choice(slots)
+        _relocate_exam(schedule, exam, date, time, settings, all_professors, locked_guards,
+                       prof_assignments, prof_large_counts, date_map)
+        return True
+    # لا فترة فارغة: يتبادل موعده مع امتحان من مستواه في يوم آخر (المطلوب إن كان لكفاءة الحضور)
+    wanted = prof_guard_days.get(exam.get('professor'), set()) if kind == 'attend' else None
+    partners = [e for e in all_exams_flat if e is not exam and e.get('level') == exam.get('level')
+                and e['date'] != exam['date'] and (wanted is None or e['date'] in wanted)]
+    if not partners:
+        return False
+    return _swap_exam_slots(schedule, exam, random.choice(partners), settings, all_professors, locked_guards,
+                            prof_assignments, prof_large_counts, date_map)
 
 
 def run_unified_lns_optimizer(initial_schedule, settings, all_professors, assignments, duty_patterns, date_map, all_subjects, log_q, all_levels_list, locked_guards=set(), stop_event=None):
@@ -1234,9 +1487,16 @@ def run_unified_lns_optimizer(initial_schedule, settings, all_professors, assign
                 exam_s['guards'][idx_s] = chosen
                 move_made = True
         elif current_cost[1] > 0 and tool_choice < 0.5:
-            # أخطاء صارمة قائمة: حركة تستهدفها مباشرة
+            # أخطاء صارمة قائمة: حركة تستهدفها مباشرة، وإلا فنقل امتحان مادة أستاذ مخالف
             move_made = _apply_hard_move(prof_duties, prof_assignments, prof_large_counts, prof_stats, settings,
-                                         duty_patterns, date_map, locked_guards, all_professors, (lhw, ohw))
+                                         duty_patterns, date_map, locked_guards, all_professors, (lhw, ohw),
+                                         schedule=neighbor_solution)
+            if not move_made and random.random() < 0.5:
+                single, days_out, adds, pairs = _hard_targets(prof_duties, settings, duty_patterns, date_map, locked_guards)
+                violators = {p for p, _d in single} | {p for p, _d in days_out} | set(adds) | {x for pr in pairs for x in pr}
+                move_made = _apply_relocation_move(neighbor_solution, all_exams_flat, prof_subject_days, prof_guard_days,
+                                                   violators, settings, all_professors, locked_guards,
+                                                   prof_assignments, prof_large_counts, date_map, prefer='hard')
         elif tool_choice < 0.6: # فرصة لمحاولة تحسين الانحراف والموازنة
             recipients = list(all_professors)
             if use_targets:
@@ -1269,6 +1529,11 @@ def run_unified_lns_optimizer(initial_schedule, settings, all_professors, assign
                             break
                     if move_made: break
                 if move_made: break
+        elif random.random() < 0.5:
+            # نقل امتحان مادة إلى فترة صالحة فارغة من قاعاته (لا يتقيد بوجود امتحان يُبادَل معه)
+            move_made = _apply_relocation_move(neighbor_solution, all_exams_flat, prof_subject_days, prof_guard_days,
+                                               set(), settings, all_professors, locked_guards,
+                                               prof_assignments, prof_large_counts, date_map, prefer='attend')
         else: # فرصة لمحاولة التبديل الذكي للمواد لتحسين القيود المرنة
             improvement_candidates = [p for p, s_days in prof_subject_days.items() if not s_days.issubset(prof_guard_days.get(p, set()))]
             # مخطط المواد اليدوي (المثبَّت) لا تُبدَّل مواده
@@ -1286,6 +1551,10 @@ def run_unified_lns_optimizer(initial_schedule, settings, all_professors, assign
                     partners = [e for e in all_exams_flat if exam_A and e['date'] == day_to and e['level'] == exam_A.get('level')]
                     locked_uuids = {u for u, _p in locked_guards}
                     partners = [e for e in partners if e.get('uuid') not in locked_uuids]
+                    blocked = last_day_blocked_slots(settings)
+                    partners = [e for e in partners if (e['date'], e['time']) not in blocked]
+                    if exam_A and (exam_A['date'], exam_A['time']) in blocked:
+                        partners = []
                     if exam_A and partners and exam_A.get('uuid') not in locked_uuids:
                         exam_B = random.choice(partners)
 

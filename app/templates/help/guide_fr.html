@@ -497,7 +497,7 @@
 <p>Viennent ensuite les cartes des contraintes :</p>
 <table class="t">
   <tr><th>Carte</th><th>Contenu</th></tr>
-  <tr><td>A. Contraintes générales et organisationnelles</td><td>L'enseignant de la matière surveille son examen, regroupement des matières d'un même enseignant sur le moins de jours possible (étape 1.5), nombre de surveillants par type de salle (grande, moyenne, petite), points de charge de chaque type, interdiction des examens et surveillances le dernier jour ou au dernier créneau, et sens de « deux jours consécutifs » (voir ci-dessous).</td></tr>
+  <tr><td>A. Contraintes générales et organisationnelles</td><td>L'enseignant de la matière surveille son examen, regroupement des matières d'un même enseignant sur le moins de jours possible (étape 1.5), nombre de surveillants par type de salle (grande, moyenne, petite), points de charge de chaque type, aucune matière (et donc aucune surveillance) dans les un, deux ou trois derniers créneaux du dernier jour d'examen, et sens de « deux jours consécutifs » (voir ci-dessous).</td></tr>
   <tr><td>B. Contraintes des enseignants</td><td>Un tableau des enseignants (voir ci-dessous).</td></tr>
   <tr><td>C. Enseignants associés</td><td>Deux enseignants qui travaillent les mêmes jours.</td></tr>
   <tr><td>D. Enseignants séparés</td><td>Deux enseignants qui ne se retrouvent jamais le même jour.</td></tr>
@@ -569,7 +569,7 @@
 <h4>⚙️ Choix et paramétrage des algorithmes (pipeline)</h4>
 <p>Chacun des trois algorithmes traite la solution entière : il cherche à combler le manque, à éliminer les erreurs strictes, à réduire l'écart et à réduire les erreurs souples, dans cet ordre. On peut choisir un seul algorithme ou en combiner plusieurs qui s'exécutent à la suite ; chacun part alors de la meilleure solution atteinte par le précédent et tente de l'améliorer avec sa propre manière de chercher :</p>
 <ul>
-  <li><b>Moteur global (Unified LNS)</b> : ajuste la surveillance et peut aussi échanger les jours des matières pour améliorer la solution.</li>
+  <li><b>Moteur global (Unified LNS)</b> : ajuste la surveillance et peut aussi déplacer les matières pour améliorer la solution : il échange deux matières du même niveau (en créneau principal ou de réserve) ou déplace une matière vers un créneau libre valable pour son niveau, sans laisser vide un créneau principal du niveau. L'enseignant de la matière la suit si « l'enseignant de la matière surveille son examen » est activé, et un plan manuel figé n'est jamais modifié.</li>
   <li><b>Recherche à voisinage large (LNS)</b>.</li>
   <li><b>Recherche à voisinage variable (VNS)</b>.</li>
 </ul>

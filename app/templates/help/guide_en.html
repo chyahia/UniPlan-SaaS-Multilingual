@@ -497,7 +497,7 @@
 <p>Then come the constraint cards:</p>
 <table class="t">
   <tr><th>Card</th><th>Content</th></tr>
-  <tr><td>A. General and organisational constraints</td><td>The subject's teacher invigilates its exam, grouping a teacher's subjects into as few days as possible (stage 1.5), the number of invigilators per room type (large, medium, small), the load points of each type, no exams or duties in the last day or last period, and the meaning of “two consecutive days” (see below).</td></tr>
+  <tr><td>A. General and organisational constraints</td><td>The subject's teacher invigilates its exam, grouping a teacher's subjects into as few days as possible (stage 1.5), the number of invigilators per room type (large, medium, small), the load points of each type, no subjects (and so no duties) in the last one, two or three periods of the last exam day, and the meaning of “two consecutive days” (see below).</td></tr>
   <tr><td>B. Teachers' constraints</td><td>A table of teachers (see below).</td></tr>
   <tr><td>C. Teachers working together</td><td>Two teachers who work on the same days.</td></tr>
   <tr><td>D. Teachers kept apart</td><td>Two teachers who never share a day.</td></tr>
@@ -569,7 +569,7 @@
 <h4>⚙️ Algorithm Selection and Setup (Pipeline)</h4>
 <p>Each of the three algorithms works on the whole solution: it tries to fill the shortage, remove hard errors, reduce the deviation and reduce soft errors, in that order. You can choose one algorithm, or combine several to run in sequence; each then starts from the best solution the previous one reached and tries to improve it with its own way of searching:</p>
 <ul>
-  <li><b>Unified Engine (Unified LNS)</b>: adjusts the invigilation and can also swap subject days to improve the solution.</li>
+  <li><b>Unified Engine (Unified LNS)</b>: adjusts the invigilation and can also move subjects to improve the solution: it swaps two subjects of the same level (in a main or backup period) or moves a subject to a free period valid for its level, without leaving a main period of the level empty. The subject's teacher moves with the subject when “the subject's teacher invigilates its exam” is on, and a pinned manual layout is never touched.</li>
   <li><b>Large Neighbourhood Search (LNS)</b>.</li>
   <li><b>Variable Neighbourhood Search (VNS)</b>.</li>
 </ul>

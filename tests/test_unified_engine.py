@@ -84,3 +84,140 @@ def test_hard_move_aligns_partners():
     assert _apply_hard_move(pd, pa, pl, st, settings, pats, dm, set(), list(pats), (3, 1))
     days = lambda p: {e['date'] for s in sched.values() for ex in s.values() for e in ex if p in e['guards']}
     assert days('أ') == days('ب')
+
+
+
+def _slot(time, pri=(), res=()):
+    return {'time': time, 'primary_levels': list(pri), 'reserve_levels': list(res)}
+
+
+def test_relocation_slots_follow_placement_rules():
+    from app.services.exams_algorithms import _relocation_slots
+    es = {'d1': [_slot('t1', pri=['L1']), _slot('t2', res=['L1', 'L2'])],
+          'd2': [_slot('t1', pri=['L1']), _slot('t2', res=['L1', 'L2'])],
+          'd3': [_slot('t1', pri=['L2'])]}
+    hall = [{'name': 'ق1', 'type': 'صغيرة'}]
+    exam = {'date': 'd1', 'time': 't1', 'level': 'L1', 'halls': hall, 'guards': []}
+    other = {'date': 'd2', 'time': 't1', 'level': 'L9', 'halls': hall, 'guards': []}     # يحجز ق1 في d2/t1
+    sched = {'d1': {'t1': [exam]}, 'd2': {'t1': [other]}}
+    settings = {'examSchedule': es}
+    assert _relocation_slots(exam, sched, settings) == []        # الأساسية الأخرى محجوزة القاعة، والاحتياطي للفائض فقط
+    sched['d2']['t1'] = []
+    assert _relocation_slots(exam, sched, settings) == [('d2', 't1')]
+    # امتحان في فترة احتياطية: يمكنه الانتقال إلى احتياطية أخرى، ما لم تكن مشفَّرة لمجموعة عزل أخرى
+    exam2 = {'date': 'd1', 'time': 't2', 'level': 'L1', 'halls': [{'name': 'ق2', 'type': 'صغيرة'}], 'guards': []}
+    foreign = {'date': 'd2', 'time': 't2', 'level': 'L2', 'halls': [{'name': 'ق3', 'type': 'صغيرة'}], 'guards': []}
+    sched = {'d1': {'t2': [exam2]}, 'd2': {'t2': [foreign]}}
+    settings['isolation_groups'] = {'G1': ['L1'], 'G2': ['L2']}
+    assert ('d2', 't2') not in _relocation_slots(exam2, sched, settings)
+    settings['isolation_groups'] = {'G1': ['L1']}                # L2 حرّ (جوكر)
+    assert ('d2', 't2') in _relocation_slots(exam2, sched, settings)
+
+
+def test_swap_moves_subject_with_its_fixed_owner_only():
+    from app.services.exams_algorithms import _swap_exam_slots
+    from collections import defaultdict
+    hall = [{'name': 'ق', 'type': 'صغيرة'}, {'name': 'ق2', 'type': 'صغيرة'}]
+    a = {'uuid': 'A', 'date': 'd1', 'time': 't', 'level': 'L', 'subject': 'م1', 'professor': 'أ', 'halls': hall, 'guards': ['أ', 'س']}
+    b = {'uuid': 'B', 'date': 'd2', 'time': 't', 'level': 'L', 'subject': 'م2', 'professor': 'ب', 'halls': hall, 'guards': ['ب', 'ص']}
+    sched = {'d1': {'t': [a]}, 'd2': {'t': [b]}}
+    locked = {('A', 'أ'), ('B', 'ب')}
+    pa = defaultdict(list, {'أ': [a], 'س': [a], 'ب': [b], 'ص': [b]})
+    settings = {'unavailableDays': {}, 'dutyPatterns': {}}
+    dm = {'d1': 0, 'd2': 1}
+    assert _swap_exam_slots(sched, a, b, settings, [], locked, pa, {}, dm)
+    assert (a['subject'], a['uuid'], a['guards']) == ('م2', 'B', ['ب', 'س'])     # م2 وأستاذها في d1، وس باقٍ
+    assert (b['subject'], b['uuid'], b['guards']) == ('م1', 'A', ['أ', 'ص'])
+    # أستاذ المادة غير متاح في اليوم الجديد: لا تبادل ولا تعديل
+    settings['unavailableDays'] = {'ب': ['d2']}
+    before = (dict(a), dict(b))
+    assert not _swap_exam_slots(sched, a, b, settings, [], locked, pa, {}, dm)
+    assert (a['subject'], b['subject']) == (before[0]['subject'], before[1]['subject'])
+
+
+def test_unified_keeps_timetable_rules_and_owner_duties(app, hod, exams_tenant):
+    """بعد المحرك الشامل (ومعه نقل المواد): كل مادة مرة واحدة، في فترة صالحة لمستواها، بلا قاعة محجوزة مرتين،
+    وأستاذ المادة المثبَّت ما زال يحرس امتحان مادته."""
+    from app.database import ExamSetting
+    tid, _data = exams_tenant
+    _set(app, tid, assignOwnerAsGuard=True)
+    res, _logs = _run(app, tid, ['unified'], {'unifiedIter': '200', 'unifiedDestroy': '20'})
+    assert res['success']
+    with app.app_context():
+        es = json.loads(ExamSetting.query.filter_by(key='exam_schedule', tenant_id=tid).first().value)
+    seen = set()
+    for date, slots in res['schedule'].items():
+        for time, exams in slots.items():
+            halls = [h['name'] for e in exams for h in e.get('halls', [])]
+            assert len(halls) == len(set(halls)), (date, time)
+            slot = next(s for s in es[date] if s['time'] == time)
+            allowed = set(slot.get('primary_levels') or []) | set(slot.get('reserve_levels') or [])
+            for e in exams:
+                key = (e['subject'], e['level'])
+                assert key not in seen
+                seen.add(key)
+                assert set(e['level'].split(' + ')) & allowed, (e['subject'], date, time)
+    owners = {}
+    for d in res['schedule'].values():
+        for exams in d.values():
+            for e in exams:
+                if e.get('professor') and e['professor'] != 'غير محدد':
+                    owners.setdefault(e['professor'], []).append(e)
+    for prof, exams in owners.items():
+        assert any(prof in e['guards'] for e in exams), prof
+
+
+
+def test_last_day_restriction_blocks_only_the_last_day():
+    from app.services.exams_algorithms import last_day_blocked_slots, _relocation_slots
+    es = {'d1': [_slot('09', pri=['L']), _slot('11', pri=['L']), _slot('13', pri=['L'])],
+          'd2': [_slot('09', pri=['L']), _slot('11', pri=['L']), _slot('13', pri=['L'])]}
+    assert last_day_blocked_slots({'examSchedule': es, 'lastDayRestriction': 'none'}) == set()
+    assert last_day_blocked_slots({'examSchedule': es, 'lastDayRestriction': 'last_2'}) == {('d2', '11'), ('d2', '13')}
+    exam = {'date': 'd1', 'time': '09', 'level': 'L', 'halls': [{'name': 'ق', 'type': 'صغيرة'}], 'guards': []}
+    slots = _relocation_slots(exam, {'d1': {'09': [exam]}}, {'examSchedule': es, 'lastDayRestriction': 'last_2'})
+    assert ('d2', '11') not in slots and ('d2', '13') not in slots and ('d2', '09') in slots
+
+
+def test_primary_and_reserve_exams_of_a_level_may_swap():
+    from app.services.exams_algorithms import _swap_exam_slots
+    from collections import defaultdict
+    hall = [{'name': 'ق', 'type': 'صغيرة'}]
+    a = {'uuid': 'A', 'date': 'd1', 'time': '09', 'level': 'L', 'subject': 'م1', 'professor': 'أ', 'halls': hall, 'guards': ['س']}
+    b = {'uuid': 'B', 'date': 'd2', 'time': '13', 'level': 'L', 'subject': 'م2', 'professor': 'ب', 'halls': hall, 'guards': ['ص']}
+    es = {'d1': [_slot('09', pri=['L'])], 'd2': [_slot('13', res=['L'])]}
+    sched = {'d1': {'09': [a]}, 'd2': {'13': [b]}}
+    assert _swap_exam_slots(sched, a, b, {'examSchedule': es}, [], set(), defaultdict(list), {}, {'d1': 0, 'd2': 1})
+    assert (a['subject'], b['subject']) == ('م2', 'م1')
+
+
+def test_generation_leaves_blocked_last_slots_empty(app, hod, exams_tenant):
+    from app.database import ExamSetting
+    tid, _data = exams_tenant
+    _set(app, tid, lastDayRestriction='last_1')
+    with app.app_context():
+        es = json.loads(ExamSetting.query.filter_by(key='exam_schedule', tenant_id=tid).first().value)
+    last = max(es)
+    last_time = sorted(s['time'] for s in es[last])[-1]
+    res, _logs = _run(app, tid, ['unified'], {'unifiedIter': '150', 'unifiedDestroy': '20'})
+    assert res['success']
+    assert not res['schedule'].get(last, {}).get(last_time)
+
+
+
+def test_pinned_manual_layout_is_never_moved_unless_allowed(app, hod, exams_tenant):
+    from app.database import db, ExamSetting
+    tid, _data = exams_tenant
+    _set(app, tid, assignOwnerAsGuard=True)
+    first, _l = _run(app, tid, ['unified'], {'unifiedIter': '50', 'unifiedDestroy': '20'})
+    plan = {d: {t: [{k: v for k, v in e.items() if k != 'guards'} for e in ex] for t, ex in s.items() if ex}
+            for d, s in first['schedule'].items()}
+    with app.app_context():
+        db.session.add(ExamSetting(key='pinned_subject_schedule', value=json.dumps(plan), tenant_id=tid))
+        db.session.commit()
+    where = lambda sched: {(e['subject'], e['level']): (d, t) for d, s in sched.items() for t, ex in s.items() for e in ex}
+    pinned = where(plan)
+    res, _l = _run(app, tid, ['unified'], {'unifiedIter': '300', 'unifiedDestroy': '20', 'allowPinnedSwap': False})
+    assert res['success'] and where(res['schedule']) == pinned          # المخطط المثبَّت لم يتغير
+    res, _l = _run(app, tid, ['unified'], {'unifiedIter': '300', 'unifiedDestroy': '20', 'allowPinnedSwap': True})
+    assert res['success'] and set(where(res['schedule'])) == set(pinned)  # مع السماح: المواد نفسها، وقد تتغير مواعيدها

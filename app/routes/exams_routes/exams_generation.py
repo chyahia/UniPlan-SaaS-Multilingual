@@ -618,7 +618,8 @@ def background_exam_generation_task(tenant_id, algorithm_choices, algo_params, l
             log_queue.put(f"==========================================")
             
             if algo == 'unified':
-                best_schedule, _dummy = run_unified_lns_optimizer(best_schedule, main_settings, all_professors, assignments, duty_patterns, date_map, all_subjects_list, log_queue, all_levels_list, locked_guards, stop_event)
+                # المحرك الشامل قد ينقل امتحاناً إلى فترة أخرى: يحتاج هيكل أيام الامتحان
+                best_schedule, _dummy = run_unified_lns_optimizer(best_schedule, dict(main_settings, examSchedule=exam_schedule), all_professors, assignments, duty_patterns, date_map, all_subjects_list, log_queue, all_levels_list, locked_guards, stop_event)
             elif algo == 'lns':
                 best_schedule, _d1, _d2, _d3 = run_large_neighborhood_search(best_schedule, main_settings, all_professors, duty_patterns, date_map, log_q=log_queue, locked_guards=locked_guards, stop_event=stop_event)
             elif algo == 'vns':
