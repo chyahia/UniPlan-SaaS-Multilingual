@@ -520,10 +520,27 @@
 <ul>
   <li>Les surveillances retirées ne disparaissent pas : elles vont aux autres enseignants, comme le montre le rapport d'équilibre.</li>
   <li>Avec l'équilibrage automatique, la part est le nombre moyen de surveillances de chaque sorte par enseignant.</li>
-  <li>Avec les modes visés, l'enseignant reçoit le mode le plus fréquent diminué de son allègement, et un message sous le tableau des modes indique les surveillances retirées, à ajouter aux modes des autres.</li>
+  <li>Avec les modes visés, l'enseignant reçoit le mode le plus fréquent diminué de son allègement, <b>et les modes visés des autres enseignants changent</b> (voir ci-dessous).</li>
   <li>Un enseignant à qui un modèle est attribué nommément garde ce modèle : l'allègement est désactivé pour lui.</li>
   <li>L'allègement est une contrainte souple incluse dans l'écart : il ne crée jamais de manque.</li>
 </ul>
+<p><b>Effet d'un allègement sur les modes visés :</b> chaque « -1 », « -2 » ou « -3 » change les modes visés des autres enseignants, car les surveillances retirées doivent être prises par d'autres pour que la somme des modes reste égale au total des surveillances. Elles sont ajoutées à leurs modes sans dépasser le « Plafond de séances de surveillance par enseignant » ni le « Plafond de surveillance en grande salle » ; on préfère que l'enseignant aboutisse à un mode existant, puis les modes les plus fréquents passent en premier, si bien qu'un mode propre à un seul enseignant n'est pas touché tant qu'un autre peut prendre la surveillance.</p>
+<p>Exemple : les modes visés sont 1 enseignant « 1 grande + 1 autre », 3 « 3 grandes + 3 autres », 14 « 3 grandes + 2 autres » et 22 « 2 grandes + 4 autres » ; le plafond est de 6 surveillances, dont 3 en grande salle ; un enseignant reçoit « -1 » :</p>
+<ol class="steps">
+  <li>L'enseignant allégé prend le mode le plus fréquent, « 2 grandes + 4 autres », moins une grande : « 1 grande + 4 autres ».</li>
+  <li>Il reste une surveillance en grande salle. Un enseignant « 2 grandes + 4 autres » ne peut la prendre en plus (3 + 4 = 7 dépasse le plafond de 6), ni un enseignant « 3 grandes + 2 autres » (4 grandes dépassent le plafond de 3). Elle remplace donc une autre surveillance d'un enseignant « 2 grandes + 4 autres », qui devient « 3 grandes + 3 autres ».</li>
+  <li>Il reste alors une autre surveillance, prise par un enseignant « 3 grandes + 2 autres », qui devient lui aussi « 3 grandes + 3 autres ».</li>
+</ol>
+<p>Les modes deviennent (toujours 40 enseignants) :</p>
+<table class="t">
+  <tr><th>Enseignants</th><th>Mode</th></tr>
+  <tr><td>1</td><td>1 grande + 1 autre</td></tr>
+  <tr><td>1</td><td>1 grande + 4 autres (l'enseignant allégé)</td></tr>
+  <tr><td>5</td><td>3 grandes + 3 autres</td></tr>
+  <tr><td>13</td><td>3 grandes + 2 autres</td></tr>
+  <tr><td>20</td><td>2 grandes + 4 autres</td></tr>
+</table>
+<div class="tip">💡 On le voit avant la génération : sous le tableau des modes, un avis avec le bouton <span class="kbd">🔄 Mettre à jour les modèles selon les allègements</span> écrit les nouveaux modes dans le tableau, et l'enseignant allégé apparaît sur une ligne à part, sur fond jaune. Sans ce bouton, l'algorithme fait le même ajustement à la génération et l'indique dans le journal. Si vous retirez l'allègement et appuyez sur le bouton, les modes reviennent à ceux que vous aviez fixés.</div>
 
 <h4>Sens de « deux jours consécutifs »</h4>
 <p>Une liste dans les contraintes générales décide quand deux jours d'examen sont consécutifs pour un enseignant dont le mode est « 2 jours consécutifs (obligatoire) » :</p>
@@ -546,7 +563,7 @@
   <li><b>Modes visés</b> (si la case est cochée) : l'algorithme reçoit des modes tout prêts et s'efforce de les atteindre ; l'« écart » mesure alors la distance à ces modes.</li>
 </ul>
 <p>Le <b>📊 Calculateur de planification (simulation de la répartition)</b> aide à choisir des modes équitables et réalisables. Ses champs : <b>Enseignants</b> (leur nombre), <b>Surveillances en grande salle</b> et <b>Autres surveillances</b> (le nombre de surveillances de chaque sorte), et le <b>Coefficient de charge</b> (combien d'autres surveillances vaut une surveillance en grande salle). <span class="kbd">⚙️ Récupérer les chiffres</span> les remplit à partir de vos données, et <span class="kbd">Calculer</span> propose une répartition : combien d'enseignants prennent combien de surveillances en grande salle et autres, avec les points de charge de chacun.</p>
-<p>Ces modes se saisissent ensuite un à un dans le tableau des modes, une fois la case cochée, avec <span class="kbd">Ajouter le mode</span>. Par exemple :</p>
+<p>Ces modes se reportent ensuite dans le tableau des modes, une fois la case cochée : tous à la fois avec <span class="kbd">📥 Reprendre les modèles du calculateur</span>, ou un à un avec <span class="kbd">Ajouter le mode</span>. Par exemple :</p>
 <table class="t">
   <tr><th>Nombre d'enseignants</th><th>Mode</th></tr>
   <tr><td>1</td><td>1 grande + 1 autre</td></tr>

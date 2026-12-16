@@ -520,10 +520,27 @@
 <ul>
   <li>The duties removed do not disappear: they go to the other teachers, as the balance report shows.</li>
   <li>With automatic balancing, the share is the average number of duties of each kind per teacher.</li>
-  <li>With target patterns, the teacher gets the most common pattern minus the reduction, and a message under the patterns table gives the number of duties removed, to be added to the others' patterns.</li>
+  <li>With target patterns, the teacher gets the most common pattern minus the reduction, <b>so the other teachers' target patterns change</b> (see below).</li>
   <li>A teacher given a pattern by name keeps that pattern, so the reduction is disabled for them.</li>
   <li>The reduction is a soft constraint within the deviation, so it never causes a shortage.</li>
 </ul>
+<p><b>How a reduction changes the target patterns:</b> every “-1”, “-2” or “-3” you set changes the other teachers' target patterns, because the duties removed must be taken by someone else for the patterns to add up to the total duties. They are added to the others' patterns without exceeding “Maximum invigilation periods per teacher” and “Maximum invigilation in large rooms”; the teacher should preferably end on an existing pattern, then the most common patterns come first, so a pattern meant for a single teacher is left alone while another one can take the duty.</p>
+<p>Example: the target patterns are 1 teacher “1 large + 1 other”, 3 “3 large + 3 other”, 14 “3 large + 2 other” and 22 “2 large + 4 other”; the limit is 6 duties, 3 of them in large rooms; one teacher is set to “-1”:</p>
+<ol class="steps">
+  <li>The reduced teacher takes the most common pattern, “2 large + 4 other”, minus one large duty: “1 large + 4 other”.</li>
+  <li>One large duty is left over. A “2 large + 4 other” teacher cannot take it as an extra duty (3 + 4 = 7 exceeds the limit of 6), nor a “3 large + 2 other” teacher (4 large exceeds the limit of 3). So it replaces another duty of a “2 large + 4 other” teacher, who becomes “3 large + 3 other”.</li>
+  <li>That leaves one other duty, taken by a “3 large + 2 other” teacher, who also becomes “3 large + 3 other”.</li>
+</ol>
+<p>The patterns become (still 40 teachers in all):</p>
+<table class="t">
+  <tr><th>Teachers</th><th>Pattern</th></tr>
+  <tr><td>1</td><td>1 large + 1 other</td></tr>
+  <tr><td>1</td><td>1 large + 4 other (the reduced teacher)</td></tr>
+  <tr><td>5</td><td>3 large + 3 other</td></tr>
+  <tr><td>13</td><td>3 large + 2 other</td></tr>
+  <tr><td>20</td><td>2 large + 4 other</td></tr>
+</table>
+<div class="tip">💡 You can see this before generating: under the patterns table, a notice with the button <span class="kbd">🔄 Update the patterns for the reductions</span> writes the new patterns into the table, and the reduced teacher appears in a row of their own on a yellow background. If you do not press it, the algorithm makes the same adjustment when generating and reports it in the log. If you remove the reduction and press the button, the patterns return to what you set.</div>
 
 <h4>Meaning of “two consecutive days”</h4>
 <p>A list among the general constraints decides when two exam days count as consecutive for a teacher whose pattern is “2 consecutive days (Mandatory)”:</p>
@@ -546,7 +563,7 @@
   <li><b>Target patterns</b> (when the box is ticked): the algorithm is given ready-made patterns and works hard to reach them; the “deviation” is the distance from these patterns.</li>
 </ul>
 <p>The <b>📊 Planning Calculator (Distribution Simulation)</b> helps choose fair patterns that are arithmetically possible. Its fields are <b>Teachers</b> (their number), <b>Large Invigilations</b> and <b>Other Invigilations</b> (the number of duties of each kind), and the <b>Workload Coefficient</b> (how many other duties one large-room duty is worth). <span class="kbd">⚙️ Fetch Numbers</span> fills them from your data, and <span class="kbd">Calculate</span> suggests a distribution: how many teachers take how many large and other duties, with each one's load points.</p>
-<p>These patterns are then entered, one by one, in the patterns table once the box is ticked, with <span class="kbd">Add Pattern</span>. For example:</p>
+<p>These patterns are then copied into the patterns table once the box is ticked: all at once with <span class="kbd">📥 Use the calculator's patterns</span>, or one by one with <span class="kbd">Add Pattern</span>. For example:</p>
 <table class="t">
   <tr><th>Number of teachers</th><th>Pattern</th></tr>
   <tr><td>1</td><td>1 large + 1 other</td></tr>
