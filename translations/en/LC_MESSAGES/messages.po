@@ -8831,3 +8831,42 @@ msgstr "ℹ️ The reductions left duties with no pattern, so the target pattern
 
 msgid "⚠️ تعذّر توزيع الباقي كله دون تجاوز الحد الأقصى للحراسات (كبيرة: {l}، أخرى: {o})، فسيخرج بعض الأساتذة عن أنماطهم."
 msgstr "⚠️ Not all of the remainder could be placed within the duty limits (large: {l}, other: {o}), so some teachers will be off their patterns."
+
+msgid "التخفيف عن أساتذة (عددهم {n}): يُعطى كلٌّ منهم النمط «{p}» منقوصاً منه، والأنماط تطابق مجموع الحراسات."
+msgstr "Reduced invigilation for teachers ({n}): each is given the pattern “{p}” minus the reduction, and the patterns match the total duties."
+
+msgid "مجموع الأنماط لا يطابق مجموع الحراسات: كبيرة {sl} من {tl}، وأخرى {so} من {to}."
+msgstr "The patterns do not match the total duties: large {sl} of {tl}, other {so} of {to}."
+
+msgid "🔄 تحديث الأنماط حسب التخفيف"
+msgstr "🔄 Update the patterns for the reductions"
+
+msgid "حُدِّثت الأنماط المستهدفة لتطابق مجموع الحراسات. تُحفظ مع القيود."
+msgstr "The target patterns were updated to match the total duties. They are saved with the constraints."
+
+msgid "تعذّر تعديل الأنماط دون تجاوز الحد الأقصى للحراسات."
+msgstr "The patterns could not be adjusted without exceeding the duty limits."
+
+msgid "حدث خطأ أثناء تحديث الأنماط."
+msgstr "An error occurred while updating the patterns."
+
+msgid "المخفَّف عنهم"
+msgstr "Reduced"
+
+msgid "معدودون في النمط الأكثر عدداً، ويأخذ كلٌّ منهم هذا النمط منقوصاً منه"
+msgstr "Counted in the most common pattern; each gets this pattern minus the reduction"
+
+msgid "اضغط «احسب» في «حاسبة التخطيط» أولاً."
+msgstr "Press “Calculate” in the “Planning calculator” first."
+
+msgid "ستحل أنماط الحاسبة محل الأنماط الحالية في الجدول. متابعة؟"
+msgstr "The calculator's patterns will replace the current patterns in the table. Continue?"
+
+msgid "نُقلت أنماط الحاسبة إلى الجدول. تُحفظ مع القيود."
+msgstr "The calculator's patterns were copied to the table. They are saved with the constraints."
+
+msgid "📥 نقل أنماط الحاسبة"
+msgstr "📥 Use the calculator's patterns"
+
+msgid "يضع في الجدول الأنماط التي أظهرتها «حاسبة التخطيط» بعد «احسب»"
+msgstr "Puts in the table the patterns shown by the “Planning calculator” after “Calculate”"

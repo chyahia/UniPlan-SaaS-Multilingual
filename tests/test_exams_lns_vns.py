@@ -80,7 +80,7 @@ def test_vns_still_balances_when_a_hard_error_cannot_be_fixed():
     schedule = {D1: {'08:00': [dict(_exam(D1, '08:00', ['أ'], 'e1'), halls=small)],
                      '10:00': [dict(_exam(D1, '10:00', ['ب'], 'e2'), halls=small)],
                      '12:00': [dict(_exam(D1, '12:00', ['ب'], 'e3'), halls=small)]}}
-    settings = dict(_settings(), unavailableDays={'أ': [D1]}, vnsIterations=3, vnsMaxK=2)
+    settings = dict(_settings(), unavailableDays={'أ': [D1]}, vnsIterations=10, vnsMaxK=2)   # 3 دورات تفشل نادراً (3 من 200 بذرة)
     patterns = {p: 'unlimited' for p in profs}
     date_map = build_date_map([D1])
     before = calculate_cost(schedule, settings, profs, patterns, date_map)
@@ -120,3 +120,39 @@ def test_pattern_swap_exchanges_a_large_duty_for_another():
     assert _pattern_swap_move(duties, assignments, large, stats, settings, build_date_map([D1, D2]),
                               set(), ['أ', 'ب'], 1, (1, 1))
     assert e1['guards'] == ['ب'] and e2['guards'] == ['أ']
+
+
+def _dept_patterns(c33=3, c32=14, c24=22):
+    return [{'large': 1, 'other': 1, 'count': 1}, {'large': 3, 'other': 3, 'count': c33},
+            {'large': 3, 'other': 2, 'count': c32}, {'large': 2, 'other': 4, 'count': c24}]
+
+
+def test_update_patterns_button_applies_the_reduction_and_undoes_it(app, hod):
+    """زر «تحديث الأنماط»: «-1» لأستاذ يجعل الأنماط (1:1، 5:3+3، 13:3+2، 21:2+4)، والمخفَّف عنه معدود
+    في 2+4. وبعد إزالة التخفيف يعيدها الزر كما كانت."""
+    client, token, tid = hod
+    profs = [f'أستاذ {i:02d}' for i in range(1, 41)]
+    body = {'customTargetPatterns': _dept_patterns(), 'professorTargets': {profs[0]: '1-1'},
+            'professorReductions': {profs[1]: 1}, 'professors': profs, 'maxShifts': '6',
+            'maxLargeHallShifts': '3', 'largeHallWeight': '2', 'otherHallWeight': '1',
+            'totalLarge': 96, 'totalOther': 126}
+    r = client.post('/exams/api/adjust-target-patterns', json=body, headers={'X-CSRFToken': token})
+    assert r.json['success'] and r.json['matches']
+    assert r.json['patterns'] == _dept_patterns(5, 13, 21)
+    body.update(customTargetPatterns=r.json['patterns'], professorReductions={})
+    r = client.post('/exams/api/adjust-target-patterns', json=body, headers={'X-CSRFToken': token})
+    assert r.json['patterns'] == _dept_patterns()
+    r = client.post('/exams/api/adjust-target-patterns', json=body | {'customTargetPatterns': _dept_patterns()},
+                    headers={'X-CSRFToken': token})
+    assert r.json['success'] and r.json['matches'] and r.json['patterns'] == _dept_patterns()
+
+
+def test_leftover_goes_to_common_patterns_not_to_a_single_special_one():
+    """كما في صفحة القسم: نمط (1، 1) لأستاذ واحد غير معيَّن بالاسم. الحراسة الكبيرة التي يتركها «-1»
+    لا تُعطى له (وإن كان أخف الأنماط)، بل تذهب إلى الأنماط الكثيرة وتنتهي إلى أنماط موجودة."""
+    from collections import Counter
+    from app.services.exams_algorithms import _adjust_targets
+    settings = {'maxShifts': '6', 'maxLargeHallShifts': '3', 'largeHallWeight': 2, 'otherHallWeight': 1}
+    before = Counter({(1, 1): 1, (3, 3): 3, (3, 2): 14, (2, 4): 21})
+    after = _adjust_targets(before, 95, 122, settings)
+    assert after == Counter({(1, 1): 1, (3, 3): 5, (3, 2): 13, (2, 4): 20})

@@ -2,6 +2,8 @@ let allExamDates = [];
 let allProfsData = [];
 let currentProfessorPartnerships = [];
 let customTargetPatterns = [];
+// الأنماط كما وضعها المستخدم قبل «تحديث الأنماط حسب التخفيف» (null: الجدول نفسه هو أنماطه)
+let customTargetPatternsBase = null;
 let currentExclusiveProfessors = [];
 let currentIsolationGroups = {};
 // أساتذة بأعينهم في الأنماط المستهدفة: {اسم الأستاذ: "كبيرة-أخرى"}
@@ -73,6 +75,8 @@ function loadConditionsData() {
             toggleCustomTargets();
         }
         customTargetPatterns = settings.customTargetPatterns || [];
+        customTargetPatternsBase = Array.isArray(settings.customTargetPatternsBase) && settings.customTargetPatternsBase.length
+            ? settings.customTargetPatternsBase : null;
         currentProfessorTargets = settings.professorTargets || {};
         refreshTargetSelects();
         renderCustomTargetsTable();
@@ -269,6 +273,7 @@ function addCustomTarget() {
     if(isNaN(c) || c <= 0) return showNotification(_t('أدخل عدد أساتذة صحيح'), 'error');
     
     customTargetPatterns.push({ large: l, other: o, count: c });
+    customTargetPatternsBase = null;   // تعديل يدوي: الجدول هو أنماط المستخدم
     refreshTargetSelects();
     renderCustomTargetsTable();
 }
@@ -280,23 +285,54 @@ function renderCustomTargetsTable() {
     tableBody.innerHTML = '';
     let totalCustomProfs = 0;
     const named = namedTargetCounts();
+    const base = basePattern();
+    // المخفَّف عنهم معدودون في النمط الأكثر عدداً (كما تحفظه الخوارزمية)، ويُعرضون في صفوف أنماطهم المنقوصة
+    const reducedRows = {};
+    if (base) {
+        currentReductions().forEach(r => {
+            const dl = Math.min(base.large, r), dO = Math.min(base.other, r - dl);
+            const p = { large: base.large - dl, other: base.other - dO };
+            const key = patternKey(p);
+            reducedRows[key] = reducedRows[key] || { pattern: p, count: 0 };
+            reducedRows[key].count += 1;
+        });
+    }
+    const nReduced = Object.values(reducedRows).reduce((a, x) => a + x.count, 0);
 
     // رسم الجدول
     customTargetPatterns.forEach((pattern, index) => {
         const row = document.createElement('tr');
         const k = named[patternKey(pattern)] || 0;
-        const over = k > pattern.count;
+        const shown = pattern === base ? pattern.count - nReduced : pattern.count;
+        const over = k > shown;
         row.innerHTML = `
-            <td style="padding: 10px; border: 1px solid #eee;">${pattern.count}</td>
+            <td style="padding: 10px; border: 1px solid #eee;">${shown}</td>
             <td style="padding: 10px; border: 1px solid #eee;">${patternLabel(pattern)}</td>
             <td style="padding: 10px; border: 1px solid #eee; font-weight: bold; color: ${over ? '#dc3545' : '#2e7d32'};"
-                title="${over ? _t('عدد المعيَّنين بالاسم أكبر من عدد النمط') : ''}">${k} / ${pattern.count}${over ? ' ⚠️' : ''}</td>
+                title="${over ? _t('عدد المعيَّنين بالاسم أكبر من عدد النمط') : ''}">${k} / ${shown}${over ? ' ⚠️' : ''}</td>
+            <td style="padding: 10px; border: 1px solid #eee;"></td>
             <td style="padding: 10px; border: 1px solid #eee;">
                 <button type="button" onclick="removeCustomTarget(${index})" style="background: #dc3545; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer;">&times;</button>
             </td>
         `;
         tableBody.appendChild(row);
         totalCustomProfs += pattern.count;
+        // صفوف المخفَّف عنهم تحت النمط الذي أُنقصوا منه (للعرض فقط: لا تُحذف من هنا)
+        if (pattern === base) {
+            Object.values(reducedRows).forEach(x => {
+                const r = document.createElement('tr');
+                r.style.background = '#fff8e1';
+                r.title = _t('معدودون في النمط الأكثر عدداً، ويأخذ كلٌّ منهم هذا النمط منقوصاً منه');
+                r.innerHTML = `
+                    <td style="padding: 10px; border: 1px solid #eee;">${x.count}</td>
+                    <td style="padding: 10px; border: 1px solid #eee;">${patternLabel(x.pattern)}</td>
+                    <td style="padding: 10px; border: 1px solid #eee;"></td>
+                    <td style="padding: 10px; border: 1px solid #eee; font-weight: bold; color: #6c5400;">${x.count}</td>
+                    <td style="padding: 10px; border: 1px solid #eee;"></td>
+                `;
+                tableBody.appendChild(r);
+            });
+        }
     });
 
     // =========================================================
@@ -332,6 +368,7 @@ function renderCustomTargetsTable() {
 
 function removeCustomTarget(idx) {
     customTargetPatterns.splice(idx, 1);
+    customTargetPatternsBase = null;
     refreshTargetSelects();
     renderCustomTargetsTable();
 }
@@ -340,12 +377,9 @@ function removeCustomTarget(idx) {
 // --- الحاسبة والتخطيط (النسخة الأصلية المتطابقة) ---
 // ==========================================
 
-function autofillCalculator() {
-    // 1. جلب عدد الأساتذة الإجمالي
-    document.getElementById('calc-profs').value = allProfsData.length;
-
-    // 2. جلب المواد، الفترات، والقاعات لحساب التقاطع الدقيق
-    Promise.all([
+// مجموع الحراسات المطلوبة (كبيرة، أخرى) من المواد وقاعات مستوياتها: للحاسبة ولتحديث الأنماط
+function fetchDutyTotals() {
+    return Promise.all([
         fetch('/exams/api/get-subjects').then(r => r.json()),
         fetch('/exams/api/exam-schedule').then(r => r.json()),
         fetch('/exams/api/assignments/levels').then(r => r.json())
@@ -400,11 +434,19 @@ function autofillCalculator() {
             totalOtherDuties += otherGuardsForThisSubject;
         });
 
-        // د) عرض النتائج النهائية في الواجهة
-        document.getElementById('calc-large').value = totalLargeDuties;
-        document.getElementById('calc-other').value = totalOtherDuties;
+        return { large: totalLargeDuties, other: totalOtherDuties };
+    });
+}
+
+function autofillCalculator() {
+    // 1. جلب عدد الأساتذة الإجمالي
+    document.getElementById('calc-profs').value = allProfsData.length;
+
+    // 2. مجموع الحراسات من المواد والفترات والقاعات
+    fetchDutyTotals().then(totals => {
+        document.getElementById('calc-large').value = totals.large;
+        document.getElementById('calc-other').value = totals.other;
         showNotification(_t("تم الحساب بدقة بناءً على المواد وقاعات مستوياتها المشتركة."), 'success');
-        
     }).catch(err => {
         console.error(err);
         showNotification(_t("حدث خطأ أثناء الجلب التلقائي للبيانات."), 'error');
@@ -482,7 +524,24 @@ function suggestFairDistribution(totalProfs, largeHallSlots, otherHallSlots, wor
     return results.sort((a, b) => b.workload - a.workload);
 }
 
+let lastCalculatorResults = [];   // آخر أنماط أظهرتها الحاسبة: يُنقل منها إلى الأنماط المستهدفة
+
+// زر «نقل أنماط الحاسبة»: أنماط الحاسبة تحل محل جدول الأنماط المستهدفة
+function importCalculatorPatterns() {
+    if (!lastCalculatorResults.length) {
+        return showNotification(_t('اضغط «احسب» في «حاسبة التخطيط» أولاً.'), 'error');
+    }
+    if (customTargetPatterns.length && !confirm(_t('ستحل أنماط الحاسبة محل الأنماط الحالية في الجدول. متابعة؟'))) return;
+    customTargetPatterns = lastCalculatorResults.map(r => ({ large: r.large_duties, other: r.other_duties, count: r.count }));
+    customTargetPatternsBase = null;
+    examConditionsDirty = true;
+    refreshTargetSelects();
+    renderCustomTargetsTable();
+    showNotification(_t('نُقلت أنماط الحاسبة إلى الجدول. تُحفظ مع القيود.'), 'success');
+}
+
 function displayCalculationResults(results) {
+    lastCalculatorResults = results;
     const container = document.getElementById('calculator-results');
     if (results.length === 0) {
         container.innerHTML = `<p>${_t('لا توجد نتائج لعرضها.')}</p>`;
@@ -566,6 +625,7 @@ async function saveAllConditions(showMsg = true) {
         settingsData.exclusiveProfessors = currentExclusiveProfessors;
         settingsData.enableCustomTargets = document.getElementById('enable-custom-targets-checkbox').checked;
         settingsData.customTargetPatterns = customTargetPatterns;
+        settingsData.customTargetPatternsBase = customTargetPatternsBase || [];
         const professorTargets = {};
         document.querySelectorAll('#prof-constraints-tbody tr').forEach(tr => {
             const v = tr.querySelector('.target-select')?.value;
@@ -647,25 +707,115 @@ function removeIsolationGroup(name) {
 
 // التخفيف مع الأنماط المستهدفة: المخفَّف عنه يأخذ أكثر الأنماط عدداً منقوصاً منه (الكبيرة أولاً)،
 // والحراسات المنقوصة يجب أن تستوعبها أنماط الباقين
-function renderReductionHint(afterEl) {
+// تخفيفات الجدول: [عدد الحراسات الأقل لكل أستاذ مخفَّف عنه]
+function currentReductions() {
+    return [...document.querySelectorAll('#prof-constraints-tbody .reduction-select')]
+        .filter(s => s.value && !s.disabled).map(s => parseInt(s.value));
+}
+
+// النمط الأكثر عدداً: منه يُنقص التخفيف (الأول عند التساوي، كما في الخوارزمية)
+function basePattern() {
+    return customTargetPatterns.length ? customTargetPatterns.reduce((a, b) => (b.count > a.count ? b : a)) : null;
+}
+
+let dutyTotalsCache = null;   // {at, promise}: لا نعيد جلب المواد والقاعات مع كل تغيير
+function cachedDutyTotals() {
+    if (!dutyTotalsCache || Date.now() - dutyTotalsCache.at > 30000) {
+        dutyTotalsCache = { at: Date.now(), promise: fetchDutyTotals() };
+    }
+    return dutyTotalsCache.promise;
+}
+
+let reductionHintSeq = 0;
+async function renderReductionHint(afterEl) {
     let hint = document.getElementById('reduction-hint');
     if (!hint) {
-        hint = document.createElement('p');
+        hint = document.createElement('div');
         hint.id = 'reduction-hint';
         hint.style.cssText = 'margin-top:8px; font-size:13px; text-align:center; color:#6c5400; background:#fff8e1; border:1px solid #ffe082; border-radius:5px; padding:8px;';
         afterEl.insertAdjacentElement('afterend', hint);
     }
+    const seq = ++reductionHintSeq;
     const enabled = !!document.getElementById('enable-custom-targets-checkbox')?.checked;
-    const reds = [...document.querySelectorAll('#prof-constraints-tbody .reduction-select')]
-        .filter(s => s.value && !s.disabled).map(s => parseInt(s.value));
-    if (!enabled || !reds.length || !customTargetPatterns.length) { hint.style.display = 'none'; return; }
-    const base = customTargetPatterns.reduce((a, b) => (b.count > a.count ? b : a));
+    const reds = currentReductions();
+    if (!enabled || !customTargetPatterns.length) { hint.style.display = 'none'; return; }
+    const base = basePattern();
     let lessLarge = 0, lessOther = 0;
     reds.forEach(r => {
         const dl = Math.min(base.large, r), dO = Math.min(base.other, r - dl);
         lessLarge += dl; lessOther += dO;
     });
-    hint.textContent = _t('التخفيف عن أساتذة (عددهم {n}): يُعطى كلٌّ منهم النمط «{p}» منقوصاً منه. فيبقى من الحراسات الكبيرة {l} ومن الأخرى {o}، وتوزّعها الخوارزمية تلقائياً على أنماط الباقين دون تجاوز الحد الأقصى للحراسات، وتذكر في سجل التوليد ما عدّلته.')
-        .replace('{n}', reds.length).replace('{p}', patternLabel(base)).replace('{l}', lessLarge).replace('{o}', lessOther);
+    // هل يطابق مجموعُ الأنماط (بعد التخفيف) مجموعَ الحراسات؟
+    let totals = null;
+    try { totals = await cachedDutyTotals(); } catch (e) { totals = null; }
+    if (seq !== reductionHintSeq) return;   // رُسم التنبيه بعد هذا الطلب
+    const sumL = customTargetPatterns.reduce((a, p) => a + (parseInt(p.large) || 0) * (parseInt(p.count) || 0), 0) - lessLarge;
+    const sumO = customTargetPatterns.reduce((a, p) => a + (parseInt(p.other) || 0) * (parseInt(p.count) || 0), 0) - lessOther;
+    const matches = totals && sumL === totals.large && sumO === totals.other;
+    let text;
+    if (reds.length) {
+        text = matches
+            ? _t('التخفيف عن أساتذة (عددهم {n}): يُعطى كلٌّ منهم النمط «{p}» منقوصاً منه، والأنماط تطابق مجموع الحراسات.')
+            : _t('التخفيف عن أساتذة (عددهم {n}): يُعطى كلٌّ منهم النمط «{p}» منقوصاً منه. فيبقى من الحراسات الكبيرة {l} ومن الأخرى {o}، وتوزّعها الخوارزمية تلقائياً على أنماط الباقين دون تجاوز الحد الأقصى للحراسات، وتذكر في سجل التوليد ما عدّلته.');
+    } else if (totals && !matches) {
+        text = _t('مجموع الأنماط لا يطابق مجموع الحراسات: كبيرة {sl} من {tl}، وأخرى {so} من {to}.');
+    } else { hint.style.display = 'none'; return; }
+    text = text.replace('{n}', reds.length).replace('{p}', patternLabel(base)).replace('{l}', lessLarge).replace('{o}', lessOther)
+        .replace('{sl}', sumL).replace('{tl}', totals ? totals.large : '?').replace('{so}', sumO).replace('{to}', totals ? totals.other : '?');
+    hint.innerHTML = '';
+    const span = document.createElement('span');
+    span.textContent = text;
+    hint.appendChild(span);
+    if (totals && !matches) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = _t('🔄 تحديث الأنماط حسب التخفيف');
+        btn.style.cssText = 'margin-right:8px; margin-left:8px; background:#3f51b5; color:#fff; border:none; padding:5px 12px; border-radius:4px; cursor:pointer;';
+        btn.onclick = () => updatePatternsFromTotals(totals);
+        hint.appendChild(btn);
+    }
     hint.style.display = 'block';
+}
+
+// زر «تحديث الأنماط»: يصحح الخادمُ الأنماط بالدالة نفسها التي يستعملها التوليد، ثم يُعاد رسم الجدول
+async function updatePatternsFromTotals(totals) {
+    const professorTargets = {}, professorReductions = {}, professors = [];
+    document.querySelectorAll('#prof-constraints-tbody tr').forEach(tr => {
+        professors.push(tr.dataset.profName);
+        const v = tr.querySelector('.target-select')?.value;
+        if (v) professorTargets[tr.dataset.profName] = v;
+        const r = tr.querySelector('.reduction-select');
+        if (r && r.value && !r.disabled) professorReductions[tr.dataset.profName] = parseInt(r.value);
+    });
+    try {
+        const res = await fetch('/exams/api/adjust-target-patterns', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                // يُصحَّح دائماً من أنماط المستخدم نفسه، فإلغاء التخفيف يعيدها كما كانت
+                customTargetPatterns: customTargetPatternsBase || customTargetPatterns,
+                professorTargets, professorReductions, professors,
+                maxShifts: document.getElementById('max-shifts-limit').value,
+                maxLargeHallShifts: document.getElementById('max-large-hall-shifts').value,
+                largeHallWeight: document.getElementById('large-hall-weight').value,
+                otherHallWeight: document.getElementById('other-hall-weight').value,
+                totalLarge: totals.large, totalOther: totals.other
+            })
+        });
+        const data = await res.json();
+        if (!data.success) throw new Error(data.message || '');
+        const base = customTargetPatternsBase || customTargetPatterns.map(p => ({ ...p }));
+        customTargetPatterns = data.patterns;
+        const same = JSON.stringify(base.map(p => [patternKey(p), p.count]).sort()) ===
+                     JSON.stringify(customTargetPatterns.map(p => [patternKey(p), p.count]).sort());
+        customTargetPatternsBase = same ? null : base;
+        examConditionsDirty = true;
+        refreshTargetSelects();
+        renderCustomTargetsTable();
+        showNotification(data.matches ? _t('حُدِّثت الأنماط المستهدفة لتطابق مجموع الحراسات. تُحفظ مع القيود.')
+                                      : _t('تعذّر تعديل الأنماط دون تجاوز الحد الأقصى للحراسات.'), data.matches ? 'success' : 'error');
+    } catch (e) {
+        console.error(e);
+        showNotification(_t('حدث خطأ أثناء تحديث الأنماط.'), 'error');
+    }
 }

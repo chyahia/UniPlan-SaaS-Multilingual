@@ -31,6 +31,31 @@ def get_settings():
         return jsonify(json.loads(setting.value))
     return jsonify({})
 
+@exams_conditions_bp.route('/exams/api/adjust-target-patterns', methods=['POST'])
+def adjust_target_patterns():
+    """زر «تحديث الأنماط»: يعيد جدول الأنماط المستهدفة بعد مطابقته مجموع الحراسات،
+    بالتصحيح نفسه الذي يجريه التوليد بعد التخفيف. تُرسَل الأنماط التي وضعها المستخدم بنفسه
+    (لا المعدَّلة)، فإلغاء التخفيف يعيدها كما كانت. لا يحفظ شيئاً."""
+    tenant_id = session.get('tenant_id')
+    if not tenant_id:
+        return jsonify({"error": _("غير مصرح")}), 403
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({'success': False, 'message': _('بيانات غير صالحة')}), 400
+    from app.services.exams_algorithms import rebalance_target_patterns
+    try:
+        total_large, total_other = int(data.get('totalLarge')), int(data.get('totalOther'))
+    except (TypeError, ValueError):
+        return jsonify({'success': False, 'message': _('بيانات غير صالحة')}), 400
+    keys = ('customTargetPatterns', 'professorTargets', 'professorReductions', 'maxShifts',
+            'maxLargeHallShifts', 'largeHallWeight', 'otherHallWeight')
+    settings = {k: data.get(k) for k in keys if data.get(k) is not None}
+    settings['enableCustomTargets'] = True
+    professors = [str(p) for p in data.get('professors') or []]
+    patterns, matches = rebalance_target_patterns(settings, professors, total_large, total_other)
+    return jsonify({'success': True, 'patterns': patterns, 'matches': matches})
+
+
 @exams_conditions_bp.route('/exams/api/settings', methods=['POST'])
 def save_settings():
     """حفظ إعدادات وقيود البرنامج (للإمتحانات)"""

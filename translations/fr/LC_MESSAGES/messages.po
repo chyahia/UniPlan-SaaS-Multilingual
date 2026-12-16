@@ -8227,3 +8227,42 @@ msgstr "ℹ️ Les allègements ont laissé des surveillances sans modèle : les
 
 msgid "⚠️ تعذّر توزيع الباقي كله دون تجاوز الحد الأقصى للحراسات (كبيرة: {l}، أخرى: {o})، فسيخرج بعض الأساتذة عن أنماطهم."
 msgstr "⚠️ Le reste n'a pas pu être entièrement réparti dans les plafonds (grande salle : {l}, autres : {o}) ; certains enseignants s'écarteront de leur modèle."
+
+msgid "التخفيف عن أساتذة (عددهم {n}): يُعطى كلٌّ منهم النمط «{p}» منقوصاً منه، والأنماط تطابق مجموع الحراسات."
+msgstr "Allègement pour des enseignants ({n}) : chacun reçoit le modèle « {p} » diminué, et les modèles correspondent au total des surveillances."
+
+msgid "مجموع الأنماط لا يطابق مجموع الحراسات: كبيرة {sl} من {tl}، وأخرى {so} من {to}."
+msgstr "Les modèles ne correspondent pas au total des surveillances : grande salle {sl} sur {tl}, autres {so} sur {to}."
+
+msgid "🔄 تحديث الأنماط حسب التخفيف"
+msgstr "🔄 Mettre à jour les modèles selon les allègements"
+
+msgid "حُدِّثت الأنماط المستهدفة لتطابق مجموع الحراسات. تُحفظ مع القيود."
+msgstr "Les modèles cibles ont été mis à jour pour correspondre au total. Ils sont enregistrés avec les contraintes."
+
+msgid "تعذّر تعديل الأنماط دون تجاوز الحد الأقصى للحراسات."
+msgstr "Les modèles n'ont pas pu être ajustés sans dépasser les plafonds."
+
+msgid "حدث خطأ أثناء تحديث الأنماط."
+msgstr "Une erreur s'est produite lors de la mise à jour des modèles."
+
+msgid "المخفَّف عنهم"
+msgstr "Allégés"
+
+msgid "معدودون في النمط الأكثر عدداً، ويأخذ كلٌّ منهم هذا النمط منقوصاً منه"
+msgstr "Comptés dans le modèle le plus fréquent ; chacun reçoit ce modèle diminué"
+
+msgid "اضغط «احسب» في «حاسبة التخطيط» أولاً."
+msgstr "Cliquez d'abord sur « Calculer » dans le « Calculateur de planification »."
+
+msgid "ستحل أنماط الحاسبة محل الأنماط الحالية في الجدول. متابعة؟"
+msgstr "Les modèles du calculateur remplaceront les modèles actuels du tableau. Continuer ?"
+
+msgid "نُقلت أنماط الحاسبة إلى الجدول. تُحفظ مع القيود."
+msgstr "Les modèles du calculateur ont été copiés dans le tableau. Ils sont enregistrés avec les contraintes."
+
+msgid "📥 نقل أنماط الحاسبة"
+msgstr "📥 Reprendre les modèles du calculateur"
+
+msgid "يضع في الجدول الأنماط التي أظهرتها «حاسبة التخطيط» بعد «احسب»"
+msgstr "Place dans le tableau les modèles affichés par le « Calculateur de planification » après « Calculer »"

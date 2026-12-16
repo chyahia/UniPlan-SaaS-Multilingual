@@ -981,10 +981,13 @@ def _guard_totals(exams, per_large):
 
 def _adjust_targets(targets, need_large, need_other, settings):
     """التخفيف يترك حراسات لا نمط لها: تُوزَّع على أنماط الباقين ليطابق مجموعُها مجموعَ الحراسات.
-    كل وحدة ناقصة تُعطى لأخف الأنماط عبئاً مما يقبلها دون تجاوز الحد الأقصى للحراسات
-    وحد القاعات الكبيرة؛ والحراسة الكبيرة إن لم تُقبل زيادةً تؤخذ مكان حراسة أخرى (تبادل).
-    وكل وحدة زائدة تُنقص من أثقل الأنماط. يعيد الأنماط بعد التصحيح."""
+    كل حراسة ناقصة تُضاف إلى نمط دون تجاوز الحد الأقصى للحراسات وحد القاعات الكبيرة،
+    والحراسة الكبيرة إن لم تُقبل زيادةً تؤخذ مكان حراسة أخرى (فتبقى أخرى تُضاف بعدها).
+    الترتيب في الاختيار: أن ينتهي الأستاذ إلى نمط موجود، ثم الأكثر عدداً من الأنماط
+    (فلا يُمسّ نمط خاص بأستاذ أو اثنين ما وُجد غيره)، ثم الأقل تغييراً، ثم الأخف عبئاً.
+    والزائد يُنقص بالترتيب نفسه. يعيد الأنماط بعد التصحيح."""
     t = Counter({k: v for k, v in targets.items() if v > 0})
+    existing = set(t)
     max_s = _parse_limit(settings.get('maxShifts'), '0')
     max_l = _parse_limit(settings.get('maxLargeHallShifts'), '2')
     wl, wo = float(settings.get('largeHallWeight', 3.0)), float(settings.get('otherHallWeight', 1.0))
@@ -992,50 +995,69 @@ def _adjust_targets(targets, need_large, need_other, settings):
     dl = need_large - sum(k[0] * c for k, c in t.items())
     do = need_other - sum(k[1] * c for k, c in t.items())
 
-    def move(old, new):
+    def ok(k):
+        return k[0] >= 0 and k[1] >= 0 and k[0] <= max_l and k[0] + k[1] <= max_s
+
+    for _guard in range(1000):
+        if dl > 0:
+            steps = [((1, 0), 0), ((1, -1), 1)]          # كبيرة زائدة، أو كبيرة مكان أخرى
+        elif do > 0:
+            steps = [((0, 1), 0)]
+        elif dl < 0:
+            steps = [((-1, 0), 0), ((-1, 1), -1)]        # كبيرة أقل، أو أخرى مكانها
+        elif do < 0:
+            steps = [((0, -1), 0)]
+        else:
+            break
+        grow = dl > 0 or (dl == 0 and do > 0)
+        opts = []
+        for old, c in t.items():
+            for (sl, so), side in steps:
+                new = (old[0] + sl, old[1] + so)
+                if ok(new):
+                    opts.append(((new not in existing, -c, abs(side), load(new) if grow else -load(new)), old, new, sl, so))
+        if not opts:
+            break
+        _key, old, new, sl, so = min(opts)
         t[old] -= 1
         if t[old] <= 0:
             del t[old]
         t[new] += 1
-
-    for _guard in range(1000):
-        if dl > 0:
-            opts = []
-            for (l, o) in t:
-                if l + 1 <= max_l and l + o + 1 <= max_s:
-                    opts.append((load((l + 1, o)), 0, (l, o), (l + 1, o)))
-                if o >= 1 and l + 1 <= max_l:
-                    opts.append((load((l + 1, o - 1)), 1, (l, o), (l + 1, o - 1)))
-            if not opts:
-                break
-            _w, swap, old, new = min(opts)
-            move(old, new)
-            dl -= 1
-            do += swap
-        elif do > 0:
-            opts = [(load((l, o + 1)), (l, o)) for (l, o) in t if l + o + 1 <= max_s]
-            if not opts:
-                break
-            _w, (l, o) = min(opts)
-            move((l, o), (l, o + 1))
-            do -= 1
-        elif dl < 0:
-            opts = [(-load(k), k) for k in t if k[0] >= 1]
-            if not opts:
-                break
-            _w, (l, o) = min(opts)
-            move((l, o), (l - 1, o))
-            dl += 1
-        elif do < 0:
-            opts = [(-load(k), k) for k in t if k[1] >= 1]
-            if not opts:
-                break
-            _w, (l, o) = min(opts)
-            move((l, o), (l, o - 1))
-            do += 1
-        else:
-            break
+        dl -= sl
+        do -= so
     return t
+
+
+def rebalance_target_patterns(settings, professors, total_large, total_other):
+    """زر «تحديث الأنماط»: جدول الأنماط المستهدفة بعد مطابقته مجموعَ الحراسات (كبيرة، أخرى)،
+    بالتصحيح نفسه الذي يجريه التوليد. يُصحَّح كلما خالف المجموع، بتخفيف أو دونه.
+    الجدول بصيغته المحفوظة: المعيَّنون بالاسم معدودون في أنماطهم، والمخفَّف عنهم في النمط الأكثر عدداً.
+    يعيد (الأنماط الجديدة، هل طابقت المجموع)."""
+    stats = {p: {'large': 0, 'other': 0} for p in professors}
+    individual, others, _a = _pattern_view(settings, stats)
+    need_l = total_large - sum(t[0] for t in individual.values())
+    need_o = total_other - sum(t[1] for t in individual.values())
+    adjusted = _adjust_targets(others, need_l, need_o, settings)
+    matches = (sum(k[0] * c for k, c in adjusted.items()) == need_l
+               and sum(k[1] * c for k, c in adjusted.items()) == need_o)
+    table = Counter(adjusted)
+    named = {p: t for p, t in named_targets(settings).items() if p in stats}
+    table.update(named.values())
+    reduced, base = reduced_targets(settings)
+    reduced = {p: t for p, t in reduced.items() if p in stats and p not in named}
+    if base and reduced:
+        table[base] += len(reduced)
+    order = []
+    for p in settings.get('customTargetPatterns') or []:
+        try:
+            k = (int(p.get('large', 0)), int(p.get('other', 0)))
+        except (TypeError, ValueError):
+            continue
+        if k not in order:
+            order.append(k)
+    order += sorted((k for k in table if k not in order), key=lambda k: (-k[0], -k[1]))
+    new = [{'large': k[0], 'other': k[1], 'count': table[k]} for k in order if table.get(k, 0) > 0]
+    return new, matches
 
 
 def target_adjustment_note(settings, schedule, all_professors):

@@ -454,10 +454,11 @@
                         <span>{{ _('لـِ') }}</span>
                         <input type="number" id="custom-target-prof-count" placeholder="{{ _('عدد الأساتذة') }}" style="width: 100px; padding: 5px;">
                         <button onclick="addCustomTarget()" style="background: #007bff; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer;">{{ _('إضافة النمط') }}</button>
+                        <button type="button" onclick="importCalculatorPatterns()" title="{{ _('يضع في الجدول الأنماط التي أظهرتها «حاسبة التخطيط» بعد «احسب»') }}" style="background: #17a2b8; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer;">{{ _('📥 نقل أنماط الحاسبة') }}</button>
                     </div>
                     <table style="width: 100%; border-collapse: collapse; margin-top: 15px; background: #fff; text-align: center;">
                         <thead style="background: #f1f1f1;">
-                            <tr><th>{{ _('عدد الأساتذة') }}</th><th>{{ _('النمط') }}</th><th title="{{ _('الأساتذة الذين اختير لهم هذا النمط بالاسم في جدول قيود الأساتذة') }}">{{ _('المعيَّنون بالاسم') }}</th><th>{{ _('حذف') }}</th></tr>
+                            <tr><th>{{ _('عدد الأساتذة') }}</th><th>{{ _('النمط') }}</th><th title="{{ _('الأساتذة الذين اختير لهم هذا النمط بالاسم في جدول قيود الأساتذة') }}">{{ _('المعيَّنون بالاسم') }}</th><th title="{{ _('معدودون في النمط الأكثر عدداً، ويأخذ كلٌّ منهم هذا النمط منقوصاً منه') }}">{{ _('المخفَّف عنهم') }}</th><th>{{ _('حذف') }}</th></tr>
                         </thead>
                         <tbody id="custom-targets-tbody"></tbody>
                     </table>
