@@ -8870,3 +8870,33 @@ msgstr "📥 Use the calculator's patterns"
 
 msgid "يضع في الجدول الأنماط التي أظهرتها «حاسبة التخطيط» بعد «احسب»"
 msgstr "Puts in the table the patterns shown by the “Planning calculator” after “Calculate”"
+
+msgid "الأعداد لا تكفي لمن طُرحوا (المعيَّنون بالاسم والمخفَّف عنهم). راجع عدد الأساتذة والحراسات."
+msgstr "The numbers are not enough for the teachers set aside (named patterns and reductions). Check the number of teachers and duties."
+
+msgid "ملاحظة"
+msgstr "Note"
+
+msgid "معيَّن بالاسم"
+msgstr "Named pattern"
+
+msgid "مخفَّف عنه"
+msgstr "Reduced"
+
+msgid "طُرح من الحساب {n} أستاذاً بأنماطهم (معيَّنون بالاسم أو مخفَّف عنهم)، ووُزّع الباقي بالعدل على {m} أستاذاً."
+msgstr "{n} teachers were set aside with their own patterns (named or reduced), and the rest was shared fairly among {m} teachers."
+
+msgid "تعذّر توزيع {l} حراسة كبيرة و{o} أخرى دون تجاوز الحدين في القيود. ارفع الحد أو راجع الأعداد."
+msgstr "{l} large-room and {o} other duties could not be shared without exceeding the limits in the constraints. Raise a limit or check the numbers."
+
+msgid "السعي لأن يحرس الأستاذ المخفَّف عنه (عمود «التخفيف») حراسات أقل من حصته: ما تختاره من القاعات الكبيرة ومن الأخرى (حتى 3 لكل منهما)."
+msgstr "Aim for the reduced teacher (“Reduction” column) to take fewer duties than their share: as many fewer large-room and other duties as you choose (up to 3 of each)."
+
+msgid "عدد الحراسات الأقل من حصته: من القاعات الكبيرة ومن الأخرى"
+msgstr "How many duties fewer than their share: large-room and other"
+
+msgid "عدد الحراسات الكبيرة الأقل من حصته"
+msgstr "How many large-room duties fewer than their share"
+
+msgid "عدد الحراسات الأخرى الأقل من حصته"
+msgstr "How many other duties fewer than their share"

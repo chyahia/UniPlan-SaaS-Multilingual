@@ -62,6 +62,7 @@ function loadConditionsData() {
         if (consecutiveSel) consecutiveSel.value = settings.consecutiveMode === 'calendar' ? 'calendar' : 'exam_days';
         if(settings.largeHallWeight !== undefined) document.getElementById('large-hall-weight').value = settings.largeHallWeight;
         if(settings.otherHallWeight !== undefined) document.getElementById('other-hall-weight').value = settings.otherHallWeight;
+        syncCalculatorFactor();
         
         currentProfessorPartnerships = settings.professorPartnerships || [];
         renderPairsList();
@@ -96,7 +97,10 @@ function renderProfConstraintsTable(settings) {
     allProfsData.forEach(p => {
         let pattern = savedPatterns[p.name] || 'flexible_2_days';
         let unavailable = savedUnavailables[p.name] || [];
-        const reduction = String(savedReductions[p.name] || '');
+        // «ك-أ» (كبيرة-أخرى)؛ والقيمة القديمة رقم واحد تُعرض على الكبيرة
+        const savedRed = String(savedReductions[p.name] || '');
+        const [redL, redO] = savedRed.includes('-') ? savedRed.split('-') : [savedRed, ''];
+        const redOpts = cur => ['', '1', '2', '3'].map(v => `<option value="${v}" ${String(parseInt(cur) || '') === v ? 'selected' : ''}>${v ? '-' + v : '—'}</option>`).join('');
 
         // إنشاء مربعات اختيار التواريخ
         let datesHtml = allExamDates.length === 0 ? `<span style="color:#999; font-size:12px;">${_t('أضف أياماً في المرحلة 4')}</span>` : '';
@@ -126,9 +130,12 @@ function renderProfConstraintsTable(settings) {
                     <select class="target-select" onchange="refreshTargetSelects(); renderCustomTargetsTable()" style="padding:5px; border-radius:4px; font-size:13px;"></select>
                 </td>
                 <td style="padding:10px; border-bottom:1px solid #eee;">
-                    <select class="reduction-select" dir="ltr" onchange="renderCustomTargetsTable()" style="padding:5px; border-radius:4px; font-size:13px; font-weight:bold;">
-                        ${['', '1', '2', '3'].map(v => `<option value="${v}" ${reduction === v ? 'selected' : ''}>${v ? '-' + v : '—'}</option>`).join('')}
-                    </select>
+                    <label style="font-size:12px; white-space:nowrap;">${_t('كبيرة')}
+                        <select class="reduction-large" dir="ltr" onchange="renderCustomTargetsTable()" style="padding:4px; border-radius:4px; font-size:13px; font-weight:bold;">${redOpts(redL)}</select>
+                    </label>
+                    <label style="font-size:12px; white-space:nowrap; margin-right:6px;">${_t('أخرى')}
+                        <select class="reduction-other" dir="ltr" onchange="renderCustomTargetsTable()" style="padding:4px; border-radius:4px; font-size:13px; font-weight:bold;">${redOpts(redO)}</select>
+                    </label>
                 </td>
             </tr>
         `;
@@ -249,12 +256,12 @@ function refreshTargetSelects() {
         sel.disabled = !enabled;
         sel.title = enabled ? '' : _t('فعّل «تحديد أنماط التوزيع المستهدفة يدوياً» أولاً');
         // من عُيّن له نمط بالاسم: نمطه هو المعتمد، فلا تخفيف عليه
-        const red = tr.querySelector('.reduction-select');
-        if (red) {
-            const named = enabled && !!sel.value;
+        const named = enabled && !!sel.value;
+        tr.querySelectorAll('.reduction-large, .reduction-other').forEach(red => {
             red.disabled = named;
-            red.title = named ? _t('النمط المعيَّن بالاسم هو المعتمد لهذا الأستاذ') : _t('عدد الحراسات الأقل من حصته (من القاعات الكبيرة أولاً)');
-        }
+            red.title = named ? _t('النمط المعيَّن بالاسم هو المعتمد لهذا الأستاذ')
+                : (red.classList.contains('reduction-large') ? _t('عدد الحراسات الكبيرة الأقل من حصته') : _t('عدد الحراسات الأخرى الأقل من حصته'));
+        });
     });
 }
 
@@ -290,7 +297,7 @@ function renderCustomTargetsTable() {
     const reducedRows = {};
     if (base) {
         currentReductions().forEach(r => {
-            const dl = Math.min(base.large, r), dO = Math.min(base.other, r - dl);
+            const dl = Math.min(base.large, r.l), dO = Math.min(base.other, r.o);
             const p = { large: base.large - dl, other: base.other - dO };
             const key = patternKey(p);
             reducedRows[key] = reducedRows[key] || { pattern: p, count: 0 };
@@ -438,9 +445,25 @@ function fetchDutyTotals() {
     });
 }
 
+// «معامل العبء» في الحاسبة = نقاط القاعة الكبيرة ÷ نقاط القاعات الأخرى في القيود،
+// فيكون «العادل» في الحاسبة هو نفسه عند الخوارزمية (ويبقى قابلاً للتغيير يدوياً)
+function syncCalculatorFactor() {
+    const wl = parseFloat(document.getElementById('large-hall-weight')?.value);
+    const wo = parseFloat(document.getElementById('other-hall-weight')?.value);
+    const f = document.getElementById('calc-factor');
+    if (f && wl > 0 && wo > 0) f.value = Math.round((wl / wo) * 100) / 100;
+}
+
+// حدّا القيود: «0» أو فارغ = بلا حد
+function calculatorCaps() {
+    const lim = id => { const v = parseFloat(document.getElementById(id)?.value); return v > 0 ? v : Infinity; };
+    return { maxShifts: lim('max-shifts-limit'), maxLarge: lim('max-large-hall-shifts') };
+}
+
 function autofillCalculator() {
     // 1. جلب عدد الأساتذة الإجمالي
     document.getElementById('calc-profs').value = allProfsData.length;
+    syncCalculatorFactor();
 
     // 2. مجموع الحراسات من المواد والفترات والقاعات
     fetchDutyTotals().then(totals => {
@@ -465,13 +488,49 @@ function runCalculator() {
     if (profs <= 0) {
         return showNotification(_t("عدد الأساتذة يجب أن يكون أكبر من صفر."), 'error');
     }
+    const caps = calculatorCaps();
 
-    const results = suggestFairDistribution(profs, largeSlots, otherSlots, factor);
-    displayCalculationResults(results);
+    // ذوو الوضع الخاص يُطرحون أولاً بأنماطهم، ثم يُوزَّع الباقي بالعدل على الباقين:
+    // المعيَّنون بالاسم (إذا فُعّلت الأنماط المستهدفة) والمخفَّف عنهم
+    let n = profs, l = largeSlots, o = otherSlots;
+    const special = [];
+    if (document.getElementById('enable-custom-targets-checkbox')?.checked) {
+        Object.entries(namedTargetCounts()).forEach(([key, c]) => {
+            const [nl, no] = key.split('-').map(Number);
+            n -= c; l -= nl * c; o -= no * c;
+            special.push({ count: c, large_duties: nl, other_duties: no, kind: 'named' });
+        });
+    }
+    const reds = currentReductions();
+    let base = null;
+    if (reds.length) {
+        // حصة المخفَّف عنه: أكثر الأنماط عدداً في التوزيع العادل، منقوصاً منها (الكبيرة أولاً)
+        const first = suggestFairDistribution(n, l, o, factor, caps);
+        base = first.reduce((a, b) => (b.count > a.count ? b : a));
+        const groups = {};
+        reds.forEach(r => {
+            const dl = Math.min(base.large_duties, r.l), dO = Math.min(base.other_duties, r.o);
+            const k = `${base.large_duties - dl}-${base.other_duties - dO}`;
+            groups[k] = (groups[k] || 0) + 1;
+        });
+        Object.entries(groups).forEach(([key, c]) => {
+            const [rl, ro] = key.split('-').map(Number);
+            n -= c; l -= rl * c; o -= ro * c;
+            special.push({ count: c, large_duties: rl, other_duties: ro, kind: 'reduced' });
+        });
+    }
+    if (n <= 0 || l < 0 || o < 0) {
+        return showNotification(_t('الأعداد لا تكفي لمن طُرحوا (المعيَّنون بالاسم والمخفَّف عنهم). راجع عدد الأساتذة والحراسات.'), 'error');
+    }
+    const results = suggestFairDistribution(n, l, o, factor, caps);
+    displayCalculationResults(results, special, base, factor);
 }
 
-function suggestFairDistribution(totalProfs, largeHallSlots, otherHallSlots, workloadFactor) {
+// توزيع عادل: كل حراسة (الكبيرة أولاً) لأخف الأساتذة عبئاً ممن لم يبلغ حدّي القيود.
+// ما لم يُوزَّع ضمن الحدين يُحفظ في results.leftLarge وresults.leftOther
+function suggestFairDistribution(totalProfs, largeHallSlots, otherHallSlots, workloadFactor, caps) {
     if (totalProfs <= 0) return [];
+    caps = caps || { maxShifts: Infinity, maxLarge: Infinity };
 
     let professors = Array.from({ length: totalProfs }, (_, i) => ({
         id: i,
@@ -480,25 +539,26 @@ function suggestFairDistribution(totalProfs, largeHallSlots, otherHallSlots, wor
         workload: 0
     }));
 
-    const findProfWithMinLoad = (profsArray) => {
-        if (profsArray.length === 0) return null;
-        let minProf = profsArray[0];
-        for (let i = 1; i < profsArray.length; i++) {
-            if (profsArray[i].workload < minProf.workload) {
-                minProf = profsArray[i];
-            }
+    const findProfWithMinLoad = (profsArray, canTake) => {
+        let minProf = null;
+        for (const p of profsArray) {
+            if (canTake(p) && (!minProf || p.workload < minProf.workload)) minProf = p;
         }
         return minProf;
     };
 
+    let leftLarge = 0, leftOther = 0;
     for (let i = 0; i < largeHallSlots; i++) {
-        const profToUpdate = findProfWithMinLoad(professors);
+        const profToUpdate = findProfWithMinLoad(professors,
+            p => p.large_halls < caps.maxLarge && p.large_halls + p.other_halls < caps.maxShifts);
+        if (!profToUpdate) { leftLarge = largeHallSlots - i; break; }
         profToUpdate.large_halls += 1;
         profToUpdate.workload += workloadFactor;
     }
 
     for (let i = 0; i < otherHallSlots; i++) {
-        const profToUpdate = findProfWithMinLoad(professors);
+        const profToUpdate = findProfWithMinLoad(professors, p => p.large_halls + p.other_halls < caps.maxShifts);
+        if (!profToUpdate) { leftOther = otherHallSlots - i; break; }
         profToUpdate.other_halls += 1;
         profToUpdate.workload += 1;
     }
@@ -521,18 +581,34 @@ function suggestFairDistribution(totalProfs, largeHallSlots, otherHallSlots, wor
         });
     }
 
-    return results.sort((a, b) => b.workload - a.workload);
+    results.sort((a, b) => b.workload - a.workload);
+    results.leftLarge = leftLarge;
+    results.leftOther = leftOther;
+    return results;
 }
 
-let lastCalculatorResults = [];   // آخر أنماط أظهرتها الحاسبة: يُنقل منها إلى الأنماط المستهدفة
+let lastCalculatorResults = null;   // {results, special, base}: آخر ما أظهرته الحاسبة، يُنقل منه إلى الأنماط المستهدفة
 
-// زر «نقل أنماط الحاسبة»: أنماط الحاسبة تحل محل جدول الأنماط المستهدفة
+// زر «نقل أنماط الحاسبة»: أنماط الحاسبة تحل محل جدول الأنماط المستهدفة، بالصيغة التي تقرؤها الخوارزمية:
+// المعيَّنون بالاسم معدودون في أنماطهم، والمخفَّف عنهم في النمط الأكثر عدداً الذي أُنقصوا منه
 function importCalculatorPatterns() {
-    if (!lastCalculatorResults.length) {
+    if (!lastCalculatorResults || !lastCalculatorResults.results.length) {
         return showNotification(_t('اضغط «احسب» في «حاسبة التخطيط» أولاً.'), 'error');
     }
     if (customTargetPatterns.length && !confirm(_t('ستحل أنماط الحاسبة محل الأنماط الحالية في الجدول. متابعة؟'))) return;
-    customTargetPatterns = lastCalculatorResults.map(r => ({ large: r.large_duties, other: r.other_duties, count: r.count }));
+    const { results, special, base } = lastCalculatorResults;
+    const order = [], counts = {};
+    const add = (l, o, c) => {
+        const k = `${l}-${o}`;
+        if (!(k in counts)) { counts[k] = 0; order.push([l, o]); }
+        counts[k] += c;
+    };
+    results.forEach(r => add(r.large_duties, r.other_duties, r.count));
+    special.forEach(r => {
+        if (r.kind === 'named') add(r.large_duties, r.other_duties, r.count);
+        else if (base) add(base.large_duties, base.other_duties, r.count);
+    });
+    customTargetPatterns = order.map(([l, o]) => ({ large: l, other: o, count: counts[`${l}-${o}`] }));
     customTargetPatternsBase = null;
     examConditionsDirty = true;
     refreshTargetSelects();
@@ -540,8 +616,8 @@ function importCalculatorPatterns() {
     showNotification(_t('نُقلت أنماط الحاسبة إلى الجدول. تُحفظ مع القيود.'), 'success');
 }
 
-function displayCalculationResults(results) {
-    lastCalculatorResults = results;
+function displayCalculationResults(results, special = [], base = null, factor = 1) {
+    lastCalculatorResults = { results, special, base };
     const container = document.getElementById('calculator-results');
     if (results.length === 0) {
         container.innerHTML = `<p>${_t('لا توجد نتائج لعرضها.')}</p>`;
@@ -556,23 +632,34 @@ function displayCalculationResults(results) {
                     <th style="border: 1px solid #ccc; padding: 10px;">${_t('حراسات (كبيرة)')}</th>
                     <th style="border: 1px solid #ccc; padding: 10px;">${_t('حراسات (أخرى)')}</th>
                     <th style="border: 1px solid #ccc; padding: 10px;">${_t('نقاط العبء للفرد')}</th>
+                    <th style="border: 1px solid #ccc; padding: 10px;">${_t('ملاحظة')}</th>
                 </tr>
             </thead>
             <tbody>
     `;
 
-    results.forEach(row => {
-        tableHTML += `
-            <tr>
-                <td style="border: 1px solid #ccc; padding: 10px;">${row.count}</td>
-                <td style="border: 1px solid #ccc; padding: 10px;">${row.large_duties}</td>
-                <td style="border: 1px solid #ccc; padding: 10px;">${row.other_duties}</td>
-                <td style="border: 1px solid #ccc; padding: 10px;">${row.workload.toFixed(2)}</td>
-            </tr>
-        `;
+    const row = (r, note, bg) => `
+            <tr style="${bg ? 'background:' + bg + ';' : ''}">
+                <td style="border: 1px solid #ccc; padding: 10px;">${r.count}</td>
+                <td style="border: 1px solid #ccc; padding: 10px;">${r.large_duties}</td>
+                <td style="border: 1px solid #ccc; padding: 10px;">${r.other_duties}</td>
+                <td style="border: 1px solid #ccc; padding: 10px;">${(r.large_duties * factor + r.other_duties).toFixed(2)}</td>
+                <td style="border: 1px solid #ccc; padding: 10px;">${note}</td>
+            </tr>`;
+    results.forEach(r => { tableHTML += row(r, '', ''); });
+    special.forEach(r => {
+        tableHTML += row(r, r.kind === 'named' ? _t('معيَّن بالاسم') : _t('مخفَّف عنه'), r.kind === 'named' ? '#eef2ff' : '#fff8e1');
     });
 
     tableHTML += `</tbody></table>`;
+    if (special.length) {
+        const nSpecial = special.reduce((a, r) => a + r.count, 0);
+        const nOthers = results.reduce((a, r) => a + r.count, 0);
+        tableHTML += `<p style="margin:8px 0 0; font-size:13px; color:#555;">${_t('طُرح من الحساب {n} أستاذاً بأنماطهم (معيَّنون بالاسم أو مخفَّف عنهم)، ووُزّع الباقي بالعدل على {m} أستاذاً.').replace('{n}', nSpecial).replace('{m}', nOthers)}</p>`;
+    }
+    if (results.leftLarge || results.leftOther) {
+        tableHTML += `<p style="margin:8px 0 0; padding:8px; font-weight:bold; color:#dc3545; background:#f8d7da; border-radius:5px;">${_t('تعذّر توزيع {l} حراسة كبيرة و{o} أخرى دون تجاوز الحدين في القيود. ارفع الحد أو راجع الأعداد.').replace('{l}', results.leftLarge || 0).replace('{o}', results.leftOther || 0)}</p>`;
+    }
     container.innerHTML = tableHTML;
 }
 
@@ -635,8 +722,8 @@ async function saveAllConditions(showMsg = true) {
         currentProfessorTargets = professorTargets;
         const professorReductions = {};
         document.querySelectorAll('#prof-constraints-tbody tr').forEach(tr => {
-            const r = tr.querySelector('.reduction-select');
-            if (r && r.value && !r.disabled) professorReductions[tr.dataset.profName] = parseInt(r.value);
+            const r = readReduction(tr);
+            if (r) professorReductions[tr.dataset.profName] = `${r.l}-${r.o}`;
         });
         settingsData.professorReductions = professorReductions;
         settingsData.isolation_groups = currentIsolationGroups;
@@ -705,12 +792,19 @@ function removeIsolationGroup(name) {
     renderIsolationGroupsList();
 }
 
-// التخفيف مع الأنماط المستهدفة: المخفَّف عنه يأخذ أكثر الأنماط عدداً منقوصاً منه (الكبيرة أولاً)،
+// التخفيف مع الأنماط المستهدفة: المخفَّف عنه يأخذ أكثر الأنماط عدداً منقوصاً منه ما اختير من الكبيرة والأخرى،
 // والحراسات المنقوصة يجب أن تستوعبها أنماط الباقين
-// تخفيفات الجدول: [عدد الحراسات الأقل لكل أستاذ مخفَّف عنه]
+// تخفيف أستاذ في جدول القيود: {l: كبيرة، o: أخرى} أو null (لا تخفيف، أو له نمط بالاسم)
+function readReduction(tr) {
+    const L = tr.querySelector('.reduction-large'), O = tr.querySelector('.reduction-other');
+    if (!L || !O || L.disabled) return null;
+    const l = parseInt(L.value) || 0, o = parseInt(O.value) || 0;
+    return (l || o) ? { l, o } : null;
+}
+
+// تخفيفات الجدول: [{l, o} لكل أستاذ مخفَّف عنه]
 function currentReductions() {
-    return [...document.querySelectorAll('#prof-constraints-tbody .reduction-select')]
-        .filter(s => s.value && !s.disabled).map(s => parseInt(s.value));
+    return [...document.querySelectorAll('#prof-constraints-tbody tr')].map(readReduction).filter(Boolean);
 }
 
 // النمط الأكثر عدداً: منه يُنقص التخفيف (الأول عند التساوي، كما في الخوارزمية)
@@ -742,7 +836,7 @@ async function renderReductionHint(afterEl) {
     const base = basePattern();
     let lessLarge = 0, lessOther = 0;
     reds.forEach(r => {
-        const dl = Math.min(base.large, r), dO = Math.min(base.other, r - dl);
+        const dl = Math.min(base.large, r.l), dO = Math.min(base.other, r.o);
         lessLarge += dl; lessOther += dO;
     });
     // هل يطابق مجموعُ الأنماط (بعد التخفيف) مجموعَ الحراسات؟
@@ -784,8 +878,8 @@ async function updatePatternsFromTotals(totals) {
         professors.push(tr.dataset.profName);
         const v = tr.querySelector('.target-select')?.value;
         if (v) professorTargets[tr.dataset.profName] = v;
-        const r = tr.querySelector('.reduction-select');
-        if (r && r.value && !r.disabled) professorReductions[tr.dataset.profName] = parseInt(r.value);
+        const r = readReduction(tr);
+        if (r) professorReductions[tr.dataset.profName] = `${r.l}-${r.o}`;
     });
     try {
         const res = await fetch('/exams/api/adjust-target-patterns', {

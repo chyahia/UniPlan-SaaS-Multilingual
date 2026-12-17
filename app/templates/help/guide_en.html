@@ -490,7 +490,7 @@
       <li><b>Attendance efficiency</b>: a teacher's invigilation days should be the days of their own subjects' exams, so they never come in for their subject alone without invigilating.</li>
       <li><b>No scattering of subjects</b>: a teacher's subject exams fit in two days at most.</li>
       <li><b>Target pattern for a particular teacher</b>: a teacher given a pattern invigilates exactly its number of large and other rooms.</li>
-      <li><b>Reducing a teacher's load</b>: a teacher marked for reduction has one, two or three duties fewer than their share, large rooms first.</li>
+      <li><b>Reducing a teacher's load</b>: a reduced teacher takes fewer duties than their share, as many large-room and other duties fewer as you choose.</li>
     </ul>
   </td></tr>
 </table>
@@ -512,11 +512,11 @@
   <tr><td>Invigilation day pattern</td><td>A drop-down list: <b>One day only</b>; <b>Flexible (2 days)</b>: exactly two days, not necessarily consecutive; <b>2 consecutive days (Mandatory)</b>; <b>Flexible (2 or 3 days)</b>; <b>Not specified</b>: no constraint.</td></tr>
   <tr><td>Unavailable days (absence)</td><td>Tick the exam dates on which the teacher does not work.</td></tr>
   <tr><td>Target pattern</td><td>A distribution pattern for this particular teacher, such as “2 large (lecture hall) + 3 other (regular)”, chosen from the patterns defined in card F.</td></tr>
-  <tr><td>Reduction</td><td>“—”, “-1”, “-2” or “-3”: how many duties fewer than their share the teacher takes (see below).</td></tr>
+  <tr><td>Reduction</td><td>Two lists, “Large” and “Other”, each with “—”, “-1”, “-2” or “-3”: how many duties of each kind fewer than their share the teacher takes (see below).</td></tr>
 </table>
 
 <h4>Reducing a teacher's load</h4>
-<p>For a teacher whose load you want to lighten (many duties in the previous session, or a particular situation), choose “-1”, “-2” or “-3” in the <b>Reduction</b> column. The teacher then takes one, two or three duties fewer than an ordinary teacher's share, removed <b>from large rooms first</b>, then from other rooms when no large ones are left. For example, with a share of “2 large + 3 other”, “-1” gives “1 large + 3 other” and “-3” gives “0 large + 2 other”.</p>
+<p>For a teacher whose load you want to lighten (many duties in the previous session, or a particular situation), choose in the <b>Reduction</b> column how many duties fewer than an ordinary teacher's share they take: the <b>“Large”</b> list for large-room duties and the <b>“Other”</b> list for medium and small rooms, from “-1” to “-3” each, and both can be combined. For example, with a share of “2 large + 3 other”, Large “-1” gives “1 large + 3 other”, Other “-1” gives “2 large + 2 other”, and Large “-1” with Other “-1” gives “1 large + 2 other”. No more is removed of a kind than the share holds. (A reduction saved the old way, as a single number, is still taken from large rooms first.)</p>
 <ul>
   <li>The duties removed do not disappear: they go to the other teachers, as the balance report shows.</li>
   <li>With automatic balancing, the share is the average number of duties of each kind per teacher.</li>
@@ -524,8 +524,8 @@
   <li>A teacher given a pattern by name keeps that pattern, so the reduction is disabled for them.</li>
   <li>The reduction is a soft constraint within the deviation, so it never causes a shortage.</li>
 </ul>
-<p><b>How a reduction changes the target patterns:</b> every “-1”, “-2” or “-3” you set changes the other teachers' target patterns, because the duties removed must be taken by someone else for the patterns to add up to the total duties. They are added to the others' patterns without exceeding “Maximum invigilation periods per teacher” and “Maximum invigilation in large rooms”; the teacher should preferably end on an existing pattern, then the most common patterns come first, so a pattern meant for a single teacher is left alone while another one can take the duty.</p>
-<p>Example: the target patterns are 1 teacher “1 large + 1 other”, 3 “3 large + 3 other”, 14 “3 large + 2 other” and 22 “2 large + 4 other”; the limit is 6 duties, 3 of them in large rooms; one teacher is set to “-1”:</p>
+<p><b>How a reduction changes the target patterns:</b> every reduction you set changes the other teachers' target patterns, because the duties removed must be taken by someone else for the patterns to add up to the total duties. They are added to the others' patterns without exceeding “Maximum invigilation periods per teacher” and “Maximum invigilation in large rooms”; the teacher should preferably end on an existing pattern, then the most common patterns come first, so a pattern meant for a single teacher is left alone while another one can take the duty.</p>
+<p>Example: the target patterns are 1 teacher “1 large + 1 other”, 3 “3 large + 3 other”, 14 “3 large + 2 other” and 22 “2 large + 4 other”; the limit is 6 duties, 3 of them in large rooms; one teacher is given the reduction “Large: -1”:</p>
 <ol class="steps">
   <li>The reduced teacher takes the most common pattern, “2 large + 4 other”, minus one large duty: “1 large + 4 other”.</li>
   <li>One large duty is left over. A “2 large + 4 other” teacher cannot take it as an extra duty (3 + 4 = 7 exceeds the limit of 6), nor a “3 large + 2 other” teacher (4 large exceeds the limit of 3). So it replaces another duty of a “2 large + 4 other” teacher, who becomes “3 large + 3 other”.</li>
@@ -563,6 +563,11 @@
   <li><b>Target patterns</b> (when the box is ticked): the algorithm is given ready-made patterns and works hard to reach them; the “deviation” is the distance from these patterns.</li>
 </ul>
 <p>The <b>📊 Planning Calculator (Distribution Simulation)</b> helps choose fair patterns that are arithmetically possible. Its fields are <b>Teachers</b> (their number), <b>Large Invigilations</b> and <b>Other Invigilations</b> (the number of duties of each kind), and the <b>Workload Coefficient</b> (how many other duties one large-room duty is worth). <span class="kbd">⚙️ Fetch Numbers</span> fills them from your data, and <span class="kbd">Calculate</span> suggests a distribution: how many teachers take how many large and other duties, with each one's load points.</p>
+<ul>
+  <li>The calculator respects “Maximum invigilation periods per teacher” and “Maximum invigilation in large rooms”, and warns in red when the duties cannot be shared within them.</li>
+  <li>The “Workload Coefficient” takes its value from the large-room and other-room points in the constraints, so fairness in the calculator is the same as for the algorithm; it can still be changed by hand.</li>
+  <li>Teachers with a named pattern and reduced teachers are set aside first with their own patterns (shown in coloured rows), and the rest is shared fairly among the other teachers. The patterns are then ready to copy and need no “Update the patterns for the reductions”.</li>
+</ul>
 <p>These patterns are then copied into the patterns table once the box is ticked: all at once with <span class="kbd">📥 Use the calculator's patterns</span>, or one by one with <span class="kbd">Add Pattern</span>. For example:</p>
 <table class="t">
   <tr><th>Number of teachers</th><th>Pattern</th></tr>

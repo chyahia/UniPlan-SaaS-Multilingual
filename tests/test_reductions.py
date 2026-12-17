@@ -91,3 +91,26 @@ def test_rename_moves_reduction(app, hod, exams_tenant):
     with app.app_context():
         ms = json.loads(ExamSetting.query.filter_by(key='main_settings', tenant_id=tid).first().value)
     assert ms['professorReductions'] == {'اسم جديد للتجربة': 2}
+
+
+def test_reduction_chosen_per_kind():
+    """«ك-أ»: يُنقص من الكبيرة ومن الأخرى ما اختير بالضبط (أخرى وحدها ممكنة)، والصيغة القديمة تبقى."""
+    assert reduce_pattern(2, 4, (0, 1)) == (2, 3)
+    assert reduce_pattern(2, 4, (1, 1)) == (1, 3)
+    assert reduce_pattern(2, 4, (2, 1)) == (0, 3)
+    assert reduce_pattern(1, 4, (3, 0)) == (0, 4)
+    s = {'professorReductions': {'أ': '0-1', 'ب': '2-1', 'ج': '0-0', 'د': '4-0', 'هـ': 1, 'و': '1-x'}}
+    assert professor_reductions(s) == {'أ': (0, 1), 'ب': (2, 1), 'هـ': 1}
+    s = {'enableCustomTargets': True, 'customTargetPatterns': [{'large': 2, 'other': 4, 'count': 3}, {'large': 3, 'other': 2, 'count': 1}],
+         'professorReductions': {'أ': '0-1', 'ب': '1-1'}}
+    assert reduced_targets(s) == ({'أ': (2, 3), 'ب': (1, 3)}, (2, 4))
+
+
+def test_auto_balance_offset_counts_other_reduction_at_other_weight():
+    profs = ['أ', 'ب', 'ج']
+    s = {'professorReductions': {'أ': '0-1'}, 'largeHallWeight': 2, 'guardsLargeHall': 1}
+    big = {'2027-01-10': {'09:00': [{'uuid': '1', 'halls': HALL_L, 'guards': ['ب']}, {'uuid': '2', 'halls': HALL_L, 'guards': ['ج']},
+                                    {'uuid': '3', 'halls': HALL_L, 'guards': ['أ']}]}}
+    assert reduction_offsets(s, profs, big, other_weight=1.0) == {'أ': 1.0}      # أخرى وحدها، مع وجود قاعات كبيرة
+    s['professorReductions'] = {'أ': '1-1'}
+    assert reduction_offsets(s, profs, big, other_weight=1.0) == {'أ': 3.0}

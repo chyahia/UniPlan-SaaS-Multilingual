@@ -8266,3 +8266,33 @@ msgstr "📥 Reprendre les modèles du calculateur"
 
 msgid "يضع في الجدول الأنماط التي أظهرتها «حاسبة التخطيط» بعد «احسب»"
 msgstr "Place dans le tableau les modèles affichés par le « Calculateur de planification » après « Calculer »"
+
+msgid "الأعداد لا تكفي لمن طُرحوا (المعيَّنون بالاسم والمخفَّف عنهم). راجع عدد الأساتذة والحراسات."
+msgstr "Les nombres ne suffisent pas pour les enseignants mis à part (modes nommés et allègements). Vérifiez le nombre d'enseignants et de surveillances."
+
+msgid "ملاحظة"
+msgstr "Remarque"
+
+msgid "معيَّن بالاسم"
+msgstr "Mode nommé"
+
+msgid "مخفَّف عنه"
+msgstr "Allégé"
+
+msgid "طُرح من الحساب {n} أستاذاً بأنماطهم (معيَّنون بالاسم أو مخفَّف عنهم)، ووُزّع الباقي بالعدل على {m} أستاذاً."
+msgstr "{n} enseignants ont été mis à part avec leur propre mode (nommé ou allégé), et le reste a été réparti équitablement entre {m} enseignants."
+
+msgid "تعذّر توزيع {l} حراسة كبيرة و{o} أخرى دون تجاوز الحدين في القيود. ارفع الحد أو راجع الأعداد."
+msgstr "{l} surveillances en grande salle et {o} autres n'ont pas pu être réparties sans dépasser les plafonds des contraintes. Relevez un plafond ou vérifiez les nombres."
+
+msgid "السعي لأن يحرس الأستاذ المخفَّف عنه (عمود «التخفيف») حراسات أقل من حصته: ما تختاره من القاعات الكبيرة ومن الأخرى (حتى 3 لكل منهما)."
+msgstr "Viser à ce que l'enseignant allégé (colonne « Allègement ») ait moins de surveillances que sa part : autant de grandes salles et d'autres en moins que vous choisissez (jusqu'à 3 de chaque)."
+
+msgid "عدد الحراسات الأقل من حصته: من القاعات الكبيرة ومن الأخرى"
+msgstr "Combien de surveillances en moins que sa part : grandes salles et autres"
+
+msgid "عدد الحراسات الكبيرة الأقل من حصته"
+msgstr "Combien de surveillances en grande salle en moins que sa part"
+
+msgid "عدد الحراسات الأخرى الأقل من حصته"
+msgstr "Combien d'autres surveillances en moins que sa part"

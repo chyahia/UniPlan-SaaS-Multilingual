@@ -91,23 +91,39 @@ def _compute_named_targets(settings):
 # ===================================================================
 # التخفيف عن أستاذ: حراسة أو اثنتان أو ثلاث أقل من حصته (قيد مرن داخل الانحراف)
 # ===================================================================
+def _parse_reduction(value):
+    """قيمة التخفيف المحفوظة: «ك-أ» (عدد الحراسات الكبيرة والأخرى الأقل، 0 إلى 3 لكل منهما) يعيد (ك، أ)؛
+    والصيغة القديمة رقم واحد (1 إلى 3، من الكبيرة أولاً) تعيد الرقم. وغير ذلك None."""
+    s = str(value).strip()
+    if '-' in s:
+        try:
+            l, o = (int(x) for x in s.split('-', 1))
+        except ValueError:
+            return None
+        return (l, o) if 0 <= l <= 3 and 0 <= o <= 3 and l + o >= 1 else None
+    try:
+        r = int(s)
+    except ValueError:
+        return None
+    return r if 1 <= r <= 3 else None
+
+
 def professor_reductions(settings):
-    """{أستاذ: عدد الحراسات الأقل (1 إلى 3)}. المعيَّن له نمط بالاسم يبقى نمطه هو المعتمد."""
+    """{أستاذ: التخفيف}: (كبيرة، أخرى)، أو رقم في الصيغة القديمة. المعيَّن له نمط بالاسم يبقى نمطه هو المعتمد."""
     named = named_targets(settings)
     out = {}
     for prof, r in (settings.get('professorReductions') or {}).items():
-        try:
-            r = int(r)
-        except (TypeError, ValueError):
-            continue
+        r = _parse_reduction(r)
         prof = str(prof).strip()
-        if 1 <= r <= 3 and prof not in named:
+        if r is not None and prof not in named:
             out[prof] = r
     return out
 
 
 def reduce_pattern(large, other, r):
-    """ينقص r حراسات من النمط: من القاعات الكبيرة أولاً، ثم من الأخرى."""
+    """ينقص التخفيف r من النمط: (ك، أ) تُنقص كما اختيرت؛ والرقم (الصيغة القديمة) من الكبيرة أولاً ثم الأخرى."""
+    if isinstance(r, tuple):
+        return (large - min(large, r[0]), other - min(other, r[1]))
     dl = min(large, r)
     do = min(other, r - dl)
     return (large - dl, other - do)
@@ -115,7 +131,7 @@ def reduce_pattern(large, other, r):
 
 def reduction_offsets(settings, all_professors, schedule, other_weight=None):
     """نقاط العبء التي تُضاف إلى عبء المخفَّف عنه في الموازنة التلقائية، فيُعطى أقل من غيره بقدرها.
-    تُحسب الكبيرة أولاً بقدر متوسط ما يحرسه الأستاذ من القاعات الكبيرة."""
+    الكبيرة بنقاط القاعة الكبيرة (لا تتجاوز متوسط ما يحرسه الأستاذ منها)، والأخرى بنقاط القاعات الأخرى."""
     red = professor_reductions(settings)
     if not red or not all_professors:
         return {}
@@ -127,13 +143,16 @@ def reduction_offsets(settings, all_professors, schedule, other_weight=None):
     base_large = int(round(total_large / len(all_professors)))
     out = {}
     for prof, r in red.items():
-        dl = min(r, base_large)
-        out[prof] = dl * w_large + (r - dl) * w_other
+        if isinstance(r, tuple):
+            out[prof] = min(r[0], base_large) * w_large + r[1] * w_other
+        else:
+            dl = min(r, base_large)
+            out[prof] = dl * w_large + (r - dl) * w_other
     return out
 
 
 def reduced_targets(settings):
-    """مع الأنماط المستهدفة: نمط كل مخفَّف عنه هو أكثر الأنماط عدداً منقوصاً منه (الكبيرة أولاً).
+    """مع الأنماط المستهدفة: نمط كل مخفَّف عنه هو أكثر الأنماط عدداً منقوصاً منه تخفيفه.
     يعيد ({أستاذ: (كبيرة، أخرى)}، النمط الأساسي) أو ({}, None)."""
     if not settings.get('enableCustomTargets'):
         return {}, None
