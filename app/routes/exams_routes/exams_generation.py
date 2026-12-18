@@ -18,7 +18,7 @@ from app.services.exams_algorithms import (
     run_large_neighborhood_search, run_variable_neighborhood_search,
     desperation_repair_pass, calculate_cost, format_cost_tuple, generate_violation_report,
     build_date_map, named_targets, professor_reductions, reduce_pattern, reduced_targets,
-    target_adjustment_note, improve_owner_guarding, soft_weights
+    target_adjustment_note, improve_owner_guarding, soft_weights, improve_soft_notes
 )
 
 # 🌟 استدعاء أدوات السحابة (Celery و Redis)
@@ -717,8 +717,8 @@ def _replace_request(tenant_id):
 
 @exams_generation_bp.route('/exams/api/improve-owner-guarding', methods=['POST'])
 def improve_owner_guarding_route():
-    """زر «تحسين: الأستاذ يحرس مادته» على آخر جدول مولَّد (ولو عُدّل يدوياً): الطريقة الصارمة أولاً،
-    ثم التساهل فيما بقي (قد تختل أعداد الأنماط قليلاً). يعيد أثر ذلك في أعداد الأنماط."""
+    """زر «تحسين الملاحظات المرنة» على آخر جدول مولَّد (ولو عُدّل يدوياً): حراسة المادة، وبداية العمل
+    ونهايته، وكفاءة الحضور، بترتيب أهميتها؛ ويُقبل فيه كسر الأنماط. يعيد ما أُصلح وأثره في الانحراف والأنماط."""
     from app.services import exams_algorithms
     tenant_id = session.get('tenant_id')
     if not tenant_id:
@@ -732,8 +732,15 @@ def improve_owner_guarding_route():
     main_settings, all_professors, all_subjects_list = _replacement_context(tenant_id)
     old_schedule = data['schedule']
     date_map = build_date_map(sorted(old_schedule.keys()), main_settings)
-    new_schedule, fixed, left = improve_owner_guarding(
-        old_schedule, main_settings, all_professors, main_settings.get('dutyPatterns', {}), date_map, relaxed=True)
+    new_schedule, summary, dev_before, dev_after = improve_soft_notes(
+        old_schedule, main_settings, all_professors, main_settings.get('dutyPatterns', {}), date_map)
+    labels = {'own_exam': _('حراسة المادة'), 'boundary': _('بداية العمل ونهايته (الحراسة)'),
+              'attendance': _('كفاءة الحضور')}
+    improve_summary = [{'key': k, 'label': labels[k], 'before': b, 'after': a} for k, (b, a) in summary.items()]
+    fixed = sum(max(b - a, 0) for b, a in summary.values())
+    left = sum(a for _b, a in summary.values())
+    if new_schedule == old_schedule:
+        fixed = 0
     from app.services.exams_algorithms import guard_pattern_counts
     before, after = guard_pattern_counts(old_schedule, main_settings), guard_pattern_counts(new_schedule, main_settings)
     pattern_changes = [{'large': k[0], 'other': k[1], 'before': before.get(k, 0), 'after': after.get(k, 0)}
@@ -761,7 +768,8 @@ def improve_owner_guarding_route():
         save_last_generation(tenant_id, data, saved_at=saved_at)
         data['saved_at'] = saved_at
     data.update({'owner_fixed': fixed, 'owner_left': left, 'published_updated': published_updated,
-                 'pattern_changes': pattern_changes if fixed else []})
+                 'pattern_changes': pattern_changes if fixed else [], 'improve_summary': improve_summary,
+                 'dev_before': round(dev_before, 2), 'dev_after': round(dev_after if fixed else dev_before, 2)})
     return jsonify(data)
 
 

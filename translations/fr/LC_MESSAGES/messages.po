@@ -8470,3 +8470,27 @@ msgstr "Cette contrainte passe avant l'équilibre de la charge (l'écart) : l'in
 
 msgid "(نقص: {s}, قيود صارمة: {h}, قيود مرنة مقدَّمة: {p}, انحراف: {d:.2f}, قيود مرنة: {f})"
 msgstr "(Manque : {s}, contraintes strictes : {h}, contraintes souples prioritaires : {p}, écart : {d:.2f}, contraintes souples : {f})"
+
+msgid "يحاول التحسين إصلاح ملاحظات «حراسة المادة» و«بداية العمل ونهايته» و«كفاءة الحضور»، بادئاً بالمقدَّم على الانحراف ثم الأعلى عقوبة. ويُسمح له بكسر الأنماط في سبيل الإصلاح، فقد ينزل مؤشر العدالة، ويُعرض لك أثر ذلك. متابعة؟"
+msgstr "L'amélioration tente de corriger les remarques « Surveillance de la matière », « Début et fin du travail » et « Présence », en commençant par celles cochées avant l'écart, puis la pénalité la plus forte. Elle peut casser des modèles pour cela, et l'indicateur d'équité peut baisser ; l'effet vous est affiché. Continuer ?"
+
+msgid "✅ أُصلحت {fixed} من الملاحظات، وبقيت {left}."
+msgstr "✅ {fixed} remarques corrigées, {left} restantes."
+
+msgid "لم يُعثر على حركة تصلح الملاحظات الباقية دون نقص أو خطأ صارم. عددها: {left}."
+msgstr "Aucun mouvement trouvé qui corrige les remarques restantes sans manque ni erreur stricte. Restantes : {left}."
+
+msgid "لا توجد ملاحظات من هذه الأنواع في الجدول."
+msgstr "Il n'y a aucune remarque de ces types dans le tableau."
+
+msgid "🔄 التحسين (عدد الملاحظات قبل وبعد):"
+msgstr "🔄 Amélioration (nombre de remarques avant et après) :"
+
+msgid "الانحراف:"
+msgstr "Écart :"
+
+msgid "يصلح ملاحظات حراسة المادة وبداية العمل ونهايته وكفاءة الحضور، بادئاً بالأهم، ويُسمح له بكسر الأنماط"
+msgstr "Corrige les remarques de surveillance de la matière, de début/fin du travail et de présence, les plus importantes d'abord ; il peut casser des modèles"
+
+msgid "🔄 تحسين الملاحظات المرنة"
+msgstr "🔄 Améliorer les remarques souples"

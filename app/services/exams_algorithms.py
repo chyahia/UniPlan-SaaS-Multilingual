@@ -2646,6 +2646,198 @@ def improve_owner_guarding(schedule, settings, all_professors, duty_patterns, da
     return schedule, fixed, len(owner_elsewhere_cases(schedule))
 
 
+IMPROVE_KEYS = ('own_exam', 'boundary', 'attendance')
+
+
+def attendance_cases(schedule, all_professors):
+    """[(الأستاذ، اليوم)]: للأستاذ امتحان مادة في ذلك اليوم ولا يحرس فيه (ملاحظة «كفاءة الحضور»)."""
+    profs = set(all_professors)
+    subject_days, guard_days = defaultdict(set), defaultdict(set)
+    for day, slots in schedule.items():
+        for exams in slots.values():
+            for e in exams:
+                owner = str(e.get('professor') or '').strip()
+                if owner in profs:
+                    subject_days[owner].add(day)
+                for g in e.get('guards', []):
+                    guard_days[g].add(day)
+    return [(p, d) for p in sorted(subject_days) for d in sorted(subject_days[p]) if d not in guard_days[p]]
+
+
+def improve_soft_notes(schedule, settings, all_professors, duty_patterns, date_map, locked_guards=frozenset(),
+                       max_seconds=90):
+    """زر التحسين: يصلح ما بقي من الملاحظات المرنة في جدول مولَّد: حراسة المادة، وبداية العمل ونهايته
+    (الحراسة)، وكفاءة الحضور، مبتدئاً بالمقدَّم على الانحراف ثم الأعلى عقوبة.
+    - حراسة المادة: أولاً الطريقة التي لا تمس الأنماط (improve_owner_guarding)، ثم ما يلي.
+    - يُقبل في سبيل الإصلاح أن تنكسر الأنماط، ومن الحركات الصالحة لمخالفة واحدة تُختار أقلها انحرافاً.
+    - لا يُقبل ما يزيد النقص أو الأخطاء الصارمة، ولا ما يسوّئ قيداً أعلى عقوبة أو مقدَّماً،
+      ولا ما لا ينقص مجموع نقاط الملاحظات المرنة.
+    لا يُنقل حارس مثبَّت، ولا أستاذ من امتحان مادته.
+    يعيد (الجدول، {القيد: (قبل، بعد)}، الانحراف قبل، الانحراف بعد)."""
+    import time as _time
+    t_end = _time.time() + max_seconds
+    sw = soft_weights(settings)
+    pri = soft_priority(settings)
+    order = sorted([k for k in IMPROVE_KEYS if sw[k]], key=lambda k: (k not in pri, -sw[k], IMPROVE_KEYS.index(k)))
+    per_large = int(settings.get('guardsLargeHall', 4))
+    first_set, last_set = boundary_flags(settings)
+    flagged = first_set | last_set
+
+    def evaluate(sch):
+        return (calculate_cost(sch, settings, all_professors, duty_patterns, date_map),
+                generate_violation_report(sch, settings, all_professors).get('soft_points_by', {}))
+
+    start_cost, start_by = evaluate(schedule)
+    if 'own_exam' in order and owner_elsewhere_cases(schedule):
+        schedule, _f, _l = improve_owner_guarding(schedule, settings, all_professors, duty_patterns, date_map,
+                                                  locked_guards)
+    else:
+        schedule = copy.deepcopy(schedule)
+    exams_all = [e for d in schedule.values() for sl in d.values() for e in sl]
+    cur_cost, cur_by = evaluate(schedule)
+
+    def owner(e):
+        return str(e.get('professor') or '').strip()
+
+    def movable(e, g):
+        return g != '**نقص**' and (e.get('uuid'), g) not in locked_guards and owner(e) != g
+
+    def is_large(e, i):
+        return i < _large_slots(e, per_large)
+
+    def structures():
+        assign, large, _load = _guard_loads(exams_all, per_large, 1.0, 1.0)
+        return assign, large
+
+    def swap_ok(p, e1, i1, q, e2, i2, assign, large):
+        """p يأخذ موضع q في e2، وq يأخذ موضع p في e1."""
+        if q in e1['guards'] or p in e2['guards']:
+            return False
+        saved = (assign[p], assign[q], large[p], large[q])
+        assign[p] = [e for e in saved[0] if e is not e1]
+        assign[q] = [e for e in saved[1] if e is not e2]
+        large[p] -= int(is_large(e1, i1))
+        large[q] -= int(is_large(e2, i2))
+        ok = _valid_at_position(q, e1, i1, assign, large, settings, date_map) and \
+            _valid_at_position(p, e2, i2, assign, large, settings, date_map)
+        assign[p], assign[q], large[p], large[q] = saved
+        return ok
+
+    def swap_move(e1, i1, e2, i2):
+        def apply():
+            e1['guards'][i1], e2['guards'][i2] = e2['guards'][i2], e1['guards'][i1]
+        return apply, apply   # التبادل يُلغى بتكراره
+
+    def set_move(e, i, new):
+        old = e['guards'][i]
+        return (lambda: e['guards'].__setitem__(i, new)), (lambda: e['guards'].__setitem__(i, old))
+
+    def duties(assign, x, exclude_slot=None):
+        out = []
+        for e in assign.get(x, []):
+            if exclude_slot and (e['date'], e['time']) == exclude_slot:
+                continue
+            for k, g in enumerate(e['guards']):
+                if g == x and movable(e, x):
+                    out.append((e, k))
+        return out
+
+    def candidates(key, v):
+        assign, large = structures()
+        moves = []
+        if key == 'own_exam':
+            _day, _time, own, other, p = v
+            if p not in other['guards'] or p in own['guards']:
+                return []
+            i = other['guards'].index(p)
+            if (other.get('uuid'), p) in locked_guards:
+                return []
+            for j, q in enumerate(own['guards']):
+                if movable(own, q) and q != p and q not in other['guards'] and \
+                        swap_ok(p, other, i, q, own, j, assign, large):
+                    moves.append(swap_move(other, i, own, j))
+        elif key == 'boundary':
+            p, day, time, _kind = v
+            mine = [(e, k) for e, k in duties(assign, p) if (e['date'], e['time']) == (day, time)]
+            for e1, i1 in mine:
+                big = is_large(e1, i1)
+                swaps = []
+                for q in all_professors:
+                    if q == p:
+                        continue
+                    for e2, i2 in duties(assign, q, exclude_slot=(day, time)):
+                        if swap_ok(p, e1, i1, q, e2, i2, assign, large):
+                            swaps.append((is_large(e2, i2) != big, e2['date'] != day, random.random(), e1, i1, e2, i2))
+                swaps.sort(key=lambda s: s[:3])
+                moves += [swap_move(s[3], s[4], s[5], s[6]) for s in swaps[:25]]
+                gives = [q for q in all_professors if q != p and q not in e1['guards']
+                         and _valid_at_position(q, e1, i1, assign, large, settings, date_map)]
+                gives.sort(key=lambda q: (q in flagged, len(assign.get(q, [])), random.random()))
+                moves += [set_move(e1, i1, q) for q in gives[:10]]
+        elif key == 'attendance':
+            p, sday = v
+            theirs = [(q, e2, i2) for q in all_professors if q != p for e2, i2 in duties(assign, q)
+                      if e2['date'] == sday and p not in e2['guards']]
+            mine = duties(assign, p)
+            swaps = []
+            for q, e2, i2 in theirs:
+                for e1, i1 in mine:
+                    if swap_ok(p, e1, i1, q, e2, i2, assign, large):
+                        swaps.append((is_large(e1, i1) != is_large(e2, i2), random.random(), e1, i1, e2, i2))
+            swaps.sort(key=lambda s: s[:2])
+            moves += [swap_move(s[2], s[3], s[4], s[5]) for s in swaps[:25]]
+            takes = [(len(assign.get(q, [])), random.random(), e2, i2) for q, e2, i2 in theirs
+                     if _valid_at_position(p, e2, i2, assign, large, settings, date_map)]
+            takes.sort(key=lambda t: (-t[0], t[1]))   # من الأكثر حراسات أولاً
+            moves += [set_move(t[2], t[3], p) for t in takes[:10]]
+        return moves
+
+    def violations(key):
+        if key == 'own_exam':
+            return owner_elsewhere_cases(schedule)
+        if key == 'boundary':
+            return boundary_violations(schedule, settings)
+        return attendance_cases(schedule, all_professors)
+
+    def acceptable(cost, by, key):
+        if cost[0] > cur_cost[0] or cost[1] > cur_cost[1]:
+            return False
+        if by.get(key, 0) >= cur_by.get(key, 0) or sum(by.values()) >= sum(cur_by.values()):
+            return False
+        higher = set(order[:order.index(key)]) | (pri - {key})
+        return all(by.get(k, 0) <= cur_by.get(k, 0) for k in higher)
+
+    for _pass in range(2):
+        for key in order:
+            for _round in range(4):
+                progress = False
+                for v in violations(key):
+                    if _time.time() > t_end:
+                        break
+                    if v not in violations(key):
+                        continue   # أُصلحت ضمناً
+                    best = None
+                    for apply, undo in candidates(key, v):
+                        apply()
+                        cost, by = evaluate(schedule)
+                        undo()
+                        if acceptable(cost, by, key):
+                            score = (cost[2], sum(by.values()))
+                            if best is None or score < best[0]:
+                                best = (score, apply, cost, by)
+                            if cost[2] <= cur_cost[2] + 1e-9:
+                                break   # لا ينكسر شيء: لا داعي للبحث عن أرخص
+                    if best:
+                        best[1]()
+                        cur_cost, cur_by = best[2], best[3]
+                        progress = True
+                if not progress:
+                    break
+
+    summary = {k: (start_by.get(k, 0) // sw[k], cur_by.get(k, 0) // sw[k]) for k in order}
+    return schedule, summary, start_cost[2], cur_cost[2]
+
+
 def generate_violation_report(schedule, settings, all_professors):
     """تحليل شامل ودقيق لجميع قيود الجدول (الصارمة والمرنة)"""
     strict_errors = []

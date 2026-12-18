@@ -960,9 +960,9 @@ function renderReplaceGuard(data) {
     };
 }
 
-// زر «تحسين: الأستاذ يحرس مادته» على آخر جدول مولَّد
+// زر «تحسين الملاحظات المرنة» على آخر جدول مولَّد
 function improveOwnerGuarding() {
-    if (!confirm(_t('يحاول التحسين أولاً دون مساس بأعداد الأنماط، ثم يقبل فيما بقي أن تختل أعداد الأنماط قليلاً (ينتقل الأستاذ وزميله إلى أنماط موجودة) ليحرس الأستاذ مادته. متابعة؟'))) return;
+    if (!confirm(_t('يحاول التحسين إصلاح ملاحظات «حراسة المادة» و«بداية العمل ونهايته» و«كفاءة الحضور»، بادئاً بالمقدَّم على الانحراف ثم الأعلى عقوبة. ويُسمح له بكسر الأنماط في سبيل الإصلاح، فقد ينزل مؤشر العدالة، ويُعرض لك أثر ذلك. متابعة؟'))) return;
     const btn = document.getElementById('improve-owner-guarding-button');
     if (btn) btn.disabled = true;
     fetch('/exams/api/improve-owner-guarding', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
@@ -971,16 +971,25 @@ function improveOwnerGuarding() {
             if (btn) btn.disabled = false;
             if (!res.success) { showNotification(res.error || _t('حدث خطأ'), 'error'); return; }
             if (res.owner_fixed) showGenerationResult(res);
+            const summary = res.improve_summary || [];
             const msg = res.owner_fixed
-                ? _t('✅ صار الأستاذ يحرس امتحان مادته في حالات عددها {fixed}، والباقية {left}.').replace('{fixed}', res.owner_fixed).replace('{left}', res.owner_left)
-                : (res.owner_left ? _t('لم يُعثر على تبادل لا يزيد الأخطاء أو الانحراف. عدد الحالات الباقية: {left}.').replace('{left}', res.owner_left)
-                                  : _t('لا توجد حالة: كل أستاذ في فترة امتحان مادته يحرس مادته أو لا يحرس غيرها.'));
+                ? _t('✅ أُصلحت {fixed} من الملاحظات، وبقيت {left}.').replace('{fixed}', res.owner_fixed).replace('{left}', res.owner_left)
+                : (res.owner_left ? _t('لم يُعثر على حركة تصلح الملاحظات الباقية دون نقص أو خطأ صارم. عددها: {left}.').replace('{left}', res.owner_left)
+                                  : _t('لا توجد ملاحظات من هذه الأنواع في الجدول.'));
             showNotification(msg + (res.published_updated ? ' ' + _t('وحُدّث الجدول المنشور في حسابات الأساتذة.') : ''), res.owner_fixed || !res.owner_left ? 'success' : 'error');
+            // تفاصيل التحسين في شاشة المتابعة لتبقى أمام المستخدم
+            const logBox = document.getElementById('live-log-box');
+            if (logBox && summary.length) {
+                const arrow = getComputedStyle(document.body).direction === 'rtl' ? '←' : '→';
+                const parts = summary.map(s => `${escHtml(s.label)}: ${s.before} ${arrow} ${s.after}`).join('، ');
+                let html = `<br><span style="color:#80cbc4;">${escHtml(_t('🔄 التحسين (عدد الملاحظات قبل وبعد):'))} ${parts}</span>`;
+                if (res.owner_fixed) html += `<br><span style="color:#ffd54f;">${escHtml(_t('الانحراف:'))} ${res.dev_before} ${arrow} ${res.dev_after}</span>`;
+                logBox.innerHTML += html;
+            }
             if (res.pattern_changes && res.pattern_changes.length) {
-                // أثر التحسين في أعداد الأنماط: يُعرض في شاشة المراقبة ليبقى أمام المستخدم
-                const logBox = document.getElementById('live-log-box');
+                const logBox2 = document.getElementById('live-log-box');
                 const lines = res.pattern_changes.map(c => `${c.large}+${c.other}: ${c.before} → ${c.after}`).join('، ');
-                if (logBox) logBox.innerHTML += `<br><span style="color:#ffd54f;">${escHtml(_t('أعداد الأنماط بعد التحسين (عدد الأساتذة):'))} ${escHtml(lines)}</span>`;
+                if (logBox2) logBox2.innerHTML += `<br><span style="color:#ffd54f;">${escHtml(_t('أعداد الأنماط بعد التحسين (عدد الأساتذة):'))} ${escHtml(lines)}</span>`;
             }
         })
         .catch(() => { if (btn) btn.disabled = false; showNotification(_t('حدث خطأ في الاتصال'), 'error'); });

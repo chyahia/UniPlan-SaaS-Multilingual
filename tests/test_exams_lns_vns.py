@@ -350,3 +350,30 @@ def test_soft_priority_moves_points_out_of_soft():
     # قيد معطَّل أو مجهول لا يُقدَّم
     assert soft_priority({'softPriority': ['boundary', 'xyz'], 'softWeights': {'boundary': 0}}) == set()
     assert soft_priority({'softPriority': ['own_exam', 'xyz']}) == {'own_exam'}
+
+
+# ---------------- زر تحسين الملاحظات المرنة ----------------
+def test_improve_soft_notes_fixes_boundary_and_owner_cases():
+    from app.services.exams_algorithms import improve_soft_notes, boundary_violations, calculate_cost
+    profs = ['أ', 'ب', 'ج']
+    pats = {p: 'unlimited' for p in profs}
+    settings = dict(_settings(), unavailableDays={}, noFirstSlotFirstDay=['أ'])
+    s = _bd_schedule()
+    dm = build_date_map([D1, D2])
+    new, summary, _d0, _d1 = improve_soft_notes(s, settings, profs, pats, dm)
+    assert summary['boundary'] == (1, 0) and not boundary_violations(new, settings)
+    assert calculate_cost(new, settings, profs, pats, dm)[:2] == (0, 0)
+    assert boundary_violations(s, settings)   # الجدول الأصلي لم يتغير
+    o = _owner_schedule()
+    new_o, summary_o, _a, _b = improve_soft_notes(o, dict(_settings(), unavailableDays={}), profs, pats, build_date_map([D1]))
+    assert summary_o['own_exam'] == (1, 0)
+
+
+def test_improve_soft_notes_skips_disabled_kinds_and_orders_by_weight():
+    from app.services.exams_algorithms import improve_soft_notes
+    profs = ['أ', 'ب', 'ج']
+    pats = {p: 'unlimited' for p in profs}
+    settings = dict(_settings(), unavailableDays={}, noFirstSlotFirstDay=['أ'], softWeights={'boundary': 0})
+    s = _bd_schedule()
+    new, summary, _d0, _d1 = improve_soft_notes(s, settings, profs, pats, build_date_map([D1, D2]))
+    assert 'boundary' not in summary and new == s
