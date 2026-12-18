@@ -62,6 +62,9 @@ function loadConditionsData() {
         if (consecutiveSel) consecutiveSel.value = settings.consecutiveMode === 'calendar' ? 'calendar' : 'exam_days';
         if(settings.largeHallWeight !== undefined) document.getElementById('large-hall-weight').value = settings.largeHallWeight;
         if(settings.otherHallWeight !== undefined) document.getElementById('other-hall-weight').value = settings.otherHallWeight;
+        // أهمية القيود المرنة (الافتراضي «مهم» = 10)
+        const sw = settings.softWeights || {};
+        document.querySelectorAll('.soft-weight').forEach(sel => { sel.value = String(sw[sel.dataset.key] ?? 10); if (!sel.value) sel.value = '10'; });
         syncCalculatorFactor();
         
         currentProfessorPartnerships = settings.professorPartnerships || [];
@@ -734,6 +737,8 @@ async function saveAllConditions(showMsg = true) {
             if (r) professorReductions[tr.dataset.profName] = `${r.l}-${r.o}`;
         });
         settingsData.professorReductions = professorReductions;
+        settingsData.softWeights = {};
+        document.querySelectorAll('.soft-weight').forEach(sel => { settingsData.softWeights[sel.dataset.key] = parseInt(sel.value); });
         // بداية العمل ونهايته
         const pick = cls => [...document.querySelectorAll('#prof-constraints-tbody tr')]
             .filter(tr => tr.querySelector('.' + cls)?.checked).map(tr => tr.dataset.profName);

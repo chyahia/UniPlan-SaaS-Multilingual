@@ -289,6 +289,26 @@
             </table>
         </div>
 
+        <!-- أهمية القيود المرنة: نقاط العقوبة لكل قيد (كما في الجداول الدراسية) -->
+        <div class="section-block" style="background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin-bottom: 20px;">
+            <h3 style="color: #3f51b5; border-bottom: 1px solid #eee; padding-bottom: 10px;">{{ _('⚖️ أهمية القيود المرنة') }}</h3>
+            <p style="color:#666; font-size:13px; margin-top:0;">{{ _('تحدد كم تعاقب الخوارزمية كل مخالفة لهذه القيود، فتقدّم الأهم منها على غيره. ويبقى توازن العبء (الانحراف) مقدَّماً عليها كلها. و«غير مهم» يلغي القيد فلا يُحسب ولا يظهر في التقرير.') }}</p>
+            <table style="width: 100%; border-collapse: collapse; text-align: right;">
+                <tbody>
+                    <tr><td style="padding:8px; border-bottom:1px solid #eee; font-weight:bold;">{{ _('كفاءة الحضور') }}</td><td style="padding:8px; border-bottom:1px solid #eee; color:#555; font-size:13px;">{{ _('لا يحرس الأستاذ في يوم امتحان مادته (لكل يوم)') }}</td>
+                        <td style="padding:8px; border-bottom:1px solid #eee;"><select class="soft-weight" data-key="attendance" style="padding:5px; border-radius:4px;"><option value="20">{{ _('مهم جدا (عقوبة: 20 نقطة)') }}</option><option value="10" selected>{{ _('مهم (عقوبة: 10 نقطة)') }}</option><option value="1">{{ _('تفضيل بسيط (عقوبة: 1 نقطة)') }}</option><option value="0">{{ _('غير مهم (معطل)') }}</option></select></td></tr>
+                    <tr><td style="padding:8px; border-bottom:1px solid #eee; font-weight:bold;">{{ _('تشتت المواد') }}</td><td style="padding:8px; border-bottom:1px solid #eee; color:#555; font-size:13px;">{{ _('مواد الأستاذ على أكثر من يومين (لكل يوم زائد)') }}</td>
+                        <td style="padding:8px; border-bottom:1px solid #eee;"><select class="soft-weight" data-key="spread" style="padding:5px; border-radius:4px;"><option value="20">{{ _('مهم جدا (عقوبة: 20 نقطة)') }}</option><option value="10" selected>{{ _('مهم (عقوبة: 10 نقطة)') }}</option><option value="1">{{ _('تفضيل بسيط (عقوبة: 1 نقطة)') }}</option><option value="0">{{ _('غير مهم (معطل)') }}</option></select></td></tr>
+                    <tr><td style="padding:8px; border-bottom:1px solid #eee; font-weight:bold;">{{ _('حراسة المادة') }}</td><td style="padding:8px; border-bottom:1px solid #eee; color:#555; font-size:13px;">{{ _('يحرس الأستاذ امتحاناً آخر في فترة امتحان مادته (لكل حالة)') }}</td>
+                        <td style="padding:8px; border-bottom:1px solid #eee;"><select class="soft-weight" data-key="own_exam" style="padding:5px; border-radius:4px;"><option value="20">{{ _('مهم جدا (عقوبة: 20 نقطة)') }}</option><option value="10" selected>{{ _('مهم (عقوبة: 10 نقطة)') }}</option><option value="1">{{ _('تفضيل بسيط (عقوبة: 1 نقطة)') }}</option><option value="0">{{ _('غير مهم (معطل)') }}</option></select></td></tr>
+                    <tr><td style="padding:8px; border-bottom:1px solid #eee; font-weight:bold;">{{ _('بداية العمل ونهايته') }}</td><td style="padding:8px; border-bottom:1px solid #eee; color:#555; font-size:13px;">{{ _('للمؤشَّر عليهم في جدول قيود الأساتذة (لكل مخالفة)') }}</td>
+                        <td style="padding:8px; border-bottom:1px solid #eee;"><select class="soft-weight" data-key="boundary" style="padding:5px; border-radius:4px;"><option value="20">{{ _('مهم جدا (عقوبة: 20 نقطة)') }}</option><option value="10" selected>{{ _('مهم (عقوبة: 10 نقطة)') }}</option><option value="1">{{ _('تفضيل بسيط (عقوبة: 1 نقطة)') }}</option><option value="0">{{ _('غير مهم (معطل)') }}</option></select></td></tr>
+                    <tr><td style="padding:8px; border-bottom:1px solid #eee; font-weight:bold;">{{ _('النمط المستهدف لأستاذ بعينه') }}</td><td style="padding:8px; border-bottom:1px solid #eee; color:#555; font-size:13px;">{{ _('لا يحرس الأستاذ النمط المعيَّن له بالاسم (لكل أستاذ)') }}</td>
+                        <td style="padding:8px; border-bottom:1px solid #eee;"><select class="soft-weight" data-key="named_target" style="padding:5px; border-radius:4px;"><option value="20">{{ _('مهم جدا (عقوبة: 20 نقطة)') }}</option><option value="10" selected>{{ _('مهم (عقوبة: 10 نقطة)') }}</option><option value="1">{{ _('تفضيل بسيط (عقوبة: 1 نقطة)') }}</option><option value="0">{{ _('غير مهم (معطل)') }}</option></select></td></tr>
+                </tbody>
+            </table>
+        </div>
+
         <!-- 1. القيود العامة -->
         <div class="section-block" style="background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin-bottom: 20px;">
             <h3 style="color: #3f51b5; border-bottom: 1px solid #eee; padding-bottom: 10px;">{{ _('أ. القيود العامة والتنظيمية') }}</h3>

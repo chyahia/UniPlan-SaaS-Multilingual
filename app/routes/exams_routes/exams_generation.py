@@ -18,7 +18,7 @@ from app.services.exams_algorithms import (
     run_large_neighborhood_search, run_variable_neighborhood_search,
     desperation_repair_pass, calculate_cost, format_cost_tuple, generate_violation_report,
     build_date_map, named_targets, professor_reductions, reduce_pattern, reduced_targets,
-    target_adjustment_note, improve_owner_guarding
+    target_adjustment_note, improve_owner_guarding, soft_weights
 )
 
 # 🌟 استدعاء أدوات السحابة (Celery و Redis)
@@ -640,8 +640,10 @@ def background_exam_generation_task(tenant_id, algorithm_choices, algo_params, l
             log_queue.put(_(">>> جاري تفعيل فريق الطوارئ (جبر النقص الأخير)..."))
             best_schedule = desperation_repair_pass(best_schedule, main_settings, all_professors, duty_patterns, date_map)
             # تحسين ختامي: الأستاذ يحرس امتحان مادته بدل امتحان آخر في الفترة نفسها
-            best_schedule, owner_fixed, owner_left = improve_owner_guarding(
-                best_schedule, main_settings, all_professors, duty_patterns, date_map, locked_guards)
+            owner_fixed = owner_left = 0
+            if soft_weights(main_settings)['own_exam']:   # «غير مهم» في أهمية القيود: لا تحسين
+                best_schedule, owner_fixed, owner_left = improve_owner_guarding(
+                    best_schedule, main_settings, all_professors, duty_patterns, date_map, locked_guards)
             if owner_fixed or owner_left:
                 log_queue.put(_("ℹ️ حراسة المادة (الأستاذ يحرس امتحان مادته بدل امتحان آخر في الفترة نفسها): عدد الحالات المُصلحة {fixed}، والباقية {left}.").format(fixed=owner_fixed, left=owner_left))
             final_cost = calculate_cost(best_schedule, main_settings, all_professors, duty_patterns, date_map)

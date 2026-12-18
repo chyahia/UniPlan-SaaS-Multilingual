@@ -8954,3 +8954,42 @@ msgstr "The improvement first tries without touching the pattern counts, then, f
 
 msgid "أعداد الأنماط بعد التحسين (عدد الأساتذة):"
 msgstr "Pattern counts after the improvement (teachers):"
+
+msgid "⚖️ أهمية القيود المرنة"
+msgstr "⚖️ Importance of soft constraints"
+
+msgid "تحدد كم تعاقب الخوارزمية كل مخالفة لهذه القيود، فتقدّم الأهم منها على غيره. ويبقى توازن العبء (الانحراف) مقدَّماً عليها كلها. و«غير مهم» يلغي القيد فلا يُحسب ولا يظهر في التقرير."
+msgstr "Sets how much the algorithm penalises each breach of these constraints, so the more important ones come first. Workload balance (the deviation) still comes before all of them. “Not important” turns the constraint off: it is neither counted nor reported."
+
+msgid "كفاءة الحضور"
+msgstr "Attendance efficiency"
+
+msgid "تشتت المواد"
+msgstr "Subject dispersion"
+
+msgid "حراسة المادة"
+msgstr "Subject invigilation"
+
+msgid "بداية العمل ونهايته"
+msgstr "Start and end of work"
+
+msgid "النمط المستهدف لأستاذ بعينه"
+msgstr "Target pattern for a given teacher"
+
+msgid "لا يحرس الأستاذ في يوم امتحان مادته (لكل يوم)"
+msgstr "The teacher does not invigilate on their subject's exam day (per day)"
+
+msgid "مواد الأستاذ على أكثر من يومين (لكل يوم زائد)"
+msgstr "The teacher's subjects spread over more than two days (per extra day)"
+
+msgid "يحرس الأستاذ امتحاناً آخر في فترة امتحان مادته (لكل حالة)"
+msgstr "The teacher invigilates another exam during their subject's exam (per case)"
+
+msgid "للمؤشَّر عليهم في جدول قيود الأساتذة (لكل مخالفة)"
+msgstr "For the teachers ticked in the teachers' constraints (per breach)"
+
+msgid "لا يحرس الأستاذ النمط المعيَّن له بالاسم (لكل أستاذ)"
+msgstr "The teacher does not get the pattern given to them by name (per teacher)"
+
+msgid "🟠 كفاءة الحضور (-{points} نقاط): الأستاذ [{p_name}] لديه امتحان مادة يوم {s_day} ولكنه لا يحرس فيه."
+msgstr "🟠 Attendance efficiency (-{points} points): Teacher [{p_name}] has a subject exam on {s_day} but does not invigilate that day."

@@ -8350,3 +8350,42 @@ msgstr "L'amélioration essaie d'abord sans toucher aux effectifs des modes, pui
 
 msgid "أعداد الأنماط بعد التحسين (عدد الأساتذة):"
 msgstr "Effectifs des modes après l'amélioration (enseignants) :"
+
+msgid "⚖️ أهمية القيود المرنة"
+msgstr "⚖️ Importance des contraintes souples"
+
+msgid "تحدد كم تعاقب الخوارزمية كل مخالفة لهذه القيود، فتقدّم الأهم منها على غيره. ويبقى توازن العبء (الانحراف) مقدَّماً عليها كلها. و«غير مهم» يلغي القيد فلا يُحسب ولا يظهر في التقرير."
+msgstr "Fixe la pénalité de l'algorithme pour chaque manquement à ces contraintes, afin que les plus importantes passent en premier. L'équilibre de la charge (l'écart) reste prioritaire sur toutes. « Sans importance » désactive la contrainte : elle n'est ni comptée ni signalée."
+
+msgid "كفاءة الحضور"
+msgstr "Présence"
+
+msgid "تشتت المواد"
+msgstr "Dispersion des matières"
+
+msgid "حراسة المادة"
+msgstr "Surveillance de la matière"
+
+msgid "بداية العمل ونهايته"
+msgstr "Début et fin du travail"
+
+msgid "النمط المستهدف لأستاذ بعينه"
+msgstr "Mode visé pour un enseignant donné"
+
+msgid "لا يحرس الأستاذ في يوم امتحان مادته (لكل يوم)"
+msgstr "L'enseignant ne surveille pas le jour de l'examen de sa matière (par jour)"
+
+msgid "مواد الأستاذ على أكثر من يومين (لكل يوم زائد)"
+msgstr "Matières de l'enseignant sur plus de deux jours (par jour en plus)"
+
+msgid "يحرس الأستاذ امتحاناً آخر في فترة امتحان مادته (لكل حالة)"
+msgstr "L'enseignant surveille un autre examen pendant celui de sa matière (par cas)"
+
+msgid "للمؤشَّر عليهم في جدول قيود الأساتذة (لكل مخالفة)"
+msgstr "Pour les enseignants cochés dans les contraintes des enseignants (par manquement)"
+
+msgid "لا يحرس الأستاذ النمط المعيَّن له بالاسم (لكل أستاذ)"
+msgstr "L'enseignant n'a pas le mode qui lui est attribué nommément (par enseignant)"
+
+msgid "🟠 كفاءة الحضور (-{points} نقاط): الأستاذ [{p_name}] لديه امتحان مادة يوم {s_day} ولكنه لا يحرس فيه."
+msgstr "🟠 Présence (-{points} points) : l'enseignant [{p_name}] a un examen de sa matière le {s_day} mais n'y surveille pas."

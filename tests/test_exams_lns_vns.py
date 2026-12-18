@@ -264,3 +264,33 @@ def test_owner_relaxed_accepts_a_small_balance_cost_strict_does_not():
     assert (fixed, left) == (0, 1)
     new, fixed, left = improve_owner_guarding(s, settings, profs, pats, build_date_map([D1]), relaxed=True)
     assert (fixed, left) == (1, 0) and new[D1]['08:00'][0]['guards'] == ['أ']
+
+
+# ---------------- أهمية القيود المرنة ----------------
+def test_soft_weights_parse_and_default():
+    from app.services.exams_algorithms import soft_weights
+    assert soft_weights({}) == {'attendance': 10, 'spread': 10, 'own_exam': 10, 'boundary': 10, 'named_target': 10}
+    w = soft_weights({'softWeights': {'attendance': 20, 'spread': '1', 'own_exam': 0, 'boundary': 7, 'named_target': 'x'}})
+    assert w == {'attendance': 20, 'spread': 1, 'own_exam': 0, 'boundary': 10, 'named_target': 10}
+
+
+def test_soft_weights_change_points_and_disable_notes():
+    from app.services.exams_algorithms import generate_violation_report, calculate_cost, BOUNDARY_PENALTY
+    s = _owner_schedule()   # حالة «حراسة المادة»، و«ج» صاحب الامتحان الآخر لا يحرس يوم مادته (كفاءة الحضور)
+    profs = ['أ', 'ب', 'ج']
+    dm = build_date_map([D1])
+    base = generate_violation_report(s, {}, profs)
+    assert base['soft_points'] == 20 and len(base['soft']) == 2
+    heavy = generate_violation_report(s, {'softWeights': {'own_exam': 20}}, profs)
+    assert heavy['soft_points'] == 30
+    off = generate_violation_report(s, {'softWeights': {'own_exam': 0}}, profs)
+    assert off['soft_points'] == 10 and not any('حراسة المادة' in w for w in off['soft'])
+    assert calculate_cost(s, {'softWeights': {'own_exam': 1, 'attendance': 0}}, profs, {}, dm)[3] == 1
+    # بداية العمل: عقوبتها في الانحراف بنسبة أهميتها، و«غير مهم» يلغيها
+    b = _bd_schedule()
+    dm2 = build_date_map([D1, D2])
+    c10 = calculate_cost(b, {'noFirstSlotFirstDay': ['أ']}, profs, {}, dm2)
+    c20 = calculate_cost(b, {'noFirstSlotFirstDay': ['أ'], 'softWeights': {'boundary': 20}}, profs, {}, dm2)
+    c0 = calculate_cost(b, {'noFirstSlotFirstDay': ['أ'], 'softWeights': {'boundary': 0}}, profs, {}, dm2)
+    assert c20[2] - c0[2] == 2 * BOUNDARY_PENALTY and c10[2] - c0[2] == BOUNDARY_PENALTY
+    assert c0[3] == c10[3] - 10
