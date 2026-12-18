@@ -494,7 +494,7 @@
     </ul>
   </td></tr>
 </table>
-<p><b>⚖️ Importance of soft constraints:</b> a card above the general constraints where you choose, for each soft constraint, how much the algorithm penalises a breach, as in the teaching timetables: “Very important” (20 points), “Important” (10 points, the default), “Slight preference” (1 point) or “Not important” (the constraint is off: neither counted nor reported). The constraints are attendance efficiency (per day), subject dispersion (per day beyond two), subject invigilation (per case), start and end of work (per breach) and target pattern for a given teacher (per teacher). The weights rank these constraints among themselves; workload balance (the deviation) still comes before all of them.</p>
+<p><b>⚖️ Importance of soft constraints:</b> a card above the general constraints where you choose, for each soft constraint, how much the algorithm penalises a breach, as in the teaching timetables: “Very important” (20 points), “Important” (10 points, the default), “Slight preference” (1 point) or “Not important” (the constraint is off: neither counted nor reported). The constraints are attendance efficiency (per day), subject dispersion (per day beyond two), subject invigilation (per case), start and end of work for invigilation and for the subject, each in its own row (per breach) and target pattern for a given teacher (per teacher). The weights rank these constraints among themselves; workload balance (the deviation) still comes before all of them.</p>
 <p>Then come the constraint cards:</p>
 <table class="t">
   <tr><th>Card</th><th>Content</th></tr>
@@ -513,7 +513,7 @@
   <tr><td>Invigilation day pattern</td><td>A drop-down list: <b>One day only</b>; <b>Flexible (2 days)</b>: exactly two days, not necessarily consecutive; <b>2 consecutive days (Mandatory)</b>; <b>Flexible (2 or 3 days)</b>; <b>Not specified</b>: no constraint.</td></tr>
   <tr><td>Unavailable days (absence)</td><td>Tick the exam dates on which the teacher does not work.</td></tr>
   <tr><td>Target pattern</td><td>A distribution pattern for this particular teacher, such as “2 large (lecture hall) + 3 other (regular)”, chosen from the patterns defined in card F.</td></tr>
-  <tr><td>Not first period / Not last period</td><td>Two tick boxes per teacher (and a box in each column header to tick everyone): see “Start and end of work” below.</td></tr>
+  <tr><td>Not first period / Not last period</td><td>Each column has two boxes per teacher, “Invigilation” and “Subject” (and two boxes in each column header to tick everyone): see “Start and end of work” below.</td></tr>
   <tr><td>Reduction</td><td>Two lists, “Large” and “Other”, each with “—”, “-1”, “-2” or “-3”: how many duties of each kind fewer than their share the teacher takes (see below).</td></tr>
 </table>
 
@@ -545,6 +545,7 @@
 <div class="tip">💡 You can see this before generating: under the patterns table, a notice with the button <span class="kbd">🔄 Update the patterns for the reductions</span> writes the new patterns into the table, and the reduced teacher appears in a row of their own on a yellow background. If you do not press it, the algorithm makes the same adjustment when generating and reports it in the log. If you remove the reduction and press the button, the patterns return to what you set.</div>
 
 <h4>Start and end of work</h4>
+<p>Each of the two columns has two boxes: <b>“Invigilation”</b> for invigilation as described below, and <b>“Subject”</b> for the teacher's subject exam: it should not fall in the first period of their first invigilation day, nor in the last period of their last invigilation day (working days here are invigilation days only). The subject constraint is met only by the Unified Engine moving subjects, so a pinned layout is never touched, and it cannot be met if all the periods of the subject's level are first (or all last) periods. Whatever remains shows as “🟠 Start of work (subject)” or “🟠 End of work (subject)”, and it has its own row in “⚖️ Importance of soft constraints”.</p>
 <p>For a teacher who lives far away or travels: tick <b>“Not first period”</b> so that the program avoids giving them the first period of their first working day, and <b>“Not last period”</b> so that it avoids the last period of their last working day. Their working days are the days they invigilate (including the exam of their own subject), and the first and last periods are those of that day's timetable. A teacher with a single working day gets both constraints on that day.</p>
 <ul>
   <li>The constraint is soft, with a large weight within the deviation (3 points per breach), so it never causes a shortage. Whatever is not met shows in the notes report as “🟠 Start of work” or “🟠 End of work” with the teacher, day and period, and the replacement tool warns about it after generation.</li>

@@ -36,7 +36,7 @@ def rename_professor_refs(tenant_id, old, new):
     for key in ('professorPartnerships', 'exclusiveProfessors'):
         if isinstance(st.get(key), list):
             st[key] = _rename_in_pairs(st[key], old, new)
-    for key in ('noFirstSlotFirstDay', 'noLastSlotLastDay'):
+    for key in ('noFirstSlotFirstDay', 'noLastSlotLastDay', 'noFirstSlotFirstDaySubject', 'noLastSlotLastDaySubject'):
         if isinstance(st.get(key), list):
             st[key] = [new if p == old else p for p in st[key]]
     setting.value = json.dumps(st)
@@ -70,7 +70,7 @@ def purge_professor_refs(tenant_id, name):
     for key in ('professorPartnerships', 'exclusiveProfessors'):
         if isinstance(st.get(key), list):
             st[key] = [p for p in st[key] if not (isinstance(p, list) and name in p)]
-    for key in ('noFirstSlotFirstDay', 'noLastSlotLastDay'):
+    for key in ('noFirstSlotFirstDay', 'noLastSlotLastDay', 'noFirstSlotFirstDaySubject', 'noLastSlotLastDaySubject'):
         if isinstance(st.get(key), list):
             st[key] = [p for p in st[key] if p != name]
     setting.value = json.dumps(st)

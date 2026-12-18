@@ -188,13 +188,13 @@ def last_day_blocked_slots(settings):
 BOUNDARY_PENALTY = 3.0   # نقاط الانحراف لكل مخالفة (بالأهمية الافتراضية «مهم»)
 
 # أهمية القيود المرنة (يختارها المستخدم): نقاط العقوبة لكل مخالفة. «مهم» (10) هو الافتراضي.
-SOFT_WEIGHT_KEYS = ('attendance', 'spread', 'own_exam', 'boundary', 'named_target')
+SOFT_WEIGHT_KEYS = ('attendance', 'spread', 'own_exam', 'boundary', 'boundary_subject', 'named_target')
 SOFT_WEIGHT_CHOICES = (20, 10, 1, 0)   # مهم جداً، مهم، تفضيل بسيط، معطَّل
 
 
 def soft_weights(settings):
     """{القيد: نقاط العقوبة}: كفاءة الحضور (لكل يوم)، تشتت المواد (لكل يوم زائد على اثنين)،
-    حراسة المادة (لكل حالة)، بداية العمل ونهايته (لكل مخالفة)، النمط المستهدف بالاسم (لكل أستاذ)."""
+    حراسة المادة (لكل حالة)، بداية العمل ونهايته للحراسة وللمادة (لكل مخالفة)، النمط المستهدف بالاسم (لكل أستاذ)."""
     raw = settings.get('softWeights') or {}
     out = {}
     for k in SOFT_WEIGHT_KEYS:
@@ -247,6 +247,43 @@ def boundary_violations(schedule, settings):
             out.append((p, days[0], bounds[days[0]][0], 'first'))
         if p in last_set and (days[-1], bounds[days[-1]][1]) in s:
             out.append((p, days[-1], bounds[days[-1]][1], 'last'))
+    return out
+
+
+def boundary_flags_subject(settings):
+    """(من لا تقع مادته في أول فترة، من لا تقع مادته في آخر فترة): مجموعتا أسماء."""
+    first = {str(p).strip() for p in settings.get('noFirstSlotFirstDaySubject') or [] if str(p).strip()}
+    last = {str(p).strip() for p in settings.get('noLastSlotLastDaySubject') or [] if str(p).strip()}
+    return first, last
+
+
+def subject_boundary_violations(schedule, settings):
+    """[(أستاذ، يوم، فترة، 'first' أو 'last'، الامتحان)]: امتحان مادة أستاذ مؤشَّر عليه يقع في الفترة الأولى
+    من أول أيام حراسته، أو في الفترة الأخيرة من آخرها. أيام العمل هنا أيام الحراسة وحدها."""
+    first_set, last_set = boundary_flags_subject(settings)
+    if not first_set and not last_set:
+        return []
+    bounds = _day_bounds(schedule)
+    guard_days, owned = defaultdict(set), defaultdict(list)
+    for day, ts in schedule.items():
+        for time, exams in ts.items():
+            for exam in exams:
+                for g in exam.get('guards', []):
+                    if g != '**نقص**':
+                        guard_days[g.strip()].add(day)
+                owner = str(exam.get('professor') or '').strip()
+                if owner in first_set or owner in last_set:
+                    owned[owner].append(exam)
+    out = []
+    for p in sorted(owned):
+        days = sorted(guard_days.get(p, ()))
+        if not days:
+            continue
+        for exam in owned[p]:
+            if p in first_set and exam['date'] == days[0] and exam['time'] == bounds[days[0]][0]:
+                out.append((p, exam['date'], exam['time'], 'first', exam))
+            if p in last_set and exam['date'] == days[-1] and exam['time'] == bounds[days[-1]][1]:
+                out.append((p, exam['date'], exam['time'], 'last', exam))
     return out
 
 
@@ -464,6 +501,8 @@ def calculate_cost(schedule, settings, all_professors, duty_patterns, date_map):
     # بداية العمل ونهايته: وزن كبير داخل الانحراف (فوق الملاحظات المرنة العادية)
     if sw['boundary']:
         deviation_component += BOUNDARY_PENALTY * sw['boundary'] / 10.0 * len(boundary_violations(schedule, settings))
+    if sw['boundary_subject']:
+        deviation_component += BOUNDARY_PENALTY * sw['boundary_subject'] / 10.0 * len(subject_boundary_violations(schedule, settings))
 
     return (shortage_component, hard_constraint_component, deviation_component, soft_constraint_component)
 
@@ -1677,6 +1716,37 @@ def _apply_relocation_move(schedule, all_exams_flat, prof_subject_days, prof_gua
                             prof_assignments, prof_large_counts, date_map)
 
 
+def _subject_boundary_move(schedule, all_exams_flat, settings, all_professors, locked_guards,
+                           prof_assignments, prof_large_counts, date_map):
+    """ينقل امتحان مادة أستاذ مؤشَّر عليه من الفترة الحدّية (أولى أول أيام حراسته أو أخيرة آخرها):
+    إلى فترة صالحة فارغة من قاعاته، وإلا يتبادل موعده مع امتحان من مستواه في فترة أخرى
+    (من اليوم نفسه أولاً). والحكم للتكلفة بعدها. المخطط المثبَّت لا يُمسّ."""
+    if settings.get('pinnedSubjects') or not settings.get('examSchedule'):
+        return False
+    viol = subject_boundary_violations(schedule, settings)
+    if not viol:
+        return False
+    _p, day, time, _kind, exam = random.choice(viol)
+    slots = [s for s in _relocation_slots(exam, schedule, settings) if s != (day, time)]
+    if slots:
+        same_day = [s for s in slots if s[0] == day]
+        date, t = random.choice(same_day or slots)
+        _relocate_exam(schedule, exam, date, t, settings, all_professors, locked_guards,
+                       prof_assignments, prof_large_counts, date_map)
+        return True
+    partners = [e for e in all_exams_flat if e is not exam and e.get('level') == exam.get('level')
+                and (e['date'], e['time']) != (day, time)]
+    if not partners:
+        return False
+    random.shuffle(partners)
+    partners.sort(key=lambda e: e['date'] != day)
+    for partner in partners[:3]:
+        if _swap_exam_slots(schedule, exam, partner, settings, all_professors, locked_guards,
+                            prof_assignments, prof_large_counts, date_map):
+            return True
+    return False
+
+
 def _pattern_swap_move(prof_duties, prof_assignments, prof_large_counts, prof_stats, settings, date_map,
                        locked_guards, all_professors, per_large, totals=None):
     """مع الأنماط المستهدفة: يتبادل أستاذان حراستين من نوعين مختلفين (كبيرة بأخرى)،
@@ -1949,6 +2019,11 @@ def run_unified_lns_optimizer(initial_schedule, settings, all_professors, assign
                 move_made = _apply_relocation_move(neighbor_solution, all_exams_flat, prof_subject_days, prof_guard_days,
                                                    violators, settings, all_professors, locked_guards,
                                                    prof_assignments, prof_large_counts, date_map, prefer='hard')
+        elif tool_choice < 0.6 and random.random() < 0.3 and soft_weights(settings)['boundary_subject'] \
+                and subject_boundary_violations(neighbor_solution, settings):
+            # بداية العمل ونهايته للمادة: نقل امتحان المادة من الفترة الحدّية
+            move_made = _subject_boundary_move(neighbor_solution, all_exams_flat, settings, all_professors, locked_guards,
+                                               prof_assignments, prof_large_counts, date_map)
         elif tool_choice < 0.6 and random.random() < 0.5 and soft_weights(settings)['boundary'] \
                 and boundary_violations(neighbor_solution, settings):
             # بداية العمل ونهايته: حركة تستهدف المخالفات القائمة
@@ -2650,6 +2725,14 @@ def generate_violation_report(schedule, settings, all_professors):
     for day, time, own, other, prof in (owner_elsewhere_cases(schedule) if sw['own_exam'] else []):
         soft_points += sw['own_exam']
         soft_warnings.append(_("🟠 حراسة المادة: الأستاذ [{prof}] يحرس امتحاناً آخر في فترة امتحان مادته «{subject}» ({day} {time}).").format(prof=prof, subject=own.get('subject', ''), day=day, time=time))
+
+    # 9. بداية العمل ونهايته للمادة
+    for prof, day, time, kind, exam in (subject_boundary_violations(schedule, settings) if sw['boundary_subject'] else []):
+        soft_points += sw['boundary_subject']
+        if kind == 'first':
+            soft_warnings.append(_("🟠 بداية العمل (المادة): امتحان مادة الأستاذ [{prof}] «{subject}» في الفترة الأولى ({time}) من أول أيام حراسته ({day}).").format(prof=prof, subject=exam.get('subject', ''), time=time, day=day))
+        else:
+            soft_warnings.append(_("🟠 نهاية العمل (المادة): امتحان مادة الأستاذ [{prof}] «{subject}» في الفترة الأخيرة ({time}) من آخر أيام حراسته ({day}).").format(prof=prof, subject=exam.get('subject', ''), time=time, day=day))
 
     # 8. بداية العمل ونهايته
     for prof, day, time, kind in (boundary_violations(schedule, settings) if sw['boundary'] else []):

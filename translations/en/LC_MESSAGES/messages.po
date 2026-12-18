@@ -8993,3 +8993,30 @@ msgstr "The teacher does not get the pattern given to them by name (per teacher)
 
 msgid "🟠 كفاءة الحضور (-{points} نقاط): الأستاذ [{p_name}] لديه امتحان مادة يوم {s_day} ولكنه لا يحرس فيه."
 msgstr "🟠 Attendance efficiency (-{points} points): Teacher [{p_name}] has a subject exam on {s_day} but does not invigilate that day."
+
+msgid "حراسة"
+msgstr "Invigilation"
+
+msgid "مادة"
+msgstr "Subject"
+
+msgid "حراسة: لا يحرس الفترة الأولى من أول أيام حراسته. مادة: لا يقع امتحان مادته في تلك الفترة (قيدان مرنان)"
+msgstr "Invigilation: does not invigilate the first period of their first invigilation day. Subject: their subject's exam does not fall in that period (soft constraints)"
+
+msgid "حراسة: لا يحرس الفترة الأخيرة من آخر أيام حراسته. مادة: لا يقع امتحان مادته في تلك الفترة (قيدان مرنان)"
+msgstr "Invigilation: does not invigilate the last period of their last invigilation day. Subject: their subject's exam does not fall in that period (soft constraints)"
+
+msgid "بداية العمل ونهايته (الحراسة)"
+msgstr "Start and end of work (invigilation)"
+
+msgid "بداية العمل ونهايته (المادة)"
+msgstr "Start and end of work (subject)"
+
+msgid "امتحان مادة المؤشَّر عليه في أول فترة من أول أيام حراسته أو آخر فترة من آخرها (لكل مخالفة)"
+msgstr "A ticked teacher's subject exam in the first period of their first invigilation day or the last period of their last one (per breach)"
+
+msgid "🟠 بداية العمل (المادة): امتحان مادة الأستاذ [{prof}] «{subject}» في الفترة الأولى ({time}) من أول أيام حراسته ({day})."
+msgstr "🟠 Start of work (subject): the exam of teacher [{prof}]'s subject “{subject}” is in the first period ({time}) of their first invigilation day ({day})."
+
+msgid "🟠 نهاية العمل (المادة): امتحان مادة الأستاذ [{prof}] «{subject}» في الفترة الأخيرة ({time}) من آخر أيام حراسته ({day})."
+msgstr "🟠 End of work (subject): the exam of teacher [{prof}]'s subject “{subject}” is in the last period ({time}) of their last invigilation day ({day})."

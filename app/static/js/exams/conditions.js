@@ -98,6 +98,12 @@ function renderProfConstraintsTable(settings) {
     const savedReductions = settings.professorReductions || {};
     const noFirst = new Set(settings.noFirstSlotFirstDay || []);
     const noLast = new Set(settings.noLastSlotLastDay || []);
+    const noFirstSubj = new Set(settings.noFirstSlotFirstDaySubject || []);
+    const noLastSubj = new Set(settings.noLastSlotLastDaySubject || []);
+    // مربعا «حراسة» و«مادة» في خانة واحدة
+    const pairBoxes = (gCls, gOn, sCls, sOn) => `
+        <label style="font-size:12px; white-space:nowrap; margin-left:8px;"><input type="checkbox" class="${gCls}" ${gOn ? 'checked' : ''}> ${_t('حراسة')}</label>
+        <label style="font-size:12px; white-space:nowrap;"><input type="checkbox" class="${sCls}" ${sOn ? 'checked' : ''}> ${_t('مادة')}</label>`;
 
     allProfsData.forEach(p => {
         let pattern = savedPatterns[p.name] || 'flexible_2_days';
@@ -143,10 +149,10 @@ function renderProfConstraintsTable(settings) {
                     </label>
                 </td>
                 <td style="padding:10px; border-bottom:1px solid #eee; text-align:center;">
-                    <input type="checkbox" class="no-first-cb" ${noFirst.has(p.name) ? 'checked' : ''}>
+                    ${pairBoxes('no-first-cb', noFirst.has(p.name), 'no-first-subj-cb', noFirstSubj.has(p.name))}
                 </td>
                 <td style="padding:10px; border-bottom:1px solid #eee; text-align:center;">
-                    <input type="checkbox" class="no-last-cb" ${noLast.has(p.name) ? 'checked' : ''}>
+                    ${pairBoxes('no-last-cb', noLast.has(p.name), 'no-last-subj-cb', noLastSubj.has(p.name))}
                 </td>
             </tr>
         `;
@@ -744,6 +750,8 @@ async function saveAllConditions(showMsg = true) {
             .filter(tr => tr.querySelector('.' + cls)?.checked).map(tr => tr.dataset.profName);
         settingsData.noFirstSlotFirstDay = pick('no-first-cb');
         settingsData.noLastSlotLastDay = pick('no-last-cb');
+        settingsData.noFirstSlotFirstDaySubject = pick('no-first-subj-cb');
+        settingsData.noLastSlotLastDaySubject = pick('no-last-subj-cb');
         settingsData.isolation_groups = currentIsolationGroups;
 
         // 3. حفظ البيانات المدمجة
