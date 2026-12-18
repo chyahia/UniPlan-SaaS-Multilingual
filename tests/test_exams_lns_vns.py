@@ -180,14 +180,14 @@ def test_boundary_violations_first_and_last_working_day():
     assert sum('بداية العمل' in w for w in soft) == 1 and sum('نهاية العمل' in w for w in soft) == 1
 
 
-def test_boundary_penalty_is_a_heavy_soft_constraint_not_deviation():
-    from app.services.exams_algorithms import calculate_cost, BOUNDARY_PENALTY
+def test_boundary_penalty_is_a_soft_constraint_not_deviation():
+    from app.services.exams_algorithms import calculate_cost
     s = _bd_schedule()
     profs = ['أ', 'ب', 'ج']
     base = calculate_cost(s, {}, profs, {}, build_date_map([D1, D2]))
     flagged = calculate_cost(s, {'noFirstSlotFirstDay': ['أ']}, profs, {}, build_date_map([D1, D2]))
-    # الانحراف للعدل وحده؛ المخالفة في القيود المرنة بوزن كبير: 10 × (1 + 3)
-    assert flagged[2] == base[2] and flagged[3] == base[3] + 10 * (1 + BOUNDARY_PENALTY)
+    # الانحراف للعدل وحده؛ المخالفة في القيود المرنة بنقاط أهميتها («مهم» = 10)
+    assert flagged[2] == base[2] and flagged[3] == base[3] + 10
 
 
 def test_boundary_move_swaps_within_the_same_day():
@@ -272,12 +272,12 @@ def test_soft_weights_parse_and_default():
     from app.services.exams_algorithms import soft_weights
     assert soft_weights({}) == {'attendance': 10, 'spread': 10, 'own_exam': 10, 'boundary': 10, 'boundary_subject': 10,
                                 'named_target': 10}
-    w = soft_weights({'softWeights': {'attendance': 20, 'spread': '1', 'own_exam': 0, 'boundary': 7, 'named_target': 'x'}})
-    assert w == {'attendance': 20, 'spread': 1, 'own_exam': 0, 'boundary': 10, 'boundary_subject': 10, 'named_target': 10}
+    w = soft_weights({'softWeights': {'attendance': 20, 'spread': '1', 'own_exam': 0, 'boundary': 7, 'boundary_subject': 40, 'named_target': 'x'}})
+    assert w == {'attendance': 20, 'spread': 1, 'own_exam': 0, 'boundary': 10, 'boundary_subject': 40, 'named_target': 10}
 
 
 def test_soft_weights_change_points_and_disable_notes():
-    from app.services.exams_algorithms import generate_violation_report, calculate_cost, BOUNDARY_PENALTY
+    from app.services.exams_algorithms import generate_violation_report, calculate_cost
     s = _owner_schedule()   # حالة «حراسة المادة»، و«ج» صاحب الامتحان الآخر لا يحرس يوم مادته (كفاءة الحضور)
     profs = ['أ', 'ب', 'ج']
     dm = build_date_map([D1])
@@ -295,7 +295,13 @@ def test_soft_weights_change_points_and_disable_notes():
     c20 = calculate_cost(b, {'noFirstSlotFirstDay': ['أ'], 'softWeights': {'boundary': 20}}, profs, {}, dm2)
     c0 = calculate_cost(b, {'noFirstSlotFirstDay': ['أ'], 'softWeights': {'boundary': 0}}, profs, {}, dm2)
     assert c20[2] == c10[2] == c0[2]
-    assert c20[3] - c0[3] == 20 * (1 + BOUNDARY_PENALTY) and c10[3] - c0[3] == 10 * (1 + BOUNDARY_PENALTY)
+    c40 = calculate_cost(b, {'noFirstSlotFirstDay': ['أ'], 'softWeights': {'boundary': 40}}, profs, {}, dm2)
+    assert c40[2] == c0[2] and c40[3] - c0[3] == 40
+    assert c20[3] - c0[3] == 20 and c10[3] - c0[3] == 10
+    # عدد النقاط في سطر الملاحظة بصيغته العربية
+    rep = generate_violation_report(b, {'noFirstSlotFirstDay': ['أ'], 'softWeights': {'boundary': 40}}, profs)
+    assert any('بداية العمل (-40 نقطة)' in w for w in rep['soft'])
+    assert any('(-10 نقاط)' in w for w in generate_violation_report(s, {}, profs)['soft'])
 
 
 def test_subject_boundary_violations_use_invigilation_days():

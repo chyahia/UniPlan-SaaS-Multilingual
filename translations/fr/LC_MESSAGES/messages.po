@@ -8419,3 +8419,42 @@ msgstr "🟠 Fin du travail (matière) : l'examen de la matière « {subject} »
 
 msgid "السعي لألا يحرس الأستاذ المؤشَّر عليه (أو لا تقع مادته) في الفترة الأولى من أول أيام حراسته، ولا في الفترة الأخيرة من آخرها (عمودا «لا يبدأ بأول فترة» و«لا ينتهي بآخر فترة»). وزنه كبير بين القيود المرنة."
 msgstr "Viser à ce qu'un enseignant coché ne surveille pas (ou que sa matière ne tombe pas) à la première séance de son premier jour de surveillance ni à la dernière de son dernier (colonnes « Pas la 1re séance » et « Pas la dernière séance »). Elle pèse lourd parmi les contraintes souples."
+
+msgid "🟠 كفاءة الحضور (-{pts}): الأستاذ [{p_name}] لديه امتحان مادة يوم {s_day} ولكنه لا يحرس فيه."
+msgstr "🟠 Présence (-{pts}) : l'enseignant [{p_name}] a un examen de sa matière le {s_day} mais n'y surveille pas."
+
+msgid "🟠 تشتت المواد (-{pts}): مواد الأستاذ [{p_name}] موزعة على {count} أيام."
+msgstr "🟠 Dispersion des matières (-{pts}) : les matières de l'enseignant [{p_name}] sont réparties sur {count} jours."
+
+msgid "🟠 نمط مستهدف (-{pts}): الأستاذ [{prof}] حرس {a_large} كبيرة + {a_other} أخرى، والمطلوب {t_large} كبيرة + {t_other} أخرى."
+msgstr "🟠 Modèle visé (-{pts}) : [{prof}] a surveillé {a_large} grande(s) + {a_other} autre(s), l’objectif est {t_large} grande(s) + {t_other} autre(s)."
+
+msgid "🟠 حراسة المادة (-{pts}): الأستاذ [{prof}] يحرس امتحاناً آخر في فترة امتحان مادته «{subject}» ({day} {time})."
+msgstr "🟠 Surveillance de la matière (-{pts}) : l'enseignant [{prof}] surveille un autre examen pendant celui de sa matière « {subject} » ({day} {time})."
+
+msgid "🟠 بداية العمل (المادة) (-{pts}): امتحان مادة الأستاذ [{prof}] «{subject}» في الفترة الأولى ({time}) من أول أيام حراسته ({day})."
+msgstr "🟠 Début du travail (matière) (-{pts}) : l'examen de la matière « {subject} » de l'enseignant [{prof}] est à la première séance ({time}) de son premier jour de surveillance ({day})."
+
+msgid "🟠 نهاية العمل (المادة) (-{pts}): امتحان مادة الأستاذ [{prof}] «{subject}» في الفترة الأخيرة ({time}) من آخر أيام حراسته ({day})."
+msgstr "🟠 Fin du travail (matière) (-{pts}) : l'examen de la matière « {subject} » de l'enseignant [{prof}] est à la dernière séance ({time}) de son dernier jour de surveillance ({day})."
+
+msgid "🟠 بداية العمل (-{pts}): الأستاذ [{prof}] يحرس في الفترة الأولى ({time}) من أول أيام عمله ({day})."
+msgstr "🟠 Début du travail (-{pts}) : l'enseignant [{prof}] surveille la première séance ({time}) de son premier jour de travail ({day})."
+
+msgid "🟠 نهاية العمل (-{pts}): الأستاذ [{prof}] يحرس في الفترة الأخيرة ({time}) من آخر أيام عمله ({day})."
+msgstr "🟠 Fin du travail (-{pts}) : l'enseignant [{prof}] surveille la dernière séance ({time}) de son dernier jour de travail ({day})."
+
+msgid "{n} نقاط"
+msgstr "{n} points"
+
+msgid "{n} نقطة"
+msgstr "{n} points"
+
+msgid "أولوية قصوى (عقوبة: 40 نقطة)"
+msgstr "Priorité absolue (pénalité : 40 points)"
+
+msgid "1 نقطة"
+msgstr "1 point"
+
+msgid "السعي لألا يحرس الأستاذ المؤشَّر عليه (أو لا تقع مادته) في الفترة الأولى من أول أيام حراسته، ولا في الفترة الأخيرة من آخرها (عمودا «لا يبدأ بأول فترة» و«لا ينتهي بآخر فترة»). نقاطه بأهميته في بطاقة «⚖️ أهمية القيود المرنة»."
+msgstr "Viser à ce qu'un enseignant coché ne surveille pas (ou que sa matière ne tombe pas) à la première séance de son premier jour de surveillance ni à la dernière de son dernier (colonnes « Pas la 1re séance » et « Pas la dernière séance »). Ses points suivent son importance dans la carte « ⚖️ Importance des contraintes souples »."

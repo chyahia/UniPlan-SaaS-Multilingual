@@ -183,13 +183,19 @@ def last_day_blocked_slots(settings):
 
 # ===================================================================
 # بداية العمل ونهايته: لا يحرس الأستاذ المؤشَّر عليه الفترةَ الأولى من أول أيام عمله،
-# ولا الفترةَ الأخيرة من آخر أيام عمله (قيد مرن بوزن كبير داخل الانحراف)
+# ولا الفترةَ الأخيرة من آخر أيام عمله (قيد مرن، نقاطه بأهميته التي يختارها المستخدم)
 # ===================================================================
-BOUNDARY_PENALTY = 3.0   # وزن إضافي: مخالفة البداية/النهاية تُعدّ في القيود المرنة بأهميتها × (1 + 3)
 
 # أهمية القيود المرنة (يختارها المستخدم): نقاط العقوبة لكل مخالفة. «مهم» (10) هو الافتراضي.
 SOFT_WEIGHT_KEYS = ('attendance', 'spread', 'own_exam', 'boundary', 'boundary_subject', 'named_target')
-SOFT_WEIGHT_CHOICES = (20, 10, 1, 0)   # مهم جداً، مهم، تفضيل بسيط، معطَّل
+SOFT_WEIGHT_CHOICES = (40, 20, 10, 1, 0)   # أولوية قصوى، مهم جداً، مهم، تفضيل بسيط، معطَّل
+
+
+def _pts(n):
+    """عدد نقاط العقوبة بصيغته: «3 نقاط» … «10 نقاط»، و«1 نقطة» و«20 نقطة»."""
+    if n == 1:
+        return _("1 نقطة")
+    return (_("{n} نقاط") if 3 <= n % 100 <= 10 else _("{n} نقطة")).format(n=n)
 
 
 def soft_weights(settings):
@@ -2695,13 +2701,13 @@ def generate_violation_report(schedule, settings, all_professors):
         # كفاءة الحضور
         for s_day in sub_days:
             if s_day not in p_days and sw['attendance']:
-                soft_warnings.append(_("🟠 كفاءة الحضور (-{points} نقاط): الأستاذ [{p_name}] لديه امتحان مادة يوم {s_day} ولكنه لا يحرس فيه.").format(points=sw['attendance'], p_name=p_name, s_day=s_day))
+                soft_warnings.append(_("🟠 كفاءة الحضور (-{pts}): الأستاذ [{p_name}] لديه امتحان مادة يوم {s_day} ولكنه لا يحرس فيه.").format(pts=_pts(sw['attendance']), p_name=p_name, s_day=s_day))
                 soft_points += sw['attendance']
         
         # تشتت المواد (أكثر من يومين)
         if len(sub_days) > 2 and sw['spread']:
             extra = len(sub_days) - 2
-            soft_warnings.append(_("🟠 تشتت المواد (-{points} نقاط): مواد الأستاذ [{p_name}] موزعة على {count} أيام.").format(points=extra * sw['spread'], p_name=p_name, count=len(sub_days)))
+            soft_warnings.append(_("🟠 تشتت المواد (-{pts}): مواد الأستاذ [{p_name}] موزعة على {count} أيام.").format(pts=_pts(extra * sw['spread']), p_name=p_name, count=len(sub_days)))
             soft_points += extra * sw['spread']
 
     # 6. الأنماط المستهدفة بالاسم: عدم تحققها ملاحظة لا خطأ صارم
@@ -2710,29 +2716,29 @@ def generate_violation_report(schedule, settings, all_professors):
         a_other = prof_shift_counts.get(prof, 0) - a_large
         if (a_large, a_other) != (t_large, t_other) and sw['named_target']:
             soft_points += sw['named_target']
-            soft_warnings.append(_("🟠 نمط مستهدف: الأستاذ [{prof}] حرس {a_large} كبيرة + {a_other} أخرى، والمطلوب {t_large} كبيرة + {t_other} أخرى.")
-                                 .format(prof=prof, a_large=a_large, a_other=a_other, t_large=t_large, t_other=t_other))
+            soft_warnings.append(_("🟠 نمط مستهدف (-{pts}): الأستاذ [{prof}] حرس {a_large} كبيرة + {a_other} أخرى، والمطلوب {t_large} كبيرة + {t_other} أخرى.")
+                                 .format(pts=_pts(sw['named_target']), prof=prof, a_large=a_large, a_other=a_other, t_large=t_large, t_other=t_other))
 
     # 7. أستاذ يحرس امتحاناً آخر في فترة امتحان مادته
     for day, time, own, other, prof in (owner_elsewhere_cases(schedule) if sw['own_exam'] else []):
         soft_points += sw['own_exam']
-        soft_warnings.append(_("🟠 حراسة المادة: الأستاذ [{prof}] يحرس امتحاناً آخر في فترة امتحان مادته «{subject}» ({day} {time}).").format(prof=prof, subject=own.get('subject', ''), day=day, time=time))
+        soft_warnings.append(_("🟠 حراسة المادة (-{pts}): الأستاذ [{prof}] يحرس امتحاناً آخر في فترة امتحان مادته «{subject}» ({day} {time}).").format(pts=_pts(sw['own_exam']), prof=prof, subject=own.get('subject', ''), day=day, time=time))
 
     # 9. بداية العمل ونهايته للمادة
     for prof, day, time, kind, exam in (subject_boundary_violations(schedule, settings) if sw['boundary_subject'] else []):
-        soft_points += int(sw["boundary_subject"] * (1 + BOUNDARY_PENALTY))   # وزن كبير بين القيود المرنة
+        soft_points += sw["boundary_subject"]
         if kind == 'first':
-            soft_warnings.append(_("🟠 بداية العمل (المادة): امتحان مادة الأستاذ [{prof}] «{subject}» في الفترة الأولى ({time}) من أول أيام حراسته ({day}).").format(prof=prof, subject=exam.get('subject', ''), time=time, day=day))
+            soft_warnings.append(_("🟠 بداية العمل (المادة) (-{pts}): امتحان مادة الأستاذ [{prof}] «{subject}» في الفترة الأولى ({time}) من أول أيام حراسته ({day}).").format(pts=_pts(sw["boundary_subject"]), prof=prof, subject=exam.get('subject', ''), time=time, day=day))
         else:
-            soft_warnings.append(_("🟠 نهاية العمل (المادة): امتحان مادة الأستاذ [{prof}] «{subject}» في الفترة الأخيرة ({time}) من آخر أيام حراسته ({day}).").format(prof=prof, subject=exam.get('subject', ''), time=time, day=day))
+            soft_warnings.append(_("🟠 نهاية العمل (المادة) (-{pts}): امتحان مادة الأستاذ [{prof}] «{subject}» في الفترة الأخيرة ({time}) من آخر أيام حراسته ({day}).").format(pts=_pts(sw["boundary_subject"]), prof=prof, subject=exam.get('subject', ''), time=time, day=day))
 
     # 8. بداية العمل ونهايته
     for prof, day, time, kind in (boundary_violations(schedule, settings) if sw['boundary'] else []):
-        soft_points += int(sw["boundary"] * (1 + BOUNDARY_PENALTY))   # وزن كبير بين القيود المرنة
+        soft_points += sw["boundary"]
         if kind == 'first':
-            soft_warnings.append(_("🟠 بداية العمل: الأستاذ [{prof}] يحرس في الفترة الأولى ({time}) من أول أيام عمله ({day}).").format(prof=prof, time=time, day=day))
+            soft_warnings.append(_("🟠 بداية العمل (-{pts}): الأستاذ [{prof}] يحرس في الفترة الأولى ({time}) من أول أيام عمله ({day}).").format(pts=_pts(sw["boundary"]), prof=prof, time=time, day=day))
         else:
-            soft_warnings.append(_("🟠 نهاية العمل: الأستاذ [{prof}] يحرس في الفترة الأخيرة ({time}) من آخر أيام عمله ({day}).").format(prof=prof, time=time, day=day))
+            soft_warnings.append(_("🟠 نهاية العمل (-{pts}): الأستاذ [{prof}] يحرس في الفترة الأخيرة ({time}) من آخر أيام عمله ({day}).").format(pts=_pts(sw["boundary"]), prof=prof, time=time, day=day))
 
     return {"strict": strict_errors, "soft": soft_warnings, "soft_points": soft_points}
 
