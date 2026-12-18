@@ -185,7 +185,7 @@ def last_day_blocked_slots(settings):
 # بداية العمل ونهايته: لا يحرس الأستاذ المؤشَّر عليه الفترةَ الأولى من أول أيام عمله،
 # ولا الفترةَ الأخيرة من آخر أيام عمله (قيد مرن بوزن كبير داخل الانحراف)
 # ===================================================================
-BOUNDARY_PENALTY = 3.0   # نقاط الانحراف لكل مخالفة (بالأهمية الافتراضية «مهم»)
+BOUNDARY_PENALTY = 3.0   # وزن إضافي: مخالفة البداية/النهاية تُعدّ في القيود المرنة بأهميتها × (1 + 3)
 
 # أهمية القيود المرنة (يختارها المستخدم): نقاط العقوبة لكل مخالفة. «مهم» (10) هو الافتراضي.
 SOFT_WEIGHT_KEYS = ('attendance', 'spread', 'own_exam', 'boundary', 'boundary_subject', 'named_target')
@@ -473,10 +473,8 @@ def calculate_cost(schedule, settings, all_professors, duty_patterns, date_map):
         # الأنماط المستهدفة (ومنها تصحيحها بعد التخفيف) كما يراها البحث نفسه
         individual, target_counts, actual_counts = _pattern_view(
             settings, prof_stats, _guard_totals(all_exams_flat, guards_large_hall))
-        # المعيَّنون بالاسم بأهمية قيدهم، والمخفَّف عنهم بوزنهم الثابت
-        named_now = set(named_targets(settings))
-        named_mismatch = sum((sw['named_target'] / 10.0 if p in named_now else 1)
-                             for p, t in individual.items() if (prof_stats[p]['large'], prof_stats[p]['other']) != t)
+        # الانحراف = البعد عن الأنماط وحده (ومنها أنماط المعيَّنين بالاسم والمخفَّف عنهم)، كما في مؤشر العدالة
+        named_mismatch = sum(1 for p, t in individual.items() if (prof_stats[p]['large'], prof_stats[p]['other']) != t)
         total_deviation = sum(abs(actual_counts.get(p, 0) - target_counts.get(p, 0)) for p in set(target_counts.keys()) | set(actual_counts.keys()))
         deviation_component = (total_deviation + 2 * named_mismatch) * 2.0
     else:
@@ -497,12 +495,6 @@ def calculate_cost(schedule, settings, all_professors, duty_patterns, date_map):
             if prof_workload:
                 workload_values = list(prof_workload.values())
                 deviation_component = max(workload_values) - min(workload_values) if workload_values else 0.0
-
-    # بداية العمل ونهايته: وزن كبير داخل الانحراف (فوق الملاحظات المرنة العادية)
-    if sw['boundary']:
-        deviation_component += BOUNDARY_PENALTY * sw['boundary'] / 10.0 * len(boundary_violations(schedule, settings))
-    if sw['boundary_subject']:
-        deviation_component += BOUNDARY_PENALTY * sw['boundary_subject'] / 10.0 * len(subject_boundary_violations(schedule, settings))
 
     return (shortage_component, hard_constraint_component, deviation_component, soft_constraint_component)
 
@@ -2728,7 +2720,7 @@ def generate_violation_report(schedule, settings, all_professors):
 
     # 9. بداية العمل ونهايته للمادة
     for prof, day, time, kind, exam in (subject_boundary_violations(schedule, settings) if sw['boundary_subject'] else []):
-        soft_points += sw['boundary_subject']
+        soft_points += int(sw["boundary_subject"] * (1 + BOUNDARY_PENALTY))   # وزن كبير بين القيود المرنة
         if kind == 'first':
             soft_warnings.append(_("🟠 بداية العمل (المادة): امتحان مادة الأستاذ [{prof}] «{subject}» في الفترة الأولى ({time}) من أول أيام حراسته ({day}).").format(prof=prof, subject=exam.get('subject', ''), time=time, day=day))
         else:
@@ -2736,7 +2728,7 @@ def generate_violation_report(schedule, settings, all_professors):
 
     # 8. بداية العمل ونهايته
     for prof, day, time, kind in (boundary_violations(schedule, settings) if sw['boundary'] else []):
-        soft_points += sw['boundary']
+        soft_points += int(sw["boundary"] * (1 + BOUNDARY_PENALTY))   # وزن كبير بين القيود المرنة
         if kind == 'first':
             soft_warnings.append(_("🟠 بداية العمل: الأستاذ [{prof}] يحرس في الفترة الأولى ({time}) من أول أيام عمله ({day}).").format(prof=prof, time=time, day=day))
         else:

@@ -180,13 +180,14 @@ def test_boundary_violations_first_and_last_working_day():
     assert sum('بداية العمل' in w for w in soft) == 1 and sum('نهاية العمل' in w for w in soft) == 1
 
 
-def test_boundary_penalty_is_in_the_deviation():
+def test_boundary_penalty_is_a_heavy_soft_constraint_not_deviation():
     from app.services.exams_algorithms import calculate_cost, BOUNDARY_PENALTY
     s = _bd_schedule()
     profs = ['أ', 'ب', 'ج']
     base = calculate_cost(s, {}, profs, {}, build_date_map([D1, D2]))
     flagged = calculate_cost(s, {'noFirstSlotFirstDay': ['أ']}, profs, {}, build_date_map([D1, D2]))
-    assert flagged[2] == base[2] + BOUNDARY_PENALTY and flagged[3] == base[3] + 10
+    # الانحراف للعدل وحده؛ المخالفة في القيود المرنة بوزن كبير: 10 × (1 + 3)
+    assert flagged[2] == base[2] and flagged[3] == base[3] + 10 * (1 + BOUNDARY_PENALTY)
 
 
 def test_boundary_move_swaps_within_the_same_day():
@@ -287,14 +288,14 @@ def test_soft_weights_change_points_and_disable_notes():
     off = generate_violation_report(s, {'softWeights': {'own_exam': 0}}, profs)
     assert off['soft_points'] == 10 and not any('حراسة المادة' in w for w in off['soft'])
     assert calculate_cost(s, {'softWeights': {'own_exam': 1, 'attendance': 0}}, profs, {}, dm)[3] == 1
-    # بداية العمل: عقوبتها في الانحراف بنسبة أهميتها، و«غير مهم» يلغيها
+    # بداية العمل: عقوبتها في القيود المرنة بنسبة أهميتها، و«غير مهم» يلغيها، والانحراف لا يتأثر
     b = _bd_schedule()
     dm2 = build_date_map([D1, D2])
     c10 = calculate_cost(b, {'noFirstSlotFirstDay': ['أ']}, profs, {}, dm2)
     c20 = calculate_cost(b, {'noFirstSlotFirstDay': ['أ'], 'softWeights': {'boundary': 20}}, profs, {}, dm2)
     c0 = calculate_cost(b, {'noFirstSlotFirstDay': ['أ'], 'softWeights': {'boundary': 0}}, profs, {}, dm2)
-    assert c20[2] - c0[2] == 2 * BOUNDARY_PENALTY and c10[2] - c0[2] == BOUNDARY_PENALTY
-    assert c0[3] == c10[3] - 10
+    assert c20[2] == c10[2] == c0[2]
+    assert c20[3] - c0[3] == 20 * (1 + BOUNDARY_PENALTY) and c10[3] - c0[3] == 10 * (1 + BOUNDARY_PENALTY)
 
 
 def test_subject_boundary_violations_use_invigilation_days():
@@ -312,4 +313,4 @@ def test_subject_boundary_violations_use_invigilation_days():
     off = dict(settings, softWeights={'boundary_subject': 0})
     assert not any('(المادة)' in w for w in generate_violation_report(s, off, ['أ', 'ب', 'ج'])['soft'])
     dm = build_date_map([D1, D2])
-    assert calculate_cost(s, settings, ['أ', 'ب', 'ج'], {}, dm)[2] > calculate_cost(s, off, ['أ', 'ب', 'ج'], {}, dm)[2]
+    assert calculate_cost(s, settings, ['أ', 'ب', 'ج'], {}, dm)[3] > calculate_cost(s, off, ['أ', 'ب', 'ج'], {}, dm)[3]

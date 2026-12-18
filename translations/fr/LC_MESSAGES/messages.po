@@ -8416,3 +8416,6 @@ msgstr "🟠 Début du travail (matière) : l'examen de la matière « {subject}
 
 msgid "🟠 نهاية العمل (المادة): امتحان مادة الأستاذ [{prof}] «{subject}» في الفترة الأخيرة ({time}) من آخر أيام حراسته ({day})."
 msgstr "🟠 Fin du travail (matière) : l'examen de la matière « {subject} » de l'enseignant [{prof}] est à la dernière séance ({time}) de son dernier jour de surveillance ({day})."
+
+msgid "السعي لألا يحرس الأستاذ المؤشَّر عليه (أو لا تقع مادته) في الفترة الأولى من أول أيام حراسته، ولا في الفترة الأخيرة من آخرها (عمودا «لا يبدأ بأول فترة» و«لا ينتهي بآخر فترة»). وزنه كبير بين القيود المرنة."
+msgstr "Viser à ce qu'un enseignant coché ne surveille pas (ou que sa matière ne tombe pas) à la première séance de son premier jour de surveillance ni à la dernière de son dernier (colonnes « Pas la 1re séance » et « Pas la dernière séance »). Elle pèse lourd parmi les contraintes souples."

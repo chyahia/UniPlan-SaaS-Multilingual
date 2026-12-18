@@ -9020,3 +9020,6 @@ msgstr "🟠 Start of work (subject): the exam of teacher [{prof}]'s subject “
 
 msgid "🟠 نهاية العمل (المادة): امتحان مادة الأستاذ [{prof}] «{subject}» في الفترة الأخيرة ({time}) من آخر أيام حراسته ({day})."
 msgstr "🟠 End of work (subject): the exam of teacher [{prof}]'s subject “{subject}” is in the last period ({time}) of their last invigilation day ({day})."
+
+msgid "السعي لألا يحرس الأستاذ المؤشَّر عليه (أو لا تقع مادته) في الفترة الأولى من أول أيام حراسته، ولا في الفترة الأخيرة من آخرها (عمودا «لا يبدأ بأول فترة» و«لا ينتهي بآخر فترة»). وزنه كبير بين القيود المرنة."
+msgstr "Aim for a ticked teacher not to invigilate (or their subject not to fall) in the first period of their first invigilation day nor the last period of their last one (“Not first period” and “Not last period” columns). It weighs heavily among the soft constraints."
