@@ -181,6 +181,57 @@ def last_day_blocked_slots(settings):
     return {(last, t) for t in times[-n:]}
 
 
+# ===================================================================
+# بداية العمل ونهايته: لا يحرس الأستاذ المؤشَّر عليه الفترةَ الأولى من أول أيام عمله،
+# ولا الفترةَ الأخيرة من آخر أيام عمله (قيد مرن بوزن كبير داخل الانحراف)
+# ===================================================================
+BOUNDARY_PENALTY = 3.0   # نقاط الانحراف لكل مخالفة
+
+
+def boundary_flags(settings):
+    """(من لا يبدأ بأول فترة، من لا ينتهي بآخر فترة): مجموعتا أسماء."""
+    first = {str(p).strip() for p in settings.get('noFirstSlotFirstDay') or [] if str(p).strip()}
+    last = {str(p).strip() for p in settings.get('noLastSlotLastDay') or [] if str(p).strip()}
+    return first, last
+
+
+def _day_bounds(schedule):
+    """{يوم: (أول فترة، آخر فترة)} من فترات اليوم نفسه في الجدول."""
+    out = {}
+    for day, slots in schedule.items():
+        times = sorted(slots)
+        if times:
+            out[day] = (times[0], times[-1])
+    return out
+
+
+def boundary_violations(schedule, settings):
+    """[(أستاذ، يوم، فترة، 'first' أو 'last')]: أستاذ مؤشَّر عليه يحرس الفترة الأولى من أول أيام عمله،
+    أو الأخيرة من آخرها. أيام عمله هي أيام حراسته (ومنها حراسة امتحان مادته)."""
+    first_set, last_set = boundary_flags(settings)
+    if not first_set and not last_set:
+        return []
+    bounds = _day_bounds(schedule)
+    slots = defaultdict(set)
+    for day, ts in schedule.items():
+        for time, exams in ts.items():
+            for exam in exams:
+                for g in exam.get('guards', []):
+                    if g != '**نقص**':
+                        slots[g.strip()].add((day, time))
+    out = []
+    for p in sorted(first_set | last_set):
+        s = slots.get(p)
+        if not s:
+            continue
+        days = sorted({d for d, _t in s})
+        if p in first_set and (days[0], bounds[days[0]][0]) in s:
+            out.append((p, days[0], bounds[days[0]][0], 'first'))
+        if p in last_set and (days[-1], bounds[days[-1]][1]) in s:
+            out.append((p, days[-1], bounds[days[-1]][1], 'last'))
+    return out
+
+
 def build_date_map(dates, settings=None):
     """رقم كل يوم امتحان لحساب «التوالي» في نمط اليومين المتتاليين.
     - حسب أيام الامتحان (الافتراضي): يوما امتحان متجاوران في القائمة متتاليان، ولو فصلت بينهما عطلة
@@ -386,6 +437,9 @@ def calculate_cost(schedule, settings, all_professors, duty_patterns, date_map):
             if prof_workload:
                 workload_values = list(prof_workload.values())
                 deviation_component = max(workload_values) - min(workload_values) if workload_values else 0.0
+
+    # بداية العمل ونهايته: وزن كبير داخل الانحراف (فوق الملاحظات المرنة العادية)
+    deviation_component += BOUNDARY_PENALTY * len(boundary_violations(schedule, settings))
 
     return (shortage_component, hard_constraint_component, deviation_component, soft_constraint_component)
 
@@ -817,6 +871,11 @@ def _make_candidate_ranker(settings, duty_patterns, date_map, all_exams, per_lar
     use_targets = bool(settings.get('enableCustomTargets') and settings.get('customTargetPatterns'))
     w_large = float(settings.get('largeHallWeight', 3.0))
     totals = _guard_totals(all_exams, per_large)
+    first_set, last_set = boundary_flags(settings)
+    day_times = defaultdict(set)
+    for exam in all_exams:
+        day_times[exam['date']].add(exam['time'])
+    bounds = {d: (min(ts), max(ts)) for d, ts in day_times.items()}
 
     def rank(candidates, exam, idx, prof_assignments, prof_large_counts, prof_workload):
         date = exam['date']
@@ -853,7 +912,15 @@ def _make_candidate_ranker(settings, duty_patterns, date_map, all_exams, per_lar
                     gain = 2 if (nxt[0] <= t[0] and nxt[1] <= t[1]) else 0
                 else:
                     gain = 1 if actual.get(nxt, 0) < targets.get(nxt, 0) else 0
-            return (hard, -gain, prof_workload.get(p, 0) + soft * w_large, random.random())
+            # بداية العمل ونهايته: هل يصير هذا الموضع أولَ فترة من أول أيامه أو آخرَ فترة من آخرها؟
+            edge = 0
+            if p in first_set or p in last_set:
+                days = ds | {date}
+                if p in first_set and date == min(days) and exam['time'] == bounds[date][0]:
+                    edge += 1
+                if p in last_set and date == max(days) and exam['time'] == bounds[date][1]:
+                    edge += 1
+            return (hard, edge, -gain, prof_workload.get(p, 0) + soft * w_large, random.random())
 
         return min(candidates, key=key)
 
@@ -1654,6 +1721,65 @@ def _pattern_swap_move(prof_duties, prof_assignments, prof_large_counts, prof_st
     return False
 
 
+def _boundary_move(schedule, settings, all_professors, prof_duties, prof_assignments, prof_large_counts,
+                   date_map, locked_guards, load):
+    """يعالج مخالفة «بداية العمل» أو «نهايته»: يبادل الأستاذ حراسته في تلك الفترة بحراسة زميل في فترة أخرى
+    (من اليوم نفسه أولاً فيبقى يومه، ثم من يوم آخر)، وإلا أعطاها لزميل يصلح لموضعها، الأخف عبئاً أولاً."""
+    viol = boundary_violations(schedule, settings)
+    if not viol:
+        return False
+    random.shuffle(viol)
+    first_set, last_set = boundary_flags(settings)
+    flagged = first_set | last_set
+    before = len(viol)
+
+    def fewer_after(apply, undo):
+        # لا تُقبل حركة تنقل المخالفة إلى فترة حدّية أخرى (للأستاذ نفسه أو لزميل مؤشَّر عليه)
+        apply()
+        if len(boundary_violations(schedule, settings)) < before:
+            return True
+        undo()
+        return False
+
+    for p, day, time, _kind in viol[:3]:
+        mine = [d for d in prof_duties.get(p, []) if d['exam']['date'] == day and d['exam']['time'] == time
+                and (d['exam'].get('uuid'), p) not in locked_guards]
+        per_large = int(settings.get('guardsLargeHall', 4))
+        for d1 in mine:
+            e1, i1 = d1['exam'], d1['guard_index']
+            big = i1 < _large_slots(e1, per_large)
+            # 1. تبادل مع زميل يحرس في فترة أخرى، حراسةً من النوع نفسه (كبيرة بكبيرة، أخرى بأخرى) فلا يتغير
+            #    نمط أيٍّ منهما: من اليوم نفسه أولاً (فيبقى يوم الأستاذ)، ثم من غيره
+            others = [(q, d) for q in all_professors if q != p for d in prof_duties.get(q, [])
+                      if not (d['exam']['date'] == day and d['exam']['time'] == time)
+                      and (d['guard_index'] < _large_slots(d['exam'], per_large)) == big
+                      and (d['exam'].get('uuid'), q) not in locked_guards]
+            random.shuffle(others)
+            others.sort(key=lambda x: x[1]['exam']['date'] != day)
+            for q, d2 in others[:60]:
+                e2, i2 = d2['exam'], d2['guard_index']
+                if q in e1.get('guards', []) or p in e2.get('guards', []):
+                    continue
+                saved = (prof_assignments[p], prof_assignments[q], prof_large_counts[p], prof_large_counts[q])
+                prof_assignments[p] = [e for e in saved[0] if e is not e1]
+                prof_assignments[q] = [e for e in saved[1] if e is not e2]
+                prof_large_counts[p] -= int(big)
+                prof_large_counts[q] -= int(big)
+                ok = _valid_at_position(q, e1, i1, prof_assignments, prof_large_counts, settings, date_map) and \
+                    _valid_at_position(p, e2, i2, prof_assignments, prof_large_counts, settings, date_map)
+                prof_assignments[p], prof_assignments[q], prof_large_counts[p], prof_large_counts[q] = saved
+                if ok and fewer_after(lambda: (e1['guards'].__setitem__(i1, q), e2['guards'].__setitem__(i2, p)),
+                                      lambda: (e1['guards'].__setitem__(i1, p), e2['guards'].__setitem__(i2, q))):
+                    return True
+            # 2. إعطاؤها لزميل (غير المؤشَّر عليهم أولاً، ثم الأخف عبئاً)
+            cands = [q for q in all_professors if q != p and q not in e1.get('guards', [])
+                     and _valid_at_position(q, e1, i1, prof_assignments, prof_large_counts, settings, date_map)]
+            for q in sorted(cands, key=lambda q: (q in flagged, load(q), random.random()))[:10]:
+                if fewer_after(lambda: e1['guards'].__setitem__(i1, q), lambda: e1['guards'].__setitem__(i1, p)):
+                    return True
+    return False
+
+
 def run_unified_lns_optimizer(initial_schedule, settings, all_professors, assignments, duty_patterns, date_map, all_subjects, log_q, all_levels_list, locked_guards=set(), stop_event=None):
     log_q.put(_(">>> بدء تشغيل المُحسِّن الهجين (V16)..."))
 
@@ -1799,6 +1925,11 @@ def run_unified_lns_optimizer(initial_schedule, settings, all_professors, assign
                 move_made = _apply_relocation_move(neighbor_solution, all_exams_flat, prof_subject_days, prof_guard_days,
                                                    violators, settings, all_professors, locked_guards,
                                                    prof_assignments, prof_large_counts, date_map, prefer='hard')
+        elif tool_choice < 0.6 and random.random() < 0.5 and boundary_violations(neighbor_solution, settings):
+            # بداية العمل ونهايته: حركة تستهدف المخالفات القائمة
+            move_made = _boundary_move(neighbor_solution, settings, all_professors, prof_duties, prof_assignments,
+                                       prof_large_counts, date_map, locked_guards,
+                                       lambda q: prof_stats.get(q, {}).get('large', 0) * lhw + prof_stats.get(q, {}).get('other', 0) * ohw)
         elif tool_choice < 0.6: # فرصة لمحاولة تحسين الانحراف والموازنة
             recipients = list(all_professors)
             if use_targets and random.random() < 0.5:
@@ -2304,6 +2435,13 @@ def generate_violation_report(schedule, settings, all_professors):
         if (a_large, a_other) != (t_large, t_other):
             soft_warnings.append(_("🟠 نمط مستهدف: الأستاذ [{prof}] حرس {a_large} كبيرة + {a_other} أخرى، والمطلوب {t_large} كبيرة + {t_other} أخرى.")
                                  .format(prof=prof, a_large=a_large, a_other=a_other, t_large=t_large, t_other=t_other))
+
+    # 7. بداية العمل ونهايته
+    for prof, day, time, kind in boundary_violations(schedule, settings):
+        if kind == 'first':
+            soft_warnings.append(_("🟠 بداية العمل: الأستاذ [{prof}] يحرس في الفترة الأولى ({time}) من أول أيام عمله ({day}).").format(prof=prof, time=time, day=day))
+        else:
+            soft_warnings.append(_("🟠 نهاية العمل: الأستاذ [{prof}] يحرس في الفترة الأخيرة ({time}) من آخر أيام عمله ({day}).").format(prof=prof, time=time, day=day))
 
     return {"strict": strict_errors, "soft": soft_warnings}
 

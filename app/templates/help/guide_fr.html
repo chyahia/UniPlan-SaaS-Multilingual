@@ -512,6 +512,7 @@
   <tr><td>Mode de jours de surveillance</td><td>Une liste déroulante : <b>Un seul jour</b> ; <b>Souple (2 jours)</b> : exactement deux jours, pas forcément consécutifs ; <b>2 jours consécutifs (obligatoire)</b> ; <b>Souple (2 ou 3 jours)</b> ; <b>Non précisé</b> : sans contrainte.</td></tr>
   <tr><td>Jours indisponibles (absence)</td><td>Cocher les dates d'examen où l'enseignant ne travaille pas.</td></tr>
   <tr><td>Modèle visé</td><td>Un mode de répartition pour cet enseignant précis, par exemple « 2 grandes (amphithéâtre) + 3 autres (ordinaires) », choisi parmi les modes définis dans la carte F.</td></tr>
+  <tr><td>Pas la 1re séance / Pas la dernière séance</td><td>Deux cases à cocher par enseignant (et une case dans l'en-tête de chaque colonne pour tout cocher) : voir « Début et fin du travail » ci-dessous.</td></tr>
   <tr><td>Allègement</td><td>Deux listes, « Grande » et « Autre », chacune avec « — », « -1 », « -2 » ou « -3 » : le nombre de surveillances de chaque sorte en moins par rapport à sa part (voir ci-dessous).</td></tr>
 </table>
 
@@ -541,6 +542,13 @@
   <tr><td>20</td><td>2 grandes + 4 autres</td></tr>
 </table>
 <div class="tip">💡 On le voit avant la génération : sous le tableau des modes, un avis avec le bouton <span class="kbd">🔄 Mettre à jour les modèles selon les allègements</span> écrit les nouveaux modes dans le tableau, et l'enseignant allégé apparaît sur une ligne à part, sur fond jaune. Sans ce bouton, l'algorithme fait le même ajustement à la génération et l'indique dans le journal. Si vous retirez l'allègement et appuyez sur le bouton, les modes reviennent à ceux que vous aviez fixés.</div>
+
+<h4>Début et fin du travail</h4>
+<p>Pour un enseignant qui habite loin ou qui voyage : cochez <b>« Pas la 1re séance »</b> pour que le programme évite de lui donner la première séance de son premier jour de travail, et <b>« Pas la dernière séance »</b> pour qu'il évite la dernière séance de son dernier jour. Ses jours de travail sont ses jours de surveillance (y compris l'examen de sa propre matière), et la première et la dernière séance sont celles du planning de ce jour. Un enseignant qui n'a qu'un jour de travail reçoit les deux contraintes ce jour-là.</p>
+<ul>
+  <li>La contrainte est souple, de poids élevé dans l'écart (3 points par manquement) : elle ne crée jamais de manque. Ce qui n'est pas respecté figure dans le rapport des remarques sous « 🟠 Début du travail » ou « 🟠 Fin du travail », avec l'enseignant, le jour et la séance, et l'outil de remplacement le signale après la génération.</li>
+  <li>Elle ne peut être respectée que si l'enseignant garde une séance libre son premier et son dernier jour. Avec 3 séances par jour, un enseignant « Souple (2 jours) » ayant 6 surveillances occupe les trois séances de ses deux jours : la contrainte est alors impossible. Elle est plus facile avec moins de surveillances (par un allègement, par exemple) ou trois jours de travail (« Souple (2 ou 3 jours) »), et quand peu d'enseignants sont cochés.</li>
+</ul>
 
 <h4>Sens de « deux jours consécutifs »</h4>
 <p>Une liste dans les contraintes générales décide quand deux jours d'examen sont consécutifs pour un enseignant dont le mode est « 2 jours consécutifs (obligatoire) » :</p>

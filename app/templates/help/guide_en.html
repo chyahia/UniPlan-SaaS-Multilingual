@@ -512,6 +512,7 @@
   <tr><td>Invigilation day pattern</td><td>A drop-down list: <b>One day only</b>; <b>Flexible (2 days)</b>: exactly two days, not necessarily consecutive; <b>2 consecutive days (Mandatory)</b>; <b>Flexible (2 or 3 days)</b>; <b>Not specified</b>: no constraint.</td></tr>
   <tr><td>Unavailable days (absence)</td><td>Tick the exam dates on which the teacher does not work.</td></tr>
   <tr><td>Target pattern</td><td>A distribution pattern for this particular teacher, such as “2 large (lecture hall) + 3 other (regular)”, chosen from the patterns defined in card F.</td></tr>
+  <tr><td>Not first period / Not last period</td><td>Two tick boxes per teacher (and a box in each column header to tick everyone): see “Start and end of work” below.</td></tr>
   <tr><td>Reduction</td><td>Two lists, “Large” and “Other”, each with “—”, “-1”, “-2” or “-3”: how many duties of each kind fewer than their share the teacher takes (see below).</td></tr>
 </table>
 
@@ -541,6 +542,13 @@
   <tr><td>20</td><td>2 large + 4 other</td></tr>
 </table>
 <div class="tip">💡 You can see this before generating: under the patterns table, a notice with the button <span class="kbd">🔄 Update the patterns for the reductions</span> writes the new patterns into the table, and the reduced teacher appears in a row of their own on a yellow background. If you do not press it, the algorithm makes the same adjustment when generating and reports it in the log. If you remove the reduction and press the button, the patterns return to what you set.</div>
+
+<h4>Start and end of work</h4>
+<p>For a teacher who lives far away or travels: tick <b>“Not first period”</b> so that the program avoids giving them the first period of their first working day, and <b>“Not last period”</b> so that it avoids the last period of their last working day. Their working days are the days they invigilate (including the exam of their own subject), and the first and last periods are those of that day's timetable. A teacher with a single working day gets both constraints on that day.</p>
+<ul>
+  <li>The constraint is soft, with a large weight within the deviation (3 points per breach), so it never causes a shortage. Whatever is not met shows in the notes report as “🟠 Start of work” or “🟠 End of work” with the teacher, day and period, and the replacement tool warns about it after generation.</li>
+  <li>It can only be met if the teacher keeps a free period on their first and last days. With 3 periods a day, a teacher on “Flexible (2 days)” with 6 duties invigilates all three periods of both days, so the constraint cannot be met. It is easier with fewer duties (through a reduction, for instance) or three working days (“Flexible (2 or 3 days)”), and when few teachers are ticked.</li>
+</ul>
 
 <h4>Meaning of “two consecutive days”</h4>
 <p>A list among the general constraints decides when two exam days count as consecutive for a teacher whose pattern is “2 consecutive days (Mandatory)”:</p>

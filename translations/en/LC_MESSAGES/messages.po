@@ -8900,3 +8900,30 @@ msgstr "How many large-room duties fewer than their share"
 
 msgid "عدد الحراسات الأخرى الأقل من حصته"
 msgstr "How many other duties fewer than their share"
+
+msgid "لا يبدأ بأول فترة"
+msgstr "Not first period"
+
+msgid "لا ينتهي بآخر فترة"
+msgstr "Not last period"
+
+msgid "لا يحرس الفترة الأولى من أول أيام عمله (قيد مرن بوزن كبير)"
+msgstr "Does not invigilate the first period of their first working day (soft constraint with a large weight)"
+
+msgid "لا يحرس الفترة الأخيرة من آخر أيام عمله (قيد مرن بوزن كبير)"
+msgstr "Does not invigilate the last period of their last working day (soft constraint with a large weight)"
+
+msgid "التأشير على الجميع"
+msgstr "Tick all"
+
+msgid "بداية العمل ونهايته:"
+msgstr "Start and end of work:"
+
+msgid "السعي لألا يحرس الأستاذ المؤشَّر عليه الفترة الأولى من أول أيام عمله، ولا الفترة الأخيرة من آخر أيام عمله (عمودا «لا يبدأ بأول فترة» و«لا ينتهي بآخر فترة»). وزنه كبير داخل الانحراف."
+msgstr "Aim for a ticked teacher not to invigilate the first period of their first working day nor the last period of their last working day (“Not first period” and “Not last period” columns). It weighs heavily within the deviation."
+
+msgid "🟠 بداية العمل: الأستاذ [{prof}] يحرس في الفترة الأولى ({time}) من أول أيام عمله ({day})."
+msgstr "🟠 Start of work: teacher [{prof}] invigilates the first period ({time}) of their first working day ({day})."
+
+msgid "🟠 نهاية العمل: الأستاذ [{prof}] يحرس في الفترة الأخيرة ({time}) من آخر أيام عمله ({day})."
+msgstr "🟠 End of work: teacher [{prof}] invigilates the last period ({time}) of their last working day ({day})."

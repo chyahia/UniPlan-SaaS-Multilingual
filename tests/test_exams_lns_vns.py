@@ -156,3 +156,53 @@ def test_leftover_goes_to_common_patterns_not_to_a_single_special_one():
     before = Counter({(1, 1): 1, (3, 3): 3, (3, 2): 14, (2, 4): 21})
     after = _adjust_targets(before, 95, 122, settings)
     assert after == Counter({(1, 1): 1, (3, 3): 5, (3, 2): 13, (2, 4): 20})
+
+
+# ---------------- بداية العمل ونهايته ----------------
+def _bd_schedule():
+    small = [{'name': 'قاعة', 'type': 'صغيرة'}]
+    mk = lambda d, t, g, u: dict(_exam(d, t, g, u), halls=small)
+    return {D1: {'08:00': [mk(D1, '08:00', ['أ'], 'a1')], '10:00': [mk(D1, '10:00', ['ب'], 'a2')],
+                 '12:00': [mk(D1, '12:00', ['ب'], 'a3')]},
+            D2: {'08:00': [mk(D2, '08:00', ['ب'], 'b1')], '10:00': [mk(D2, '10:00', ['ج'], 'b2')],
+                 '12:00': [mk(D2, '12:00', ['أ'], 'b3')]}}
+
+
+def test_boundary_violations_first_and_last_working_day():
+    from app.services.exams_algorithms import boundary_violations, generate_violation_report
+    s = _bd_schedule()
+    settings = {'noFirstSlotFirstDay': ['أ', 'ج'], 'noLastSlotLastDay': ['أ', 'ب']}
+    v = boundary_violations(s, settings)
+    # أ: أول أيامه D1 وفيه الفترة الأولى، وآخرها D2 وفيه الأخيرة. ب: آخر أيامه D2 ولا يحرس 12:00 فيه.
+    # ج: يومه الوحيد D2 ويحرس 10:00 (لا أولى ولا أخيرة)
+    assert v == [('أ', D1, '08:00', 'first'), ('أ', D2, '12:00', 'last')]
+    soft = generate_violation_report(s, settings, ['أ', 'ب', 'ج'])['soft']
+    assert sum('بداية العمل' in w for w in soft) == 1 and sum('نهاية العمل' in w for w in soft) == 1
+
+
+def test_boundary_penalty_is_in_the_deviation():
+    from app.services.exams_algorithms import calculate_cost, BOUNDARY_PENALTY
+    s = _bd_schedule()
+    profs = ['أ', 'ب', 'ج']
+    base = calculate_cost(s, {}, profs, {}, build_date_map([D1, D2]))
+    flagged = calculate_cost(s, {'noFirstSlotFirstDay': ['أ']}, profs, {}, build_date_map([D1, D2]))
+    assert flagged[2] == base[2] + BOUNDARY_PENALTY and flagged[3] == base[3] + 10
+
+
+def test_boundary_move_swaps_within_the_same_day():
+    """«أ» يحرس الفترة الأولى من أول أيامه: يبادل «ب» حراسته في فترة أخرى من اليوم نفسه."""
+    from collections import defaultdict
+    from app.services.exams_algorithms import _boundary_move, _guard_loads, boundary_violations
+    s = _bd_schedule()
+    settings = dict(_settings(), unavailableDays={}, noFirstSlotFirstDay=['أ'],
+                    dutyPatterns={p: 'unlimited' for p in 'أبج'})
+    exams = [e for d in s.values() for sl in d.values() for e in sl]
+    duties = defaultdict(list)
+    for e in exams:
+        for i, g in enumerate(e['guards']):
+            duties[g].append({'exam': e, 'guard_index': i})
+    assign, large, load = _guard_loads(exams, 1, 3.0, 1.0)
+    assert _boundary_move(s, settings, ['أ', 'ب', 'ج'], duties, assign, large, build_date_map([D1, D2]), set(),
+                          lambda q: load.get(q, 0))
+    assert boundary_violations(s, settings) == []
+    assert s[D1]['08:00'][0]['guards'] == ['ب']

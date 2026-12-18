@@ -93,6 +93,8 @@ function renderProfConstraintsTable(settings) {
     const savedPatterns = settings.dutyPatterns || {};
     const savedUnavailables = settings.unavailableDays || {};
     const savedReductions = settings.professorReductions || {};
+    const noFirst = new Set(settings.noFirstSlotFirstDay || []);
+    const noLast = new Set(settings.noLastSlotLastDay || []);
 
     allProfsData.forEach(p => {
         let pattern = savedPatterns[p.name] || 'flexible_2_days';
@@ -136,6 +138,12 @@ function renderProfConstraintsTable(settings) {
                     <label style="font-size:12px; white-space:nowrap; margin-right:6px;">${_t('أخرى')}
                         <select class="reduction-other" dir="ltr" onchange="renderCustomTargetsTable()" style="padding:4px; border-radius:4px; font-size:13px; font-weight:bold;">${redOpts(redO)}</select>
                     </label>
+                </td>
+                <td style="padding:10px; border-bottom:1px solid #eee; text-align:center;">
+                    <input type="checkbox" class="no-first-cb" ${noFirst.has(p.name) ? 'checked' : ''}>
+                </td>
+                <td style="padding:10px; border-bottom:1px solid #eee; text-align:center;">
+                    <input type="checkbox" class="no-last-cb" ${noLast.has(p.name) ? 'checked' : ''}>
                 </td>
             </tr>
         `;
@@ -726,6 +734,11 @@ async function saveAllConditions(showMsg = true) {
             if (r) professorReductions[tr.dataset.profName] = `${r.l}-${r.o}`;
         });
         settingsData.professorReductions = professorReductions;
+        // بداية العمل ونهايته
+        const pick = cls => [...document.querySelectorAll('#prof-constraints-tbody tr')]
+            .filter(tr => tr.querySelector('.' + cls)?.checked).map(tr => tr.dataset.profName);
+        settingsData.noFirstSlotFirstDay = pick('no-first-cb');
+        settingsData.noLastSlotLastDay = pick('no-last-cb');
         settingsData.isolation_groups = currentIsolationGroups;
 
         // 3. حفظ البيانات المدمجة
@@ -794,6 +807,11 @@ function removeIsolationGroup(name) {
 
 // التخفيف مع الأنماط المستهدفة: المخفَّف عنه يأخذ أكثر الأنماط عدداً منقوصاً منه ما اختير من الكبيرة والأخرى،
 // والحراسات المنقوصة يجب أن تستوعبها أنماط الباقين
+// مربع رأس العمود: يؤشّر على الجميع أو يلغي التأشير
+function toggleAllBoundary(cls, checked) {
+    document.querySelectorAll('#prof-constraints-tbody .' + cls).forEach(cb => { cb.checked = checked; });
+}
+
 // تخفيف أستاذ في جدول القيود: {l: كبيرة، o: أخرى} أو null (لا تخفيف، أو له نمط بالاسم)
 function readReduction(tr) {
     const L = tr.querySelector('.reduction-large'), O = tr.querySelector('.reduction-other');

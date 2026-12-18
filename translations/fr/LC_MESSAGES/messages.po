@@ -8296,3 +8296,30 @@ msgstr "Combien de surveillances en grande salle en moins que sa part"
 
 msgid "عدد الحراسات الأخرى الأقل من حصته"
 msgstr "Combien d'autres surveillances en moins que sa part"
+
+msgid "لا يبدأ بأول فترة"
+msgstr "Pas la 1re séance"
+
+msgid "لا ينتهي بآخر فترة"
+msgstr "Pas la dernière séance"
+
+msgid "لا يحرس الفترة الأولى من أول أيام عمله (قيد مرن بوزن كبير)"
+msgstr "Ne surveille pas la première séance de son premier jour de travail (contrainte souple de poids élevé)"
+
+msgid "لا يحرس الفترة الأخيرة من آخر أيام عمله (قيد مرن بوزن كبير)"
+msgstr "Ne surveille pas la dernière séance de son dernier jour de travail (contrainte souple de poids élevé)"
+
+msgid "التأشير على الجميع"
+msgstr "Tout cocher"
+
+msgid "بداية العمل ونهايته:"
+msgstr "Début et fin du travail :"
+
+msgid "السعي لألا يحرس الأستاذ المؤشَّر عليه الفترة الأولى من أول أيام عمله، ولا الفترة الأخيرة من آخر أيام عمله (عمودا «لا يبدأ بأول فترة» و«لا ينتهي بآخر فترة»). وزنه كبير داخل الانحراف."
+msgstr "Viser à ce qu'un enseignant coché ne surveille ni la première séance de son premier jour de travail ni la dernière séance de son dernier jour (colonnes « Pas la 1re séance » et « Pas la dernière séance »). Elle pèse lourd dans l'écart."
+
+msgid "🟠 بداية العمل: الأستاذ [{prof}] يحرس في الفترة الأولى ({time}) من أول أيام عمله ({day})."
+msgstr "🟠 Début du travail : l'enseignant [{prof}] surveille la première séance ({time}) de son premier jour de travail ({day})."
+
+msgid "🟠 نهاية العمل: الأستاذ [{prof}] يحرس في الفترة الأخيرة ({time}) من آخر أيام عمله ({day})."
+msgstr "🟠 Fin du travail : l'enseignant [{prof}] surveille la dernière séance ({time}) de son dernier jour de travail ({day})."
