@@ -344,6 +344,9 @@ def test_soft_priority_moves_points_out_of_soft():
     pri = calculate_cost(s, {'noFirstSlotFirstDay': ['أ'], 'softPriority': ['boundary']}, profs, {}, dm)
     assert plain[4] == 0 and pri[4] == 10 and pri[3] == plain[3] - 10 and pri[2] == plain[2]
     assert 'قيود مرنة مقدَّمة: 10' in format_cost_tuple(pri) and 'مقدَّمة' not in format_cost_tuple(plain)
+    # مؤشَّر عليه ومتحقق: تظهر الخانة بصفر؛ ولا تظهر إن لم يؤشَّر على شيء
+    zero = calculate_cost(s, {'softPriority': ['boundary']}, profs, {}, dm)
+    assert zero[4] == 0 and 'قيود مرنة مقدَّمة: 0' in format_cost_tuple(zero)
     # قيد معطَّل أو مجهول لا يُقدَّم
     assert soft_priority({'softPriority': ['boundary', 'xyz'], 'softWeights': {'boundary': 0}}) == set()
     assert soft_priority({'softPriority': ['own_exam', 'xyz']}) == {'own_exam'}

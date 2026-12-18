@@ -463,7 +463,8 @@ def calculate_cost(schedule, settings, all_professors, duty_patterns, date_map):
     soft_constraint_component = violation_report.get("soft_points", len(violation_report["soft"]) * 10)
     # القيود المرنة المقدَّمة على الانحراف (يؤشّر عليها المستخدم): خانة مستقلة تُقارن قبل الانحراف
     by_key = violation_report.get("soft_points_by", {})
-    priority_component = sum(by_key.get(k, 0) for k in soft_priority(settings))
+    priority_keys = soft_priority(settings)
+    priority_component = sum(by_key.get(k, 0) for k in priority_keys)
     soft_constraint_component -= priority_component
     sw = soft_weights(settings)
 
@@ -512,8 +513,9 @@ def calculate_cost(schedule, settings, all_professors, duty_patterns, date_map):
                 workload_values = list(prof_workload.values())
                 deviation_component = max(workload_values) - min(workload_values) if workload_values else 0.0
 
-    return Cost((shortage_component, hard_constraint_component, deviation_component, soft_constraint_component,
-                 priority_component))
+    # PriorityCost حين يؤشّر المستخدم على قيد مقدَّم: فتظهر خانته في السجل دائماً (ولو كانت 0)
+    return (PriorityCost if priority_keys else Cost)((shortage_component, hard_constraint_component, deviation_component,
+                                                      soft_constraint_component, priority_component))
 
 
 def _cost_key(c):
@@ -539,10 +541,15 @@ class Cost(tuple):
         return _cost_key(self) >= _cost_key(other)
 
 
+class PriorityCost(Cost):
+    """تكلفة حلٍّ فيه قيود مرنة مقدَّمة على الانحراف (أشّر عليها المستخدم)."""
+    __slots__ = ()
+
+
 def format_cost_tuple(cost_tuple):
     s, h, d, f = cost_tuple[:4]
     p = cost_tuple[4] if len(cost_tuple) > 4 else 0
-    if p:
+    if p or isinstance(cost_tuple, PriorityCost):
         return _("(نقص: {s}, قيود صارمة: {h}, قيود مرنة مقدَّمة: {p}, انحراف: {d:.2f}, قيود مرنة: {f})").format(s=s, h=h, p=p, d=d, f=f)
     return _("(نقص: {s}, قيود صارمة: {h}, انحراف: {d:.2f}, قيود مرنة: {f})").format(s=s, h=h, d=d, f=f)
 
