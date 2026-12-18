@@ -8458,3 +8458,15 @@ msgstr "1 point"
 
 msgid "السعي لألا يحرس الأستاذ المؤشَّر عليه (أو لا تقع مادته) في الفترة الأولى من أول أيام حراسته، ولا في الفترة الأخيرة من آخرها (عمودا «لا يبدأ بأول فترة» و«لا ينتهي بآخر فترة»). نقاطه بأهميته في بطاقة «⚖️ أهمية القيود المرنة»."
 msgstr "Viser à ce qu'un enseignant coché ne surveille pas (ou que sa matière ne tombe pas) à la première séance de son premier jour de surveillance ni à la dernière de son dernier (colonnes « Pas la 1re séance » et « Pas la dernière séance »). Ses points suivent son importance dans la carte « ⚖️ Importance des contraintes souples »."
+
+msgid "تحدد كم تعاقب الخوارزمية كل مخالفة لهذه القيود، فتقدّم الأهم منها على غيره. ويبقى توازن العبء (الانحراف) مقدَّماً عليها، إلا ما أشّرت عليه «مقدَّم على الانحراف»: فيُقدَّم على العدل نفسه، وقد ينزل لذلك مؤشر العدالة. و«غير مهم» يلغي القيد فلا يُحسب ولا يظهر في التقرير."
+msgstr "Fixe la pénalité de l'algorithme pour chaque manquement à ces contraintes, afin que les plus importantes passent en premier. L'équilibre de la charge (l'écart) passe avant elles, sauf celles que vous cochez « Avant l'écart » : elles passent avant l'équité elle-même, et l'indicateur d'équité peut alors baisser. « Sans importance » désactive la contrainte : elle n'est ni comptée ni signalée."
+
+msgid "مقدَّم على الانحراف"
+msgstr "Avant l'écart"
+
+msgid "يُقدَّم هذا القيد على توازن العبء (الانحراف)، فقد ينزل مؤشر العدالة لإصلاح مخالفاته"
+msgstr "Cette contrainte passe avant l'équilibre de la charge (l'écart) : l'indicateur d'équité peut baisser pour corriger ses manquements"
+
+msgid "(نقص: {s}, قيود صارمة: {h}, قيود مرنة مقدَّمة: {p}, انحراف: {d:.2f}, قيود مرنة: {f})"
+msgstr "(Manque : {s}, contraintes strictes : {h}, contraintes souples prioritaires : {p}, écart : {d:.2f}, contraintes souples : {f})"

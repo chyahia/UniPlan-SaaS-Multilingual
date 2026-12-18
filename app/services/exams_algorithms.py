@@ -212,6 +212,12 @@ def soft_weights(settings):
     return out
 
 
+def soft_priority(settings):
+    """القيود المرنة التي أشّر عليها المستخدم «مقدَّم على الانحراف» (مفعَّلة الأهمية وحدها)."""
+    sw = soft_weights(settings)
+    return {k for k in settings.get('softPriority') or [] if k in SOFT_WEIGHT_KEYS and sw[k]}
+
+
 def boundary_flags(settings):
     """(من لا يبدأ بأول فترة، من لا ينتهي بآخر فترة): مجموعتا أسماء."""
     first = {str(p).strip() for p in settings.get('noFirstSlotFirstDay') or [] if str(p).strip()}
@@ -455,6 +461,10 @@ def calculate_cost(schedule, settings, all_professors, duty_patterns, date_map):
     hard_constraint_component = len(violation_report["strict"])
     # نقاط الملاحظات المرنة بأهمية كل قيد كما اختارها المستخدم (10 لكل ملاحظة بالافتراضي)
     soft_constraint_component = violation_report.get("soft_points", len(violation_report["soft"]) * 10)
+    # القيود المرنة المقدَّمة على الانحراف (يؤشّر عليها المستخدم): خانة مستقلة تُقارن قبل الانحراف
+    by_key = violation_report.get("soft_points_by", {})
+    priority_component = sum(by_key.get(k, 0) for k in soft_priority(settings))
+    soft_constraint_component -= priority_component
     sw = soft_weights(settings)
 
     deviation_component = 0.0
@@ -502,10 +512,38 @@ def calculate_cost(schedule, settings, all_professors, duty_patterns, date_map):
                 workload_values = list(prof_workload.values())
                 deviation_component = max(workload_values) - min(workload_values) if workload_values else 0.0
 
-    return (shortage_component, hard_constraint_component, deviation_component, soft_constraint_component)
+    return Cost((shortage_component, hard_constraint_component, deviation_component, soft_constraint_component,
+                 priority_component))
+
+
+def _cost_key(c):
+    """ترتيب المقارنة: النقص، الصارمة، المرنة المقدَّمة، الانحراف، سائر المرنة."""
+    return (c[0], c[1], c[4] if len(c) > 4 else 0, c[2], c[3])
+
+
+class Cost(tuple):
+    """تكلفة الحل: (نقص، صارمة، انحراف، مرنة، مرنة مقدَّمة). المواضع [0]..[3] كما كانت،
+    والمقارنة (<، min، الأفضل) تضع القيود المرنة المقدَّمة [4] قبل الانحراف."""
+    __slots__ = ()
+
+    def __lt__(self, other):
+        return _cost_key(self) < _cost_key(other)
+
+    def __le__(self, other):
+        return _cost_key(self) <= _cost_key(other)
+
+    def __gt__(self, other):
+        return _cost_key(self) > _cost_key(other)
+
+    def __ge__(self, other):
+        return _cost_key(self) >= _cost_key(other)
+
 
 def format_cost_tuple(cost_tuple):
-    s, h, d, f = cost_tuple
+    s, h, d, f = cost_tuple[:4]
+    p = cost_tuple[4] if len(cost_tuple) > 4 else 0
+    if p:
+        return _("(نقص: {s}, قيود صارمة: {h}, قيود مرنة مقدَّمة: {p}, انحراف: {d:.2f}, قيود مرنة: {f})").format(s=s, h=h, p=p, d=d, f=f)
     return _("(نقص: {s}, قيود صارمة: {h}, انحراف: {d:.2f}, قيود مرنة: {f})").format(s=s, h=h, d=d, f=f)
 
 # ===================================================================
@@ -1091,7 +1129,7 @@ def run_large_neighborhood_search(
         repaired_solution = ruined_solution
         new_cost = calculate_cost(repaired_solution, settings, all_professors, duty_patterns, date_map)
         
-        weights = (100000, 50000, 10, 1) # أوزان العقوبات للطاقة
+        weights = (100000, 50000, 10, 1, 100) # أوزان العقوبات للطاقة (والأخيرة للمرنة المقدَّمة على الانحراف)
         current_energy = sum(c * w for c, w in zip(current_cost, weights))
         new_energy = sum(c * w for c, w in zip(new_cost, weights))
         
@@ -1824,6 +1862,8 @@ def _boundary_move(schedule, settings, all_professors, prof_duties, prof_assignm
     first_set, last_set = boundary_flags(settings)
     flagged = first_set | last_set
     before = len(viol)
+    # إذا قُدِّم القيد على الانحراف جاز تبادل كبيرة بأخرى أيضاً (فيتغير النمط، والتكلفة تحكم)
+    any_kind = 'boundary' in soft_priority(settings)
 
     def fewer_after(apply, undo):
         # لا تُقبل حركة تنقل المخالفة إلى فترة حدّية أخرى (للأستاذ نفسه أو لزميل مؤشَّر عليه)
@@ -1844,19 +1884,22 @@ def _boundary_move(schedule, settings, all_professors, prof_duties, prof_assignm
             #    نمط أيٍّ منهما: من اليوم نفسه أولاً (فيبقى يوم الأستاذ)، ثم من غيره
             others = [(q, d) for q in all_professors if q != p for d in prof_duties.get(q, [])
                       if not (d['exam']['date'] == day and d['exam']['time'] == time)
-                      and (d['guard_index'] < _large_slots(d['exam'], per_large)) == big
+                      and (any_kind or (d['guard_index'] < _large_slots(d['exam'], per_large)) == big)
                       and (d['exam'].get('uuid'), q) not in locked_guards]
             random.shuffle(others)
-            others.sort(key=lambda x: x[1]['exam']['date'] != day)
+            # النوع نفسه أولاً، ثم من اليوم نفسه
+            others.sort(key=lambda x: ((x[1]['guard_index'] < _large_slots(x[1]['exam'], per_large)) != big,
+                                       x[1]['exam']['date'] != day))
             for q, d2 in others[:60]:
                 e2, i2 = d2['exam'], d2['guard_index']
                 if q in e1.get('guards', []) or p in e2.get('guards', []):
                     continue
+                big2 = i2 < _large_slots(e2, per_large)
                 saved = (prof_assignments[p], prof_assignments[q], prof_large_counts[p], prof_large_counts[q])
                 prof_assignments[p] = [e for e in saved[0] if e is not e1]
                 prof_assignments[q] = [e for e in saved[1] if e is not e2]
                 prof_large_counts[p] -= int(big)
-                prof_large_counts[q] -= int(big)
+                prof_large_counts[q] -= int(big2)
                 ok = _valid_at_position(q, e1, i1, prof_assignments, prof_large_counts, settings, date_map) and \
                     _valid_at_position(p, e2, i2, prof_assignments, prof_large_counts, settings, date_map)
                 prof_assignments[p], prof_assignments[q], prof_large_counts[p], prof_large_counts[q] = saved
@@ -2117,7 +2160,8 @@ def run_unified_lns_optimizer(initial_schedule, settings, all_professors, assign
             new_cost = calculate_cost(final_neighbor, settings, all_professors, duty_patterns, date_map)
 
             # حساب الفرق
-            cost_diff = sum(w * (n - c) for w, n, c in zip((10, 1), new_cost[2:], current_cost[2:]))
+            # الانحراف ×10 والمرن ×1، والمرن المقدَّم ×100 فيُقدَّم على الانحراف
+            cost_diff = sum(w * (n - c) for w, n, c in zip((10, 1, 100), new_cost[2:], current_cost[2:]))
 
             # لا نقبل جاراً يزيد النقص أو الأخطاء الصارمة، ثم التلدين المحاكي على الانحراف والمرن
             better_hard = tuple(new_cost[:2]) < tuple(current_cost[:2])
@@ -2384,14 +2428,14 @@ def run_variable_neighborhood_search(initial_schedule, settings, all_professors,
                     best_cost_so_far, best_solution_so_far = new_cost, copy.deepcopy(current_solution)
                     log_q.put(_("... [VNS] دورة {cycle} (k={k}): تم العثور على حل أفضل بتكلفة = {cost}").format(cycle=i+1, k=k, cost=format_cost_tuple(best_cost_so_far)))
                     
-                    if best_cost_so_far[0] == 0 and best_cost_so_far[1] == 0 and best_cost_so_far[2] == 0 and best_cost_so_far[3] == 0:
+                    if not any(best_cost_so_far):
                         log_q.put(_("... [VNS] تم الوصول لجدول مثالي بالكامل! إنهاء مبكر..."))
                         break
                 k = 1 
             else:
                 k += 1 
         
-        if best_cost_so_far[0] == 0 and best_cost_so_far[1] == 0 and best_cost_so_far[2] == 0 and best_cost_so_far[3] == 0:
+        if not any(best_cost_so_far):
             break
         i += 1
 
@@ -2485,7 +2529,11 @@ def improve_owner_guarding(schedule, settings, all_professors, duty_patterns, da
     def accept():
         nonlocal cost
         new = calculate_cost(schedule, settings, all_professors, duty_patterns, date_map)
-        if new[0] <= cost[0] and new[1] <= cost[1] and new[2] <= cost[2] + 1e-9 and new[3] <= cost[3]:
+        if new[0] > cost[0] or new[1] > cost[1]:
+            return False
+        p_new, p_old = (new[4], cost[4])
+        # المرن المقدَّم يتحسن (ولو ساء الانحراف)، أو لا يسوء شيء
+        if p_new < p_old or (p_new == p_old and new[2] <= cost[2] + 1e-9 and new[3] <= cost[3]):
             cost = new
             return True
         return False
@@ -2497,7 +2545,7 @@ def improve_owner_guarding(schedule, settings, all_professors, duty_patterns, da
     def accept_relaxed(p, q):
         nonlocal cost
         new = calculate_cost(schedule, settings, all_professors, duty_patterns, date_map)
-        if new[0] > cost[0] or new[1] > cost[1]:
+        if new[0] > cost[0] or new[1] > cost[1] or new[4] > cost[4]:
             return False
         if use_targets:
             if pattern_of(p) not in existing or pattern_of(q) not in existing:
@@ -2527,7 +2575,7 @@ def improve_owner_guarding(schedule, settings, all_professors, duty_patterns, da
                 if _pattern_swap_move(duties, assign, large, stats, settings, date_map, keep, all_professors,
                                       per_large, totals):
                     c = calculate_cost(schedule, settings, all_professors, duty_patterns, date_map)
-                    if c[0] <= cur[0] and c[1] <= cur[1] and c[2] < cur[2] - 1e-9:
+                    if c[0] <= cur[0] and c[1] <= cur[1] and c[4] <= cur[4] and c[2] < cur[2] - 1e-9:
                         improved = True
                         break
                 restore(snap)
@@ -2693,7 +2741,7 @@ def generate_violation_report(schedule, settings, all_professors):
 
     # 5. القيود المرنة (كفاءة الحضور وتشتت المواد)، بأهميتها التي اختارها المستخدم
     sw = soft_weights(settings)
-    soft_points = 0
+    pts = defaultdict(int)   # نقاط الملاحظات لكل قيد مرن
     for prof, sub_days in prof_subject_days.items():
         p_name = prof.strip()
         p_days = prof_proctor_days.get(p_name, set())
@@ -2702,31 +2750,31 @@ def generate_violation_report(schedule, settings, all_professors):
         for s_day in sub_days:
             if s_day not in p_days and sw['attendance']:
                 soft_warnings.append(_("🟠 كفاءة الحضور (-{pts}): الأستاذ [{p_name}] لديه امتحان مادة يوم {s_day} ولكنه لا يحرس فيه.").format(pts=_pts(sw['attendance']), p_name=p_name, s_day=s_day))
-                soft_points += sw['attendance']
+                pts['attendance'] += sw['attendance']
         
         # تشتت المواد (أكثر من يومين)
         if len(sub_days) > 2 and sw['spread']:
             extra = len(sub_days) - 2
             soft_warnings.append(_("🟠 تشتت المواد (-{pts}): مواد الأستاذ [{p_name}] موزعة على {count} أيام.").format(pts=_pts(extra * sw['spread']), p_name=p_name, count=len(sub_days)))
-            soft_points += extra * sw['spread']
+            pts['spread'] += extra * sw['spread']
 
     # 6. الأنماط المستهدفة بالاسم: عدم تحققها ملاحظة لا خطأ صارم
     for prof, (t_large, t_other) in named_targets(settings).items():
         a_large = prof_large_counts.get(prof, 0)
         a_other = prof_shift_counts.get(prof, 0) - a_large
         if (a_large, a_other) != (t_large, t_other) and sw['named_target']:
-            soft_points += sw['named_target']
+            pts['named_target'] += sw['named_target']
             soft_warnings.append(_("🟠 نمط مستهدف (-{pts}): الأستاذ [{prof}] حرس {a_large} كبيرة + {a_other} أخرى، والمطلوب {t_large} كبيرة + {t_other} أخرى.")
                                  .format(pts=_pts(sw['named_target']), prof=prof, a_large=a_large, a_other=a_other, t_large=t_large, t_other=t_other))
 
     # 7. أستاذ يحرس امتحاناً آخر في فترة امتحان مادته
     for day, time, own, other, prof in (owner_elsewhere_cases(schedule) if sw['own_exam'] else []):
-        soft_points += sw['own_exam']
+        pts['own_exam'] += sw['own_exam']
         soft_warnings.append(_("🟠 حراسة المادة (-{pts}): الأستاذ [{prof}] يحرس امتحاناً آخر في فترة امتحان مادته «{subject}» ({day} {time}).").format(pts=_pts(sw['own_exam']), prof=prof, subject=own.get('subject', ''), day=day, time=time))
 
     # 9. بداية العمل ونهايته للمادة
     for prof, day, time, kind, exam in (subject_boundary_violations(schedule, settings) if sw['boundary_subject'] else []):
-        soft_points += sw["boundary_subject"]
+        pts["boundary_subject"] += sw["boundary_subject"]
         if kind == 'first':
             soft_warnings.append(_("🟠 بداية العمل (المادة) (-{pts}): امتحان مادة الأستاذ [{prof}] «{subject}» في الفترة الأولى ({time}) من أول أيام حراسته ({day}).").format(pts=_pts(sw["boundary_subject"]), prof=prof, subject=exam.get('subject', ''), time=time, day=day))
         else:
@@ -2734,13 +2782,13 @@ def generate_violation_report(schedule, settings, all_professors):
 
     # 8. بداية العمل ونهايته
     for prof, day, time, kind in (boundary_violations(schedule, settings) if sw['boundary'] else []):
-        soft_points += sw["boundary"]
+        pts["boundary"] += sw["boundary"]
         if kind == 'first':
             soft_warnings.append(_("🟠 بداية العمل (-{pts}): الأستاذ [{prof}] يحرس في الفترة الأولى ({time}) من أول أيام عمله ({day}).").format(pts=_pts(sw["boundary"]), prof=prof, time=time, day=day))
         else:
             soft_warnings.append(_("🟠 نهاية العمل (-{pts}): الأستاذ [{prof}] يحرس في الفترة الأخيرة ({time}) من آخر أيام عمله ({day}).").format(pts=_pts(sw["boundary"]), prof=prof, time=time, day=day))
 
-    return {"strict": strict_errors, "soft": soft_warnings, "soft_points": soft_points}
+    return {"strict": strict_errors, "soft": soft_warnings, "soft_points": sum(pts.values()), "soft_points_by": dict(pts)}
 
 
 # ===================================================================

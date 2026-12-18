@@ -65,6 +65,9 @@ function loadConditionsData() {
         // أهمية القيود المرنة (الافتراضي «مهم» = 10)
         const sw = settings.softWeights || {};
         document.querySelectorAll('.soft-weight').forEach(sel => { sel.value = String(sw[sel.dataset.key] ?? 10); if (!sel.value) sel.value = '10'; });
+        // القيود المرنة المقدَّمة على الانحراف
+        const sp = new Set(settings.softPriority || []);
+        document.querySelectorAll('.soft-priority').forEach(cb => { cb.checked = sp.has(cb.dataset.key); });
         syncCalculatorFactor();
         
         currentProfessorPartnerships = settings.professorPartnerships || [];
@@ -745,6 +748,7 @@ async function saveAllConditions(showMsg = true) {
         settingsData.professorReductions = professorReductions;
         settingsData.softWeights = {};
         document.querySelectorAll('.soft-weight').forEach(sel => { settingsData.softWeights[sel.dataset.key] = parseInt(sel.value); });
+        settingsData.softPriority = [...document.querySelectorAll('.soft-priority')].filter(cb => cb.checked).map(cb => cb.dataset.key);
         // بداية العمل ونهايته
         const pick = cls => [...document.querySelectorAll('#prof-constraints-tbody tr')]
             .filter(tr => tr.querySelector('.' + cls)?.checked).map(tr => tr.dataset.profName);

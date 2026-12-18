@@ -9062,3 +9062,15 @@ msgstr "1 point"
 
 msgid "السعي لألا يحرس الأستاذ المؤشَّر عليه (أو لا تقع مادته) في الفترة الأولى من أول أيام حراسته، ولا في الفترة الأخيرة من آخرها (عمودا «لا يبدأ بأول فترة» و«لا ينتهي بآخر فترة»). نقاطه بأهميته في بطاقة «⚖️ أهمية القيود المرنة»."
 msgstr "Aim for a ticked teacher not to invigilate (or their subject not to fall) in the first period of their first invigilation day nor the last period of their last one (“Not first period” and “Not last period” columns). Its points follow its importance in the “⚖️ Importance of soft constraints” card."
+
+msgid "تحدد كم تعاقب الخوارزمية كل مخالفة لهذه القيود، فتقدّم الأهم منها على غيره. ويبقى توازن العبء (الانحراف) مقدَّماً عليها، إلا ما أشّرت عليه «مقدَّم على الانحراف»: فيُقدَّم على العدل نفسه، وقد ينزل لذلك مؤشر العدالة. و«غير مهم» يلغي القيد فلا يُحسب ولا يظهر في التقرير."
+msgstr "Sets how much the algorithm penalises each breach of these constraints, so the more important ones come first. Workload balance (the deviation) comes before them, except those you tick “Before the deviation”: they come before fairness itself, so the fairness indicator may drop. “Not important” turns the constraint off: it is neither counted nor reported."
+
+msgid "مقدَّم على الانحراف"
+msgstr "Before the deviation"
+
+msgid "يُقدَّم هذا القيد على توازن العبء (الانحراف)، فقد ينزل مؤشر العدالة لإصلاح مخالفاته"
+msgstr "This constraint comes before workload balance (the deviation), so the fairness indicator may drop to fix its breaches"
+
+msgid "(نقص: {s}, قيود صارمة: {h}, قيود مرنة مقدَّمة: {p}, انحراف: {d:.2f}, قيود مرنة: {f})"
+msgstr "(Deficit: {s}, Hard constraints: {h}, Priority soft constraints: {p}, Deviation: {d:.2f}, Soft constraints: {f})"

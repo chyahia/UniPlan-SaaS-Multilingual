@@ -320,3 +320,30 @@ def test_subject_boundary_violations_use_invigilation_days():
     assert not any('(المادة)' in w for w in generate_violation_report(s, off, ['أ', 'ب', 'ج'])['soft'])
     dm = build_date_map([D1, D2])
     assert calculate_cost(s, settings, ['أ', 'ب', 'ج'], {}, dm)[3] > calculate_cost(s, off, ['أ', 'ب', 'ج'], {}, dm)[3]
+
+
+# ---------------- القيود المرنة المقدَّمة على الانحراف ----------------
+def test_cost_compares_priority_soft_before_deviation():
+    from app.services.exams_algorithms import Cost
+    fair_with_breach = Cost((0, 0, 0.0, 0, 10))     # عادل، وفيه مخالفة مقدَّمة
+    unfair_clean = Cost((0, 0, 20.0, 0, 0))         # انحراف، ولا مخالفة مقدَّمة
+    assert unfair_clean < fair_with_breach and min(fair_with_breach, unfair_clean) == unfair_clean
+    # بلا قيود مقدَّمة يبقى الانحراف مقدَّماً على سائر المرن
+    assert Cost((0, 0, 0.0, 50, 0)) < Cost((0, 0, 2.0, 0, 0))
+    # النقص والصارمة قبل كل شيء
+    assert Cost((0, 1, 0.0, 0, 0)) > Cost((0, 0, 99.0, 99, 99))
+    assert Cost((0, 0, 1.0, 2, 3))[:4] == (0, 0, 1.0, 2)
+
+
+def test_soft_priority_moves_points_out_of_soft():
+    from app.services.exams_algorithms import calculate_cost, soft_priority, format_cost_tuple
+    s = _bd_schedule()
+    profs = ['أ', 'ب', 'ج']
+    dm = build_date_map([D1, D2])
+    plain = calculate_cost(s, {'noFirstSlotFirstDay': ['أ']}, profs, {}, dm)
+    pri = calculate_cost(s, {'noFirstSlotFirstDay': ['أ'], 'softPriority': ['boundary']}, profs, {}, dm)
+    assert plain[4] == 0 and pri[4] == 10 and pri[3] == plain[3] - 10 and pri[2] == plain[2]
+    assert 'قيود مرنة مقدَّمة: 10' in format_cost_tuple(pri) and 'مقدَّمة' not in format_cost_tuple(plain)
+    # قيد معطَّل أو مجهول لا يُقدَّم
+    assert soft_priority({'softPriority': ['boundary', 'xyz'], 'softWeights': {'boundary': 0}}) == set()
+    assert soft_priority({'softPriority': ['own_exam', 'xyz']}) == {'own_exam'}
