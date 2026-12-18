@@ -776,6 +776,8 @@ function showGenerationResult(data) {
         lastGeneratedSchedule = data.schedule;
         lastGenerationData = data;
         document.getElementById('generation-results-area').style.display = 'block';
+        const improveRow = document.getElementById('improve-owner-row');
+        if (improveRow) improveRow.style.display = 'flex';   // زر التحسين يظهر حين يوجد جدول مولَّد
         displayStatsDashboard(data.stats);
         displayBalanceReport(data.stats.balance_report_data);
         if (data.stats.chart_data) {
@@ -960,6 +962,7 @@ function renderReplaceGuard(data) {
 
 // زر «تحسين: الأستاذ يحرس مادته» على آخر جدول مولَّد
 function improveOwnerGuarding() {
+    if (!confirm(_t('يحاول التحسين أولاً دون مساس بأعداد الأنماط، ثم يقبل فيما بقي أن تختل أعداد الأنماط قليلاً (ينتقل الأستاذ وزميله إلى أنماط موجودة) ليحرس الأستاذ مادته. متابعة؟'))) return;
     const btn = document.getElementById('improve-owner-guarding-button');
     if (btn) btn.disabled = true;
     fetch('/exams/api/improve-owner-guarding', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
@@ -973,6 +976,12 @@ function improveOwnerGuarding() {
                 : (res.owner_left ? _t('لم يُعثر على تبادل لا يزيد الأخطاء أو الانحراف. عدد الحالات الباقية: {left}.').replace('{left}', res.owner_left)
                                   : _t('لا توجد حالة: كل أستاذ في فترة امتحان مادته يحرس مادته أو لا يحرس غيرها.'));
             showNotification(msg + (res.published_updated ? ' ' + _t('وحُدّث الجدول المنشور في حسابات الأساتذة.') : ''), res.owner_fixed || !res.owner_left ? 'success' : 'error');
+            if (res.pattern_changes && res.pattern_changes.length) {
+                // أثر التحسين في أعداد الأنماط: يُعرض في شاشة المراقبة ليبقى أمام المستخدم
+                const logBox = document.getElementById('live-log-box');
+                const lines = res.pattern_changes.map(c => `${c.large}+${c.other}: ${c.before} → ${c.after}`).join('، ');
+                if (logBox) logBox.innerHTML += `<br><span style="color:#ffd54f;">${escHtml(_t('أعداد الأنماط بعد التحسين (عدد الأساتذة):'))} ${escHtml(lines)}</span>`;
+            }
         })
         .catch(() => { if (btn) btn.disabled = false; showNotification(_t('حدث خطأ في الاتصال'), 'error'); });
 }

@@ -247,3 +247,20 @@ def test_improve_owner_route_without_generation(app, hod):
     client, token, tid = hod
     r = client.post('/exams/api/improve-owner-guarding', json={}, headers={'X-CSRFToken': token})
     assert r.status_code == 404 and not r.json['success']
+
+
+def test_owner_relaxed_accepts_a_small_balance_cost_strict_does_not():
+    """التبادل يزيد الانحراف قليلاً (نقطة واحدة): الطريقة الصارمة ترفضه، وزر التحسين (المتساهل) يقبله."""
+    from app.services.exams_algorithms import improve_owner_guarding
+    small = [{'name': 'قاعة', 'type': 'صغيرة'}]
+    big = [{'name': 'مدرج', 'type': 'كبيرة'}]
+    s = {D1: {'08:00': [dict(_exam(D1, '08:00', ['ب'], 'own'), halls=small, professor='أ'),
+                        dict(_exam(D1, '08:00', ['أ'], 'oth'), halls=big, professor='ج')],
+              '10:00': [dict(_exam(D1, '10:00', ['ب'], 'z'), halls=small, professor='')]}}
+    profs = ['أ', 'ب', 'ج']
+    settings = dict(_settings(), unavailableDays={}, largeHallWeight=3, otherHallWeight=1)
+    pats = {p: 'unlimited' for p in profs}
+    _n, fixed, left = improve_owner_guarding(s, settings, profs, pats, build_date_map([D1]))
+    assert (fixed, left) == (0, 1)
+    new, fixed, left = improve_owner_guarding(s, settings, profs, pats, build_date_map([D1]), relaxed=True)
+    assert (fixed, left) == (1, 0) and new[D1]['08:00'][0]['guards'] == ['أ']

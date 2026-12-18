@@ -8344,3 +8344,9 @@ msgstr "ℹ️ Surveillance de la matière : {fixed} enseignants surveillent dé
 
 msgid "🟠 حراسة المادة: الأستاذ [{prof}] يحرس امتحاناً آخر في فترة امتحان مادته «{subject}» ({day} {time})."
 msgstr "🟠 Surveillance de la matière : l'enseignant [{prof}] surveille un autre examen pendant celui de sa matière « {subject} » ({day} {time})."
+
+msgid "يحاول التحسين أولاً دون مساس بأعداد الأنماط، ثم يقبل فيما بقي أن تختل أعداد الأنماط قليلاً (ينتقل الأستاذ وزميله إلى أنماط موجودة) ليحرس الأستاذ مادته. متابعة؟"
+msgstr "L'amélioration essaie d'abord sans toucher aux effectifs des modes, puis, pour le reste, accepte qu'ils varient légèrement (l'enseignant et son collègue passent à des modes existants) pour que l'enseignant surveille sa matière. Continuer ?"
+
+msgid "أعداد الأنماط بعد التحسين (عدد الأساتذة):"
+msgstr "Effectifs des modes après l'amélioration (enseignants) :"

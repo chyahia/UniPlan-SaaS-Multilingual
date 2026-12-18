@@ -2333,15 +2333,40 @@ def owner_elsewhere_cases(schedule):
     return out
 
 
-def improve_owner_guarding(schedule, settings, all_professors, duty_patterns, date_map, locked_guards=frozenset()):
-    """تحسين ختامي: الأستاذ الذي يحرس امتحاناً آخر في فترة امتحان مادته يُبادَل بأحد حراس مادته،
-    فيحرس مادته ويأخذ زميله مكانه. يُجرَّب التبادل وحده أولاً (يكفي إذا كان المكانان من النوع نفسه،
-    كبيرة/أخرى)، وإن اختلفا ولم يُقبل وحده يتبعه تبادل معاكس بين الاثنين في فترتين أخريين يعيد لكل منهما نمطه.
-    لا يُقبل تغيير يزيد النقص أو الأخطاء الصارمة أو الانحراف أو الملاحظات، ولا يُنقل أستاذ من امتحان مادته
-    ولا حارس مثبَّت. يعيد (الجدول، عدد ما أُصلح، عدد ما بقي)."""
+def guard_pattern_counts(schedule, settings):
+    """{(كبيرة، أخرى): عدد الأساتذة} حسب موضع كل حارس، لعرض أثر التحسين في الأنماط."""
+    per_large = int(settings.get('guardsLargeHall', 4))
+    _a, large, _l = _guard_loads([e for d in schedule.values() for sl in d.values() for e in sl], per_large, 1.0, 1.0)
+    counts = Counter()
+    for p, exams in _a.items():
+        counts[(large.get(p, 0), len(exams) - large.get(p, 0))] += 1
+    return counts
+
+
+def improve_owner_guarding(schedule, settings, all_professors, duty_patterns, date_map, locked_guards=frozenset(),
+                           relaxed=False):
+    """تحسين: الأستاذ الذي يحرس امتحاناً آخر في فترة امتحان مادته يُبادَل بأحد حراس مادته،
+    فيحرس مادته ويأخذ زميله مكانه (التبادل في الفترة نفسها لا يغيّر يوم أحد منهما ولا وقته).
+    الطريقة الصارمة (آخر كل توليد): لا يُقبل ما يزيد النقص أو الأخطاء الصارمة أو الانحراف أو الملاحظات.
+      1. التبادل وحده.
+      2. وإلا تبادل معاكس بين الاثنين في فترتين أخريين يعيد لكل منهما نمطه.
+      3. وإلا (مع الأنماط المستهدفة) تبادلات بين أساتذة آخرين تعيد أعداد الأنماط إلى ما حُدد.
+    relaxed (زر التحسين): بعد الصارمة، يُقبل فيما بقي التبادلُ وحده إن لم يزد النقص ولا الأخطاء الصارمة،
+      وانتهى الأستاذان إلى أنماط موجودة في جدول الأنماط (فتختل أعداد الأنماط قليلاً)؛
+      ودون أنماط مستهدفة: إن لم يزد الانحراف بأكثر من نقاط حراسة كبيرة واحدة.
+    لا يُنقل حارس مثبَّت ولا أستاذ من امتحان مادته. يعيد (الجدول، عدد ما أُصلح، عدد ما بقي)."""
     schedule = copy.deepcopy(schedule)
     per_large = int(settings.get('guardsLargeHall', 4))
     w_large, w_other = float(settings.get('largeHallWeight', 3.0)), float(settings.get('otherHallWeight', 1.0))
+    exams_all = [e for d in schedule.values() for sl in d.values() for e in sl]
+    use_targets = bool(settings.get('enableCustomTargets') and settings.get('customTargetPatterns'))
+    existing = set()
+    for pt in settings.get('customTargetPatterns') or []:
+        try:
+            existing.add((int(pt.get('large', 0)), int(pt.get('other', 0))))
+        except (TypeError, ValueError):
+            continue
+    existing |= set(named_targets(settings).values()) | set(reduced_targets(settings)[0].values())
     cost = calculate_cost(schedule, settings, all_professors, duty_patterns, date_map)
     fixed = 0
 
@@ -2352,6 +2377,13 @@ def improve_owner_guarding(schedule, settings, all_professors, duty_patterns, da
     def kind(exam, idx):
         return idx < _large_slots(exam, per_large)
 
+    def snapshot():
+        return [list(e['guards']) for e in exams_all]
+
+    def restore(snap):
+        for e, g in zip(exams_all, snap):
+            e['guards'][:] = g
+
     def accept():
         nonlocal cost
         new = calculate_cost(schedule, settings, all_professors, duty_patterns, date_map)
@@ -2360,53 +2392,104 @@ def improve_owner_guarding(schedule, settings, all_professors, duty_patterns, da
             return True
         return False
 
-    for _round in range(3):
-        progress = False
-        for day, time, own, other, p in owner_elsewhere_cases(schedule):
-            if p in own.get('guards', []) or p not in other.get('guards', []):
-                continue   # عولجت في تبادل سابق
-            i = other['guards'].index(p)
-            if (other.get('uuid'), p) in locked_guards:
-                continue
-            cands = [(j, q) for j, q in enumerate(own.get('guards', [])) if movable(own, q) and q not in other['guards']]
-            # المالك هو q نفسه لامتحان other: يُقدَّم (فيحرس كلٌّ منهما مادته)، ثم النوع نفسه
-            cands.sort(key=lambda c: (str(other.get('professor') or '').strip() != c[1], kind(own, c[0]) != kind(other, i)))
-            done = False
-            for j, q in cands[:4]:
-                other['guards'][i], own['guards'][j] = q, p
-                if accept():
-                    # المكانان من النوع نفسه، أو التبادل وحده لا يسيء (قد يحسّن الأنماط)
-                    done = True
-                    break
-                if kind(own, j) != kind(other, i):
-                    # تبادل معاكس: p يعطي q حراسة من نوع ما أخذه، ويأخذ منه حراسة من نوع ما أعطاه
-                    assign, large, _load = _guard_loads([e for d in schedule.values() for sl in d.values() for e in sl],
-                                                        per_large, w_large, w_other)
-                    give = [(e, k) for e in assign.get(p, []) for k, g in enumerate(e['guards'])
-                            if g == p and e is not own and kind(e, k) == kind(own, j) and movable(e, p)]
-                    take = [(e, k) for e in assign.get(q, []) for k, g in enumerate(e['guards'])
-                            if g == q and e is not other and kind(e, k) == kind(other, i) and movable(e, q)]
-                    random.shuffle(give)
-                    random.shuffle(take)
-                    for e3, k3 in give[:5]:
-                        for e4, k4 in take[:5]:
-                            if (e3['date'], e3['time']) == (e4['date'], e4['time']) or q in e3['guards'] or p in e4['guards']:
-                                continue
-                            e3['guards'][k3], e4['guards'][k4] = q, p
-                            if accept():
-                                done = True
-                                break
-                            e3['guards'][k3], e4['guards'][k4] = p, q
-                        if done:
-                            break
-                    if done:
+    def pattern_of(p):
+        _a, large, _l = _guard_loads(exams_all, per_large, 1.0, 1.0)
+        return (large.get(p, 0), len(_a.get(p, [])) - large.get(p, 0))
+
+    def accept_relaxed(p, q):
+        nonlocal cost
+        new = calculate_cost(schedule, settings, all_professors, duty_patterns, date_map)
+        if new[0] > cost[0] or new[1] > cost[1]:
+            return False
+        if use_targets:
+            if pattern_of(p) not in existing or pattern_of(q) not in existing:
+                return False
+        elif new[2] > cost[2] + w_large + 1e-9:
+            return False
+        cost = new
+        return True
+
+    def third_teacher_repair():
+        """تبادلات «كبيرة بأخرى» بين أساتذة آخرين (حتى 3) تعيد أعداد الأنماط، حتى يُقبل الحل."""
+        totals = _guard_totals(exams_all, per_large)
+        for _step in range(3):
+            cur = calculate_cost(schedule, settings, all_professors, duty_patterns, date_map)
+            improved = False
+            for _attempt in range(15):
+                snap = snapshot()
+                duties = defaultdict(list)
+                for e in exams_all:
+                    for k, g in enumerate(e['guards']):
+                        if g != '**نقص**':
+                            duties[g].append({'exam': e, 'guard_index': k})
+                assign, large, _l = _guard_loads(exams_all, per_large, w_large, w_other)
+                stats = {p: {'large': large.get(p, 0), 'other': len(assign.get(p, [])) - large.get(p, 0)}
+                         for p in all_professors}
+                keep = set(locked_guards) | {(e.get('uuid'), str(e.get('professor') or '').strip()) for e in exams_all}
+                if _pattern_swap_move(duties, assign, large, stats, settings, date_map, keep, all_professors,
+                                      per_large, totals):
+                    c = calculate_cost(schedule, settings, all_professors, duty_patterns, date_map)
+                    if c[0] <= cur[0] and c[1] <= cur[1] and c[2] < cur[2] - 1e-9:
+                        improved = True
                         break
-                other['guards'][i], own['guards'][j] = p, q
-            if done:
-                fixed += 1
-                progress = True
-        if not progress:
-            break
+                restore(snap)
+            if not improved:
+                return False
+            if accept():
+                return True
+        return False
+
+    def try_case(own, other, p, relaxed_now):
+        i = other['guards'].index(p)
+        if (other.get('uuid'), p) in locked_guards:
+            return False
+        cands = [(j, q) for j, q in enumerate(own.get('guards', [])) if movable(own, q) and q not in other['guards']]
+        # صاحب الامتحان الآخر أولاً (فيحرس كلٌّ منهما مادته)، ثم المكان من النوع نفسه
+        cands.sort(key=lambda c: (str(other.get('professor') or '').strip() != c[1], kind(own, c[0]) != kind(other, i)))
+        for j, q in cands[:4]:
+            snap = snapshot()
+            other['guards'][i], own['guards'][j] = q, p
+            if relaxed_now:
+                if accept_relaxed(p, q):
+                    return True
+                restore(snap)
+                continue
+            if accept():
+                return True
+            if kind(own, j) != kind(other, i):
+                # تبادل معاكس: p يعطي q حراسة من نوع ما أخذه، ويأخذ منه حراسة من نوع ما أعطاه
+                assign, _large, _load = _guard_loads(exams_all, per_large, w_large, w_other)
+                give = [(e, k) for e in assign.get(p, []) for k, g in enumerate(e['guards'])
+                        if g == p and e is not own and kind(e, k) == kind(own, j) and movable(e, p)]
+                take = [(e, k) for e in assign.get(q, []) for k, g in enumerate(e['guards'])
+                        if g == q and e is not other and kind(e, k) == kind(other, i) and movable(e, q)]
+                random.shuffle(give)
+                random.shuffle(take)
+                for e3, k3 in give[:5]:
+                    for e4, k4 in take[:5]:
+                        if (e3['date'], e3['time']) == (e4['date'], e4['time']) or q in e3['guards'] or p in e4['guards']:
+                            continue
+                        e3['guards'][k3], e4['guards'][k4] = q, p
+                        if accept():
+                            return True
+                        e3['guards'][k3], e4['guards'][k4] = p, q
+                # أستاذ ثالث: تبادلات بين آخرين تعيد أعداد الأنماط
+                if use_targets and third_teacher_repair():
+                    return True
+            restore(snap)
+        return False
+
+    for relaxed_now in ([False, True] if relaxed else [False]):
+        for _round in range(3):
+            progress = False
+            for _day, _time, own, other, p in owner_elsewhere_cases(schedule):
+                if p in own.get('guards', []) or p not in other.get('guards', []):
+                    continue   # عولجت في تبادل سابق
+                if try_case(own, other, p, relaxed_now):
+                    fixed += 1
+                    progress = True
+            if not progress:
+                break
     return schedule, fixed, len(owner_elsewhere_cases(schedule))
 
 

@@ -8948,3 +8948,9 @@ msgstr "ℹ️ Subject invigilation: {fixed} teachers now invigilate their own s
 
 msgid "🟠 حراسة المادة: الأستاذ [{prof}] يحرس امتحاناً آخر في فترة امتحان مادته «{subject}» ({day} {time})."
 msgstr "🟠 Subject invigilation: teacher [{prof}] invigilates another exam during the exam of their subject “{subject}” ({day} {time})."
+
+msgid "يحاول التحسين أولاً دون مساس بأعداد الأنماط، ثم يقبل فيما بقي أن تختل أعداد الأنماط قليلاً (ينتقل الأستاذ وزميله إلى أنماط موجودة) ليحرس الأستاذ مادته. متابعة؟"
+msgstr "The improvement first tries without touching the pattern counts, then, for what remains, accepts that the counts shift slightly (the teacher and the colleague move to existing patterns) so that the teacher invigilates their subject. Continue?"
+
+msgid "أعداد الأنماط بعد التحسين (عدد الأساتذة):"
+msgstr "Pattern counts after the improvement (teachers):"
