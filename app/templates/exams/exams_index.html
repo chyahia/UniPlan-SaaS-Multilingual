@@ -570,6 +570,11 @@
                         <button id="export-prof-anonymous-word-button" class="action-button" style="flex: 1; max-width: 250px; background-color: #5a9955; color: white; border: none; padding: 12px 15px; border-radius: 6px; font-weight: bold; font-size: 14px; cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">{{ _('تصدير الأساتذة (مُبسَّط)') }}</button>
                     </div>
 
+                    <!-- تحسين: الأستاذ يحرس امتحان مادته بدل امتحان آخر في الفترة نفسها -->
+                    <div style="display: flex; justify-content: center; width: 100%;">
+                        <button id="improve-owner-guarding-button" class="action-button" onclick="improveOwnerGuarding()" title="{{ _('يجعل الأستاذ الذي يحرس امتحاناً آخر في فترة امتحان مادته يحرس مادته، بتبادل مع أحد حراسها، دون أن يزيد الأخطاء أو الانحراف') }}" style="flex: 1; max-width: 520px; background-color: #00897b; color: white; border: none; padding: 10px 15px; border-radius: 6px; font-weight: bold; font-size: 14px; cursor: pointer;">{{ _('🔄 تحسين: الأستاذ يحرس مادته') }}</button>
+                    </div>
+
                     <!-- 🟠 الصف الثاني: أزرار النشر والسحب -->
                     <div style="display: flex; justify-content: center; gap: 15px; flex-wrap: wrap; width: 100%;">
                         <button id="publish-schedule-button" class="action-button" onclick="publishExamSchedule()" style="flex: 1; max-width: 250px; background-color: #ff9800; color: white; border: none; padding: 12px 15px; border-radius: 6px; font-weight: bold; font-size: 14px; cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">{{ _('📢 نشر الجدول للأساتذة') }}</button>

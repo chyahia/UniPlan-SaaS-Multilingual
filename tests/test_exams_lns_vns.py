@@ -206,3 +206,44 @@ def test_boundary_move_swaps_within_the_same_day():
                           lambda q: load.get(q, 0))
     assert boundary_violations(s, settings) == []
     assert s[D1]['08:00'][0]['guards'] == ['ب']
+
+
+# ---------------- الأستاذ يحرس امتحان مادته ----------------
+def _owner_schedule():
+    small = [{'name': 'قاعة', 'type': 'صغيرة'}]
+    own = dict(_exam(D1, '08:00', ['ب'], 'own'), halls=small, professor='أ')
+    other = dict(_exam(D1, '08:00', ['أ'], 'oth'), halls=small, professor='ج')
+    return {D1: {'08:00': [own, other]}}
+
+
+def test_owner_elsewhere_case_is_reported_and_fixed_by_a_swap():
+    from app.services.exams_algorithms import owner_elsewhere_cases, improve_owner_guarding, generate_violation_report
+    s = _owner_schedule()
+    profs = ['أ', 'ب', 'ج']
+    assert len(owner_elsewhere_cases(s)) == 1
+    assert any('حراسة المادة' in w for w in generate_violation_report(s, {}, profs)['soft'])
+    settings = dict(_settings(), unavailableDays={})
+    new, fixed, left = improve_owner_guarding(s, settings, profs, {p: 'unlimited' for p in profs}, build_date_map([D1]))
+    assert (fixed, left) == (1, 0)
+    assert new[D1]['08:00'][0]['guards'] == ['أ'] and new[D1]['08:00'][1]['guards'] == ['ب']
+    assert s[D1]['08:00'][0]['guards'] == ['ب']   # الجدول الأصلي لم يتغير
+
+
+def test_owner_swap_respects_locked_guards_and_own_exams():
+    from app.services.exams_algorithms import improve_owner_guarding
+    s = _owner_schedule()
+    s[D1]['08:00'][0]['professor'] = 'أ'
+    s[D1]['08:00'][0]['guards'] = ['ب']
+    s[D1]['08:00'][1]['professor'] = 'ج'
+    profs = ['أ', 'ب', 'ج']
+    settings = dict(_settings(), unavailableDays={})
+    # «ب» مثبَّت في امتحان «أ»: لا تبادل
+    new, fixed, left = improve_owner_guarding(s, settings, profs, {p: 'unlimited' for p in profs},
+                                              build_date_map([D1]), locked_guards={('own', 'ب')})
+    assert (fixed, left) == (0, 1)
+
+
+def test_improve_owner_route_without_generation(app, hod):
+    client, token, tid = hod
+    r = client.post('/exams/api/improve-owner-guarding', json={}, headers={'X-CSRFToken': token})
+    assert r.status_code == 404 and not r.json['success']

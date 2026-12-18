@@ -18,7 +18,7 @@ from app.services.exams_algorithms import (
     run_large_neighborhood_search, run_variable_neighborhood_search,
     desperation_repair_pass, calculate_cost, format_cost_tuple, generate_violation_report,
     build_date_map, named_targets, professor_reductions, reduce_pattern, reduced_targets,
-    target_adjustment_note
+    target_adjustment_note, improve_owner_guarding
 )
 
 # 🌟 استدعاء أدوات السحابة (Celery و Redis)
@@ -639,6 +639,11 @@ def background_exam_generation_task(tenant_id, algorithm_choices, algo_params, l
 
             log_queue.put(_(">>> جاري تفعيل فريق الطوارئ (جبر النقص الأخير)..."))
             best_schedule = desperation_repair_pass(best_schedule, main_settings, all_professors, duty_patterns, date_map)
+            # تحسين ختامي: الأستاذ يحرس امتحان مادته بدل امتحان آخر في الفترة نفسها
+            best_schedule, owner_fixed, owner_left = improve_owner_guarding(
+                best_schedule, main_settings, all_professors, duty_patterns, date_map, locked_guards)
+            if owner_fixed or owner_left:
+                log_queue.put(_("ℹ️ حراسة المادة (الأستاذ يحرس امتحان مادته بدل امتحان آخر في الفترة نفسها): عدد الحالات المُصلحة {fixed}، والباقية {left}.").format(fixed=owner_fixed, left=owner_left))
             final_cost = calculate_cost(best_schedule, main_settings, all_professors, duty_patterns, date_map)
             log_queue.put(_("✓ اكتمل جبر النقص. النتيجة النهائية: {cost}").format(cost=format_cost_tuple(final_cost)))
             
@@ -706,6 +711,49 @@ def _replace_request(tenant_id):
         return None, (jsonify({'success': False, 'error': _('طلب غير صالح')}), 400)
     body['index'] = index
     return body, None
+
+
+@exams_generation_bp.route('/exams/api/improve-owner-guarding', methods=['POST'])
+def improve_owner_guarding_route():
+    """زر «تحسين: الأستاذ يحرس مادته» على آخر جدول مولَّد (ولو عُدّل يدوياً)."""
+    from app.services import exams_algorithms
+    tenant_id = session.get('tenant_id')
+    if not tenant_id:
+        return jsonify({'success': False, 'error': _('غير مصرح')}), 403
+    if get_log_queue(tenant_id).is_running():
+        return jsonify({'success': False, 'error': _('عملية التوزيع تعمل حالياً في قسمك.')}), 400
+    row, data = _load_last_generation(tenant_id)
+    if not data:
+        return jsonify({'success': False, 'error': _('لا يوجد جدول مولَّد.')}), 404
+    exams_algorithms.set_exam_algorithm_language(session.get('lang', 'ar'))
+    main_settings, all_professors, all_subjects_list = _replacement_context(tenant_id)
+    old_schedule = data['schedule']
+    date_map = build_date_map(sorted(old_schedule.keys()), main_settings)
+    new_schedule, fixed, left = improve_owner_guarding(
+        old_schedule, main_settings, all_professors, main_settings.get('dutyPatterns', {}), date_map)
+    published_updated = False
+    if fixed:
+        # الجدول المنشور: يُستبدل إن كان هو الجدول نفسه قبل التحسين
+        pub_row = ExamSetting.query.filter_by(key='published_exam_schedule', tenant_id=tenant_id).first()
+        if pub_row and pub_row.value:
+            try:
+                same = json.loads(pub_row.value) == old_schedule
+            except ValueError:
+                same = False
+            if same:
+                pub_row.value = json.dumps(new_schedule)
+                flag = ExamSetting.query.filter_by(key='is_exam_published', tenant_id=tenant_id).first()
+                published_updated = bool(flag and flag.value == '1')
+        data['schedule'] = new_schedule
+        data['stats'], data['violations'] = build_generation_results(
+            new_schedule, main_settings, all_professors, all_subjects_list, exams_algorithms._)
+        data['hall_guards'] = hall_guards_counts(main_settings)
+        saved_at = data.get('saved_at')
+        data.pop('saved_at', None)
+        save_last_generation(tenant_id, data, saved_at=saved_at)
+        data['saved_at'] = saved_at
+    data.update({'owner_fixed': fixed, 'owner_left': left, 'published_updated': published_updated})
+    return jsonify(data)
 
 
 @exams_generation_bp.route('/exams/api/replace-guard/candidates', methods=['POST'])

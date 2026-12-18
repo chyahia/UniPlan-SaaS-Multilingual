@@ -958,6 +958,25 @@ function renderReplaceGuard(data) {
     };
 }
 
+// زر «تحسين: الأستاذ يحرس مادته» على آخر جدول مولَّد
+function improveOwnerGuarding() {
+    const btn = document.getElementById('improve-owner-guarding-button');
+    if (btn) btn.disabled = true;
+    fetch('/exams/api/improve-owner-guarding', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+        .then(res => res.json())
+        .then(res => {
+            if (btn) btn.disabled = false;
+            if (!res.success) { showNotification(res.error || _t('حدث خطأ'), 'error'); return; }
+            if (res.owner_fixed) showGenerationResult(res);
+            const msg = res.owner_fixed
+                ? _t('✅ صار الأستاذ يحرس امتحان مادته في حالات عددها {fixed}، والباقية {left}.').replace('{fixed}', res.owner_fixed).replace('{left}', res.owner_left)
+                : (res.owner_left ? _t('لم يُعثر على تبادل لا يزيد الأخطاء أو الانحراف. عدد الحالات الباقية: {left}.').replace('{left}', res.owner_left)
+                                  : _t('لا توجد حالة: كل أستاذ في فترة امتحان مادته يحرس مادته أو لا يحرس غيرها.'));
+            showNotification(msg + (res.published_updated ? ' ' + _t('وحُدّث الجدول المنشور في حسابات الأساتذة.') : ''), res.owner_fixed || !res.owner_left ? 'success' : 'error');
+        })
+        .catch(() => { if (btn) btn.disabled = false; showNotification(_t('حدث خطأ في الاتصال'), 'error'); });
+}
+
 function displayReplacementsLog(list) {
     const box = document.getElementById('replacements-log');
     if (!box) return;

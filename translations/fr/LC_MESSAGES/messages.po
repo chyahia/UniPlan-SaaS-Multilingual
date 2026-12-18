@@ -8323,3 +8323,24 @@ msgstr "🟠 Début du travail : l'enseignant [{prof}] surveille la première s�
 
 msgid "🟠 نهاية العمل: الأستاذ [{prof}] يحرس في الفترة الأخيرة ({time}) من آخر أيام عمله ({day})."
 msgstr "🟠 Fin du travail : l'enseignant [{prof}] surveille la dernière séance ({time}) de son dernier jour de travail ({day})."
+
+msgid "✅ صار الأستاذ يحرس امتحان مادته في حالات عددها {fixed}، والباقية {left}."
+msgstr "✅ {fixed} enseignants surveillent désormais l'examen de leur matière ; il reste {left} cas."
+
+msgid "لم يُعثر على تبادل لا يزيد الأخطاء أو الانحراف. عدد الحالات الباقية: {left}."
+msgstr "Aucun échange trouvé sans ajouter d'erreurs ou d'écart. Il reste {left} cas."
+
+msgid "لا توجد حالة: كل أستاذ في فترة امتحان مادته يحرس مادته أو لا يحرس غيرها."
+msgstr "Aucun cas : chaque enseignant, à la séance de l'examen de sa matière, le surveille ou ne surveille aucun autre examen."
+
+msgid "🔄 تحسين: الأستاذ يحرس مادته"
+msgstr "🔄 Améliorer : l'enseignant surveille sa matière"
+
+msgid "يجعل الأستاذ الذي يحرس امتحاناً آخر في فترة امتحان مادته يحرس مادته، بتبادل مع أحد حراسها، دون أن يزيد الأخطاء أو الانحراف"
+msgstr "Fait surveiller sa matière à l'enseignant qui surveille un autre examen pendant celui de sa matière, par échange avec l'un de ses surveillants, sans ajouter d'erreurs ni d'écart"
+
+msgid "ℹ️ حراسة المادة (الأستاذ يحرس امتحان مادته بدل امتحان آخر في الفترة نفسها): عدد الحالات المُصلحة {fixed}، والباقية {left}."
+msgstr "ℹ️ Surveillance de la matière : {fixed} enseignants surveillent désormais l'examen de leur matière au lieu d'un autre à la même séance ; il reste {left} cas."
+
+msgid "🟠 حراسة المادة: الأستاذ [{prof}] يحرس امتحاناً آخر في فترة امتحان مادته «{subject}» ({day} {time})."
+msgstr "🟠 Surveillance de la matière : l'enseignant [{prof}] surveille un autre examen pendant celui de sa matière « {subject} » ({day} {time})."

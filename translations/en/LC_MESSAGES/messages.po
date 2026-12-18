@@ -8927,3 +8927,24 @@ msgstr "🟠 Start of work: teacher [{prof}] invigilates the first period ({time
 
 msgid "🟠 نهاية العمل: الأستاذ [{prof}] يحرس في الفترة الأخيرة ({time}) من آخر أيام عمله ({day})."
 msgstr "🟠 End of work: teacher [{prof}] invigilates the last period ({time}) of their last working day ({day})."
+
+msgid "✅ صار الأستاذ يحرس امتحان مادته في حالات عددها {fixed}، والباقية {left}."
+msgstr "✅ {fixed} teachers now invigilate their own subject's exam; {left} cases remain."
+
+msgid "لم يُعثر على تبادل لا يزيد الأخطاء أو الانحراف. عدد الحالات الباقية: {left}."
+msgstr "No exchange was found that does not add errors or deviation. {left} cases remain."
+
+msgid "لا توجد حالة: كل أستاذ في فترة امتحان مادته يحرس مادته أو لا يحرس غيرها."
+msgstr "No case: every teacher in their subject's exam period invigilates it or no other exam."
+
+msgid "🔄 تحسين: الأستاذ يحرس مادته"
+msgstr "🔄 Improve: teachers invigilate their own subject"
+
+msgid "يجعل الأستاذ الذي يحرس امتحاناً آخر في فترة امتحان مادته يحرس مادته، بتبادل مع أحد حراسها، دون أن يزيد الأخطاء أو الانحراف"
+msgstr "Makes a teacher who invigilates another exam during their own subject's exam invigilate their subject instead, by exchanging with one of its invigilators, without adding errors or deviation"
+
+msgid "ℹ️ حراسة المادة (الأستاذ يحرس امتحان مادته بدل امتحان آخر في الفترة نفسها): عدد الحالات المُصلحة {fixed}، والباقية {left}."
+msgstr "ℹ️ Subject invigilation: {fixed} teachers now invigilate their own subject's exam instead of another one in the same period; {left} cases remain."
+
+msgid "🟠 حراسة المادة: الأستاذ [{prof}] يحرس امتحاناً آخر في فترة امتحان مادته «{subject}» ({day} {time})."
+msgstr "🟠 Subject invigilation: teacher [{prof}] invigilates another exam during the exam of their subject “{subject}” ({day} {time})."

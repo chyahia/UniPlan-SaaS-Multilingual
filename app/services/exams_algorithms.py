@@ -2313,6 +2313,103 @@ def run_variable_neighborhood_search(initial_schedule, settings, all_professors,
 # ===================================================================
 # 10. دالة توليد تقرير الأخطاء والملاحظات (الإصدار الشامل لجميع القيود)
 # ===================================================================
+def owner_elsewhere_cases(schedule):
+    """[(اليوم، الفترة، امتحان مادته، الامتحان الذي يحرسه، الأستاذ)]: أستاذ يُمتحن طلبة مادته في فترة
+    ولا يحرسهم، وهو في الفترة نفسها يحرس امتحاناً آخر ليس من مواده."""
+    out = []
+    for day, ts in schedule.items():
+        for time, exams in ts.items():
+            owners_here = {str(e.get('professor') or '').strip() for e in exams}
+            for own in exams:
+                p = str(own.get('professor') or '').strip()
+                if not p or p == 'غير محدد' or p in own.get('guards', []):
+                    continue
+                for other in exams:
+                    if other is own or p not in other.get('guards', []):
+                        continue
+                    if str(other.get('professor') or '').strip() == p:
+                        continue   # يحرس مادته الأخرى: لا يمكن أن يكون في قاعتين
+                    out.append((day, time, own, other, p))
+    return out
+
+
+def improve_owner_guarding(schedule, settings, all_professors, duty_patterns, date_map, locked_guards=frozenset()):
+    """تحسين ختامي: الأستاذ الذي يحرس امتحاناً آخر في فترة امتحان مادته يُبادَل بأحد حراس مادته،
+    فيحرس مادته ويأخذ زميله مكانه. يُجرَّب التبادل وحده أولاً (يكفي إذا كان المكانان من النوع نفسه،
+    كبيرة/أخرى)، وإن اختلفا ولم يُقبل وحده يتبعه تبادل معاكس بين الاثنين في فترتين أخريين يعيد لكل منهما نمطه.
+    لا يُقبل تغيير يزيد النقص أو الأخطاء الصارمة أو الانحراف أو الملاحظات، ولا يُنقل أستاذ من امتحان مادته
+    ولا حارس مثبَّت. يعيد (الجدول، عدد ما أُصلح، عدد ما بقي)."""
+    schedule = copy.deepcopy(schedule)
+    per_large = int(settings.get('guardsLargeHall', 4))
+    w_large, w_other = float(settings.get('largeHallWeight', 3.0)), float(settings.get('otherHallWeight', 1.0))
+    cost = calculate_cost(schedule, settings, all_professors, duty_patterns, date_map)
+    fixed = 0
+
+    def movable(exam, guard):
+        return guard != '**نقص**' and (exam.get('uuid'), guard) not in locked_guards \
+            and str(exam.get('professor') or '').strip() != guard
+
+    def kind(exam, idx):
+        return idx < _large_slots(exam, per_large)
+
+    def accept():
+        nonlocal cost
+        new = calculate_cost(schedule, settings, all_professors, duty_patterns, date_map)
+        if new[0] <= cost[0] and new[1] <= cost[1] and new[2] <= cost[2] + 1e-9 and new[3] <= cost[3]:
+            cost = new
+            return True
+        return False
+
+    for _round in range(3):
+        progress = False
+        for day, time, own, other, p in owner_elsewhere_cases(schedule):
+            if p in own.get('guards', []) or p not in other.get('guards', []):
+                continue   # عولجت في تبادل سابق
+            i = other['guards'].index(p)
+            if (other.get('uuid'), p) in locked_guards:
+                continue
+            cands = [(j, q) for j, q in enumerate(own.get('guards', [])) if movable(own, q) and q not in other['guards']]
+            # المالك هو q نفسه لامتحان other: يُقدَّم (فيحرس كلٌّ منهما مادته)، ثم النوع نفسه
+            cands.sort(key=lambda c: (str(other.get('professor') or '').strip() != c[1], kind(own, c[0]) != kind(other, i)))
+            done = False
+            for j, q in cands[:4]:
+                other['guards'][i], own['guards'][j] = q, p
+                if accept():
+                    # المكانان من النوع نفسه، أو التبادل وحده لا يسيء (قد يحسّن الأنماط)
+                    done = True
+                    break
+                if kind(own, j) != kind(other, i):
+                    # تبادل معاكس: p يعطي q حراسة من نوع ما أخذه، ويأخذ منه حراسة من نوع ما أعطاه
+                    assign, large, _load = _guard_loads([e for d in schedule.values() for sl in d.values() for e in sl],
+                                                        per_large, w_large, w_other)
+                    give = [(e, k) for e in assign.get(p, []) for k, g in enumerate(e['guards'])
+                            if g == p and e is not own and kind(e, k) == kind(own, j) and movable(e, p)]
+                    take = [(e, k) for e in assign.get(q, []) for k, g in enumerate(e['guards'])
+                            if g == q and e is not other and kind(e, k) == kind(other, i) and movable(e, q)]
+                    random.shuffle(give)
+                    random.shuffle(take)
+                    for e3, k3 in give[:5]:
+                        for e4, k4 in take[:5]:
+                            if (e3['date'], e3['time']) == (e4['date'], e4['time']) or q in e3['guards'] or p in e4['guards']:
+                                continue
+                            e3['guards'][k3], e4['guards'][k4] = q, p
+                            if accept():
+                                done = True
+                                break
+                            e3['guards'][k3], e4['guards'][k4] = p, q
+                        if done:
+                            break
+                    if done:
+                        break
+                other['guards'][i], own['guards'][j] = p, q
+            if done:
+                fixed += 1
+                progress = True
+        if not progress:
+            break
+    return schedule, fixed, len(owner_elsewhere_cases(schedule))
+
+
 def generate_violation_report(schedule, settings, all_professors):
     """تحليل شامل ودقيق لجميع قيود الجدول (الصارمة والمرنة)"""
     strict_errors = []
@@ -2436,7 +2533,11 @@ def generate_violation_report(schedule, settings, all_professors):
             soft_warnings.append(_("🟠 نمط مستهدف: الأستاذ [{prof}] حرس {a_large} كبيرة + {a_other} أخرى، والمطلوب {t_large} كبيرة + {t_other} أخرى.")
                                  .format(prof=prof, a_large=a_large, a_other=a_other, t_large=t_large, t_other=t_other))
 
-    # 7. بداية العمل ونهايته
+    # 7. أستاذ يحرس امتحاناً آخر في فترة امتحان مادته
+    for day, time, own, other, prof in owner_elsewhere_cases(schedule):
+        soft_warnings.append(_("🟠 حراسة المادة: الأستاذ [{prof}] يحرس امتحاناً آخر في فترة امتحان مادته «{subject}» ({day} {time}).").format(prof=prof, subject=own.get('subject', ''), day=day, time=time))
+
+    # 8. بداية العمل ونهايته
     for prof, day, time, kind in boundary_violations(schedule, settings):
         if kind == 'first':
             soft_warnings.append(_("🟠 بداية العمل: الأستاذ [{prof}] يحرس في الفترة الأولى ({time}) من أول أيام عمله ({day}).").format(prof=prof, time=time, day=day))

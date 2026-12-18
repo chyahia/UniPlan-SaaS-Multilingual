@@ -647,6 +647,14 @@
 </ul>
 {{ fig('e6_results', "Résultats finaux et rapport d'équilibre") }}
 
+<h4>🔄 L'enseignant surveille sa matière</h4>
+<p>Une répartition peut se terminer avec un enseignant qui surveille un autre examen pendant la séance où passent les étudiants de sa propre matière, surveillés par d'autres. Ce cas est corrigé automatiquement à la fin de chaque génération : l'enseignant échange sa place avec l'un des surveillants de sa matière dans la même séance, si bien qu'il surveille sa matière et que son collègue prend sa place. Un échange dans la même séance ne change ni le jour ni l'heure de l'un ou de l'autre. Si les deux places sont de sortes différentes (grande salle et autre) et que l'échange seul n'est pas acceptable, il est suivi d'un échange inverse entre les deux dans deux autres séances, qui rend à chacun son mode. Aucun échange n'est accepté s'il ajoute des erreurs strictes, de l'écart ou des remarques, et aucun surveillant figé ni aucun enseignant dans l'examen de sa matière n'est déplacé.</p>
+<ul>
+  <li>Le journal affiche une ligne « ℹ️ Surveillance de la matière » avec les cas corrigés et restants ; ce qui reste figure dans le rapport des remarques sous « 🟠 Surveillance de la matière », avec l'enseignant, la matière et la séance.</li>
+  <li>Le bouton <span class="kbd">🔄 Améliorer : l'enseignant surveille sa matière</span> de la page des résultats applique la même amélioration au planning affiché : un planning généré avant cet ajout, ou après des modifications manuelles (remplacement d'un surveillant, import depuis Excel). Le planning est ensuite enregistré, et le planning publié est mis à jour s'il est identique.</li>
+  <li>Non traité : un enseignant qui surveille l'examen de son autre matière à la même séance (il ne peut être dans deux salles), ou un enseignant qui ne surveille rien pendant la séance de sa matière.</li>
+</ul>
+
 <h4>🔁 Remplacer un surveillant après la génération</h4>
 <p>Si un enseignant est absent le jour de l'examen, ou s'il reste un manque, inutile de relancer la génération :</p>
 <ol class="steps">
