@@ -18,3 +18,4 @@ __pycache__/
 build/
 dist/
 _instance_backup_before_build/
+.vscode
