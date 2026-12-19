@@ -68,6 +68,7 @@ function loadConditionsData() {
         // القيود المرنة المقدَّمة على الانحراف
         const sp = new Set(settings.softPriority || []);
         document.querySelectorAll('.soft-priority').forEach(cb => { cb.checked = sp.has(cb.dataset.key); });
+        syncSoftPriorityAll();
         syncCalculatorFactor();
         
         currentProfessorPartnerships = settings.professorPartnerships || [];
@@ -948,3 +949,17 @@ async function updatePatternsFromTotals(totals) {
         showNotification(_t('حدث خطأ أثناء تحديث الأنماط.'), 'error');
     }
 }
+
+// مربع «تقديم القيود المرنة كلها على الانحراف»: يؤشّر على الكل أو يلغيه، ويتبع المربعات الفردية
+function syncSoftPriorityAll() {
+    const all = document.getElementById('soft-priority-all');
+    const boxes = [...document.querySelectorAll('.soft-priority')];
+    if (all) all.checked = boxes.length > 0 && boxes.every(cb => cb.checked);
+}
+document.addEventListener('change', e => {
+    if (e.target && e.target.id === 'soft-priority-all') {
+        document.querySelectorAll('.soft-priority').forEach(cb => { cb.checked = e.target.checked; });
+    } else if (e.target && e.target.classList && e.target.classList.contains('soft-priority')) {
+        syncSoftPriorityAll();
+    }
+}, true);

@@ -377,3 +377,20 @@ def test_improve_soft_notes_skips_disabled_kinds_and_orders_by_weight():
     s = _bd_schedule()
     new, summary, _d0, _d1 = improve_soft_notes(s, settings, profs, pats, build_date_map([D1, D2]))
     assert 'boundary' not in summary and new == s
+
+
+def test_all_soft_priority_swaps_deviation_and_soft_in_the_log():
+    from app.services.exams_algorithms import calculate_cost, format_cost_tuple, SOFT_WEIGHT_KEYS, AllPriorityCost
+    s = _bd_schedule()
+    profs = ['أ', 'ب', 'ج']
+    dm = build_date_map([D1, D2])
+    allp = calculate_cost(s, {'noFirstSlotFirstDay': ['أ'], 'softPriority': list(SOFT_WEIGHT_KEYS)}, profs, {}, dm)
+    assert isinstance(allp, AllPriorityCost) and allp[4] == 10 and allp[3] == 0
+    line = format_cost_tuple(allp)
+    assert 'مقدَّمة' not in line and line.index('قيود مرنة: 10') < line.index('انحراف')
+    # القيود المعطَّلة لا تُشترط: الباقي كله مقدَّم يكفي
+    some = calculate_cost(s, {'softPriority': ['boundary'], 'softWeights': {k: 0 for k in SOFT_WEIGHT_KEYS if k != 'boundary'}},
+                          profs, {}, dm)
+    assert isinstance(some, AllPriorityCost)
+    part = calculate_cost(s, {'softPriority': ['boundary']}, profs, {}, dm)
+    assert not isinstance(part, AllPriorityCost) and 'مقدَّمة' in format_cost_tuple(part)

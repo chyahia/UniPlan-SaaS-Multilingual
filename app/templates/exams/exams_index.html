@@ -292,6 +292,7 @@
         <!-- أهمية القيود المرنة: نقاط العقوبة لكل قيد (كما في الجداول الدراسية) -->
         <div class="section-block" style="background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin-bottom: 20px;">
             <h3 style="color: #3f51b5; border-bottom: 1px solid #eee; padding-bottom: 10px;">{{ _('⚖️ أهمية القيود المرنة') }}</h3>
+            <label style="display:inline-block; margin-bottom:10px; font-weight:bold; color:#3f51b5; cursor:pointer;" title="{{ _('يؤشّر على «مقدَّم على الانحراف» في القيود كلها، فتتقدم القيود المرنة كلها على توازن العبء (الانحراف)') }}"><input type="checkbox" id="soft-priority-all"> {{ _('تقديم القيود المرنة كلها على الانحراف') }}</label>
             <p style="color:#666; font-size:13px; margin-top:0;">{{ _('تحدد كم تعاقب الخوارزمية كل مخالفة لهذه القيود، فتقدّم الأهم منها على غيره. ويبقى توازن العبء (الانحراف) مقدَّماً عليها، إلا ما أشّرت عليه «مقدَّم على الانحراف»: فيُقدَّم على العدل نفسه، وقد ينزل لذلك مؤشر العدالة. و«غير مهم» يلغي القيد فلا يُحسب ولا يظهر في التقرير.') }}</p>
             <table style="width: 100%; border-collapse: collapse; text-align: right;">
                 <tbody>

@@ -9098,3 +9098,12 @@ msgstr "Fixes subject-invigilation, start/end-of-work and attendance-efficiency 
 
 msgid "🔄 تحسين الملاحظات المرنة"
 msgstr "🔄 Improve soft notes"
+
+msgid "تقديم القيود المرنة كلها على الانحراف"
+msgstr "Put all soft constraints before the deviation"
+
+msgid "يؤشّر على «مقدَّم على الانحراف» في القيود كلها، فتتقدم القيود المرنة كلها على توازن العبء (الانحراف)"
+msgstr "Ticks “Before the deviation” for every constraint, so all soft constraints come before workload balance (the deviation)"
+
+msgid "(نقص: {s}, قيود صارمة: {h}, قيود مرنة: {f}, انحراف: {d:.2f})"
+msgstr "(Deficit: {s}, Hard constraints: {h}, Soft constraints: {f}, Deviation: {d:.2f})"

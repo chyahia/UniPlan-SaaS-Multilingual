@@ -513,8 +513,11 @@ def calculate_cost(schedule, settings, all_professors, duty_patterns, date_map):
                 workload_values = list(prof_workload.values())
                 deviation_component = max(workload_values) - min(workload_values) if workload_values else 0.0
 
-    # PriorityCost حين يؤشّر المستخدم على قيد مقدَّم: فتظهر خانته في السجل دائماً (ولو كانت 0)
-    return (PriorityCost if priority_keys else Cost)((shortage_component, hard_constraint_component, deviation_component,
+    # PriorityCost حين يؤشّر المستخدم على قيد مقدَّم: فتظهر خانته في السجل دائماً (ولو كانت 0)؛
+    # وAllPriorityCost حين تُقدَّم القيود المرنة المفعَّلة كلها: فيتبادل الانحراف والقيود المرنة مكانيهما
+    active = {k for k, w in sw.items() if w}
+    kind = AllPriorityCost if priority_keys and priority_keys >= active else (PriorityCost if priority_keys else Cost)
+    return kind((shortage_component, hard_constraint_component, deviation_component,
                                                       soft_constraint_component, priority_component))
 
 
@@ -546,9 +549,17 @@ class PriorityCost(Cost):
     __slots__ = ()
 
 
+class AllPriorityCost(PriorityCost):
+    """القيود المرنة المفعَّلة كلها مقدَّمة على الانحراف."""
+    __slots__ = ()
+
+
 def format_cost_tuple(cost_tuple):
     s, h, d, f = cost_tuple[:4]
     p = cost_tuple[4] if len(cost_tuple) > 4 else 0
+    if isinstance(cost_tuple, AllPriorityCost):
+        # القيود المرنة كلها قبل الانحراف: يتبادلان مكانيهما، دون خانة «مقدَّمة»
+        return _("(نقص: {s}, قيود صارمة: {h}, قيود مرنة: {f}, انحراف: {d:.2f})").format(s=s, h=h, f=p + f, d=d)
     if p or isinstance(cost_tuple, PriorityCost):
         return _("(نقص: {s}, قيود صارمة: {h}, قيود مرنة مقدَّمة: {p}, انحراف: {d:.2f}, قيود مرنة: {f})").format(s=s, h=h, p=p, d=d, f=f)
     return _("(نقص: {s}, قيود صارمة: {h}, انحراف: {d:.2f}, قيود مرنة: {f})").format(s=s, h=h, d=d, f=f)
