@@ -28,7 +28,8 @@ TERMS = ('S1', 'S2')
 
 # إعدادات الجداول الدراسية التي تخص السداسي المنتهي ولا تنتقل إلى السداسي الجديد
 TEACHING_TERM_SETTINGS = {'schedule_result', 'published_schedule', 'published_levels', 'is_published', 'requests_locked'}
-EXAMS_TERM_SETTINGS = {'exam_schedule', 'published_exam_schedule', 'is_exam_published', 'last_exam_generation'}
+EXAMS_TERM_SETTINGS = {'exam_schedule', 'published_exam_schedule', 'is_exam_published', 'last_exam_generation',
+                       'last_exam_generation_history'}
 RESIT_TERM_KEYS = ('subjects', 'teacher_subjects', 'schedule', 'final_schedule', 'final_violations', 'final_replacements')
 
 

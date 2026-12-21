@@ -565,6 +565,7 @@
             <!-- تحسين الملاحظات المرنة: حراسة المادة، بداية العمل ونهايته، كفاءة الحضور (يظهر حين يوجد جدول مولَّد) -->
             <div id="improve-owner-row" style="display: none; justify-content: center; width: 100%; margin-top: 12px;">
                 <button id="improve-owner-guarding-button" class="action-button" onclick="improveOwnerGuarding()" title="{{ _('يصلح ملاحظات حراسة المادة وبداية العمل ونهايته وكفاءة الحضور، بادئاً بالأهم، ويُسمح له بكسر الأنماط') }}" style="flex: 1; max-width: 520px; background-color: #00897b; color: white; border: none; padding: 10px 15px; border-radius: 6px; font-weight: bold; font-size: 14px; cursor: pointer;">{{ _('🔄 تحسين الملاحظات المرنة') }}</button>
+                <button id="undo-last-change-button" class="action-button" onclick="undoLastChange()" style="display: none; flex: 0 1 auto; margin-inline-start: 10px; background-color: #6d4c41; color: white; border: none; padding: 10px 15px; border-radius: 6px; font-weight: bold; font-size: 14px; cursor: pointer;">{{ _('↩️ تراجع') }}</button>
             </div>
 
             <div id="violation-report-container" style="display: none; margin-top: 20px; border: 1px solid #ddd; border-radius: 5px; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">

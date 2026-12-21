@@ -8503,3 +8503,33 @@ msgstr "Coche « Avant l'écart » pour toutes les contraintes : toutes les cont
 
 msgid "(نقص: {s}, قيود صارمة: {h}, قيود مرنة: {f}, انحراف: {d:.2f})"
 msgstr "(Manque : {s}, contraintes strictes : {h}, contraintes souples : {f}, écart : {d:.2f})"
+
+msgid "↩️ تراجع"
+msgstr "↩️ Annuler"
+
+msgid "تراجع عن: {label} ({at})"
+msgstr "Annuler : {label} ({at})"
+
+msgid "سيعود الجدول إلى ما كان عليه قبل: {label} ({at}). متابعة؟"
+msgstr "Le planning reviendra à ce qu'il était avant : {label} ({at}). Continuer ?"
+
+msgid "↩️ تم التراجع عن: {label}"
+msgstr "↩️ Annulé : {label}"
+
+msgid "توليد جديد"
+msgstr "Nouvelle génération"
+
+msgid "تحسين الملاحظات المرنة"
+msgstr "Amélioration des remarques souples"
+
+msgid "استبدال حارس"
+msgstr "Remplacement d'un surveillant"
+
+msgid "استيراد الجدول من Excel"
+msgstr "Import du planning depuis Excel"
+
+msgid "لا يوجد تغيير يمكن التراجع عنه."
+msgstr "Aucune modification à annuler."
+
+msgid "تعذّرت قراءة النسخة المحفوظة."
+msgstr "Impossible de lire la copie enregistrée."

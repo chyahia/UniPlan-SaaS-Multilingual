@@ -314,6 +314,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (typeof lastGeneratedSchedule !== 'undefined') {
                         lastGeneratedSchedule = data.schedule; 
                     }
+                    if (typeof refreshUndoButton === 'function') refreshUndoButton();   // يمكن التراجع عن الاستيراد
                 } else {
                     showNotification(data.error || _t("حدث خطأ أثناء الاستيراد"), "error");
                 }

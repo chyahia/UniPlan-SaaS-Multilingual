@@ -300,6 +300,101 @@ def save_last_generation(tenant_id, result_json, saved_at=None):
         db.session.rollback()
 
 
+HISTORY_KEY = 'last_exam_generation_history'
+HISTORY_LIMIT = 5
+
+
+def push_generation_history(tenant_id, label):
+    """يحفظ نسخة من آخر جدول مولَّد قبل تغييره (توليد جديد، تحسين، استبدال، استيراد)، ليمكن التراجع عنه.
+    تُحفظ آخر HISTORY_LIMIT نسخ."""
+    from datetime import datetime
+    try:
+        row = ExamSetting.query.filter_by(key=LAST_GENERATION_KEY, tenant_id=tenant_id).first()
+        if not row or not row.value:
+            return
+        hrow = ExamSetting.query.filter_by(key=HISTORY_KEY, tenant_id=tenant_id).first()
+        try:
+            hist = json.loads(hrow.value) if hrow and hrow.value else []
+        except ValueError:
+            hist = []
+        hist.append({'label': label, 'at': datetime.now().strftime('%Y-%m-%d %H:%M'), 'value': row.value})
+        value = json.dumps(hist[-HISTORY_LIMIT:])
+        if hrow:
+            hrow.value = value
+        else:
+            db.session.add(ExamSetting(key=HISTORY_KEY, value=value, tenant_id=tenant_id))
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+
+
+def _history(tenant_id):
+    hrow = ExamSetting.query.filter_by(key=HISTORY_KEY, tenant_id=tenant_id).first()
+    try:
+        hist = json.loads(hrow.value) if hrow and hrow.value else []
+    except ValueError:
+        hist = []
+    return hrow, (hist if isinstance(hist, list) else [])
+
+
+def undo_info(tenant_id):
+    """{'undo_count': عدد النسخ، 'undo_label': آخر تغيير يمكن التراجع عنه، 'undo_at': وقته}"""
+    _row, hist = _history(tenant_id)
+    last = hist[-1] if hist else {}
+    return {'undo_count': len(hist), 'undo_label': last.get('label', ''), 'undo_at': last.get('at', '')}
+
+
+@exams_generation_bp.route('/exams/api/undo-info', methods=['GET'])
+def undo_info_route():
+    tenant_id = session.get('tenant_id')
+    if not tenant_id:
+        return jsonify({'success': False, 'error': _('غير مصرح')}), 403
+    return jsonify(dict(success=True, **undo_info(tenant_id)))
+
+
+@exams_generation_bp.route('/exams/api/undo-last-change', methods=['POST'])
+def undo_last_change():
+    """يعيد آخر جدول مولَّد إلى ما كان عليه قبل آخر تغيير. والجدول المنشور يُعاد معه إن كان هو الجدول نفسه."""
+    tenant_id = session.get('tenant_id')
+    if not tenant_id:
+        return jsonify({'success': False, 'error': _('غير مصرح')}), 403
+    if get_log_queue(tenant_id).is_running():
+        return jsonify({'success': False, 'error': _('عملية التوزيع تعمل حالياً في قسمك.')}), 400
+    hrow, hist = _history(tenant_id)
+    if not hist:
+        return jsonify({'success': False, 'error': _('لا يوجد تغيير يمكن التراجع عنه.')}), 404
+    snap = hist.pop()
+    try:
+        restored = json.loads(snap['value'])
+    except (ValueError, KeyError, TypeError):
+        return jsonify({'success': False, 'error': _('تعذّرت قراءة النسخة المحفوظة.')}), 500
+    row = ExamSetting.query.filter_by(key=LAST_GENERATION_KEY, tenant_id=tenant_id).first()
+    try:
+        current = json.loads(row.value) if row and row.value else {}
+    except ValueError:
+        current = {}
+    published_updated = False
+    pub_row = ExamSetting.query.filter_by(key='published_exam_schedule', tenant_id=tenant_id).first()
+    if pub_row and pub_row.value and current.get('schedule') is not None and restored.get('schedule') is not None:
+        try:
+            same = json.loads(pub_row.value) == current.get('schedule')
+        except ValueError:
+            same = False
+        if same:
+            pub_row.value = json.dumps(restored['schedule'])
+            flag = ExamSetting.query.filter_by(key='is_exam_published', tenant_id=tenant_id).first()
+            published_updated = bool(flag and flag.value == '1')
+    if row:
+        row.value = snap['value']
+    else:
+        db.session.add(ExamSetting(key=LAST_GENERATION_KEY, value=snap['value'], tenant_id=tenant_id))
+    hrow.value = json.dumps(hist)
+    db.session.commit()
+    restored.update(undo_info(tenant_id))
+    restored.update({'undone_label': snap.get('label', ''), 'published_updated': published_updated})
+    return jsonify(restored)
+
+
 @exams_generation_bp.route('/exams/api/last-generation', methods=['GET'])
 def last_generation():
     """آخر جدول مولَّد (قد يكون غير منشور)، لعرضه عند فتح الصفحة."""
@@ -659,6 +754,7 @@ def background_exam_generation_task(tenant_id, algorithm_choices, algo_params, l
                 "hall_guards": hall_guards_counts(main_settings)
             })
             # 💾 حفظ آخر نتيجة توليد في قاعدة البيانات، حتى لا تضيع بإغلاق الصفحة قبل النشر
+            push_generation_history(tenant_id, _('توليد جديد'))   # يمكن التراجع إلى الجدول السابق
             save_last_generation(tenant_id, result_json)
             log_queue.put(f"DONE:{result_json}")
         else:
@@ -748,6 +844,7 @@ def improve_owner_guarding_route():
                        if before.get(k, 0) != after.get(k, 0)]
     published_updated = False
     if fixed:
+        push_generation_history(tenant_id, _('تحسين الملاحظات المرنة'))
         # الجدول المنشور: يُستبدل إن كان هو الجدول نفسه قبل التحسين
         pub_row = ExamSetting.query.filter_by(key='published_exam_schedule', tenant_id=tenant_id).first()
         if pub_row and pub_row.value:
@@ -770,6 +867,7 @@ def improve_owner_guarding_route():
     data.update({'owner_fixed': fixed, 'owner_left': left, 'published_updated': published_updated,
                  'pattern_changes': pattern_changes if fixed else [], 'improve_summary': improve_summary,
                  'dev_before': round(dev_before, 2), 'dev_after': round(dev_after if fixed else dev_before, 2)})
+    data.update(undo_info(tenant_id))
     return jsonify(data)
 
 
@@ -815,6 +913,7 @@ def replace_guard():
     applied = apply_replacement(data['schedule'], body['uuid'], body['index'], new_guard, expected_old)
     if not applied:
         return jsonify({'success': False, 'error': _('تغيّر الجدول، أعد فتح الصفحة.')}), 409
+    push_generation_history(tenant_id, _('استبدال حارس'))
     exam, date, time = applied
 
     exams_algorithms.set_exam_algorithm_language(session.get('lang', 'ar'))
@@ -844,4 +943,5 @@ def replace_guard():
     save_last_generation(tenant_id, data, saved_at=saved_at)
     data['saved_at'] = saved_at
     data['published_updated'] = published_updated
+    data.update(undo_info(tenant_id))
     return jsonify(data)

@@ -28,7 +28,9 @@ def build_exams_backup(tenant_id):
     days = ExamDay.query.filter_by(tenant_id=tenant_id).all()
 
     return {
-        'settings': [{'key': s.key, 'value': s.value} for s in settings if s.key not in RESIT_SETTING_KEYS],
+        # سجل التراجع لا يدخل النسخة الاحتياطية (نسخ مؤقتة من الجدول)
+        'settings': [{'key': s.key, 'value': s.value} for s in settings
+                     if s.key not in RESIT_SETTING_KEYS and s.key != 'last_exam_generation_history'],
         'rooms': [{'name': r.name, 'type': r.type} for r in rooms],
         'levels': [{'name': l.name} for l in levels],
         # المادة قد ترتبط بعدة مستويات (level_names)، ونحتفظ بـ level_name للتوافق مع النسخ القديمة

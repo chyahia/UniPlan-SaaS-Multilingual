@@ -1102,6 +1102,9 @@ def import_final_excel():
                                     }
                                     final_schedule[exam['date']][exam['time']].append(exam)
         
+        # نسخة من آخر جدول قبل الاستيراد، ليمكن التراجع عنه
+        from app.routes.exams_routes.exams_generation import push_generation_history
+        push_generation_history(tenant_id, _('استيراد الجدول من Excel'))
         setting_sched = ExamSetting.query.filter_by(key='published_exam_schedule', tenant_id=tenant_id).first()
         value_str = json.dumps(final_schedule)
         if setting_sched: setting_sched.value = value_str

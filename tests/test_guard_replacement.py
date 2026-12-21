@@ -126,3 +126,50 @@ def test_candidates_report_removal_and_new_errors():
     assert [c['name'] for c in out['candidates']] == ['ج', 'د']        # ب مشغول في الفترة نفسها
     assert any('[أ]' in m for m in out['removal_notes'])                # أ لم يعد يحرس يومين
     assert out['candidates'][0]['errors'] == [] and out['candidates'][1]['errors']   # د غير متاح يومها
+
+
+# ---------------- التراجع عن آخر تغيير ----------------
+def test_undo_restores_before_replacement_and_published(app, hod, exams_tenant):
+    client, token, _t = hod
+    tid, _data = exams_tenant
+    assert client.post('/exams/api/undo-last-change', json={}, headers={'X-CSRFToken': token}).status_code == 404
+    res = _generate(app, tid)
+    # التوليد الأول لا سابق له: لا تراجع
+    assert client.get('/exams/api/undo-info').json['undo_count'] == 0
+    assert client.post('/exams/api/publish', json=res['schedule'], headers={'X-CSRFToken': token}).json['success']
+    before = _last(app, tid)['schedule']
+    date, time, exam, idx = _first_guarded(res['schedule'])
+    old = exam['guards'][idx]
+    cand = client.post('/exams/api/replace-guard/candidates', json={'uuid': exam['uuid'], 'index': idx},
+                       headers={'X-CSRFToken': token}).json['candidates'][0]['name']
+    r = client.post('/exams/api/replace-guard', json={'uuid': exam['uuid'], 'index': idx, 'old': old, 'new_guard': cand},
+                    headers={'X-CSRFToken': token}).json
+    assert r['undo_count'] == 1 and r['undo_label'] == 'استبدال حارس'
+    u = client.post('/exams/api/undo-last-change', json={}, headers={'X-CSRFToken': token}).json
+    assert u['success'] and u['undone_label'] == 'استبدال حارس' and u['undo_count'] == 0
+    assert u['published_updated'] is True and u['schedule'] == before
+    assert _last(app, tid)['schedule'] == before
+    from app.database import ExamSetting
+    with app.app_context():
+        pub = json.loads(ExamSetting.query.filter_by(key='published_exam_schedule', tenant_id=tid).first().value)
+    assert pub == before
+
+
+def test_undo_after_new_generation_and_history_limit(app, hod, exams_tenant):
+    client, token, _t = hod
+    tid, _data = exams_tenant
+    first = _generate(app, tid)['schedule']
+    _generate(app, tid)
+    info = client.get('/exams/api/undo-info').json
+    assert info['undo_count'] == 1 and info['undo_label'] == 'توليد جديد'
+    u = client.post('/exams/api/undo-last-change', json={}, headers={'X-CSRFToken': token}).json
+    assert u['success'] and u['schedule'] == first
+    from app.routes.exams_routes.exams_generation import push_generation_history, HISTORY_LIMIT
+    with app.app_context():
+        for _i in range(HISTORY_LIMIT + 3):
+            push_generation_history(tid, 'x')
+    assert client.get('/exams/api/undo-info').json['undo_count'] == HISTORY_LIMIT
+    # النسخة الاحتياطية لا تحمل سجل التراجع
+    from app.routes.exams_routes.exams_backup import build_exams_backup
+    with app.app_context():
+        assert all(s['key'] != 'last_exam_generation_history' for s in build_exams_backup(tid)['settings'])

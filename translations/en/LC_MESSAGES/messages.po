@@ -9107,3 +9107,33 @@ msgstr "Ticks “Before the deviation” for every constraint, so all soft const
 
 msgid "(نقص: {s}, قيود صارمة: {h}, قيود مرنة: {f}, انحراف: {d:.2f})"
 msgstr "(Deficit: {s}, Hard constraints: {h}, Soft constraints: {f}, Deviation: {d:.2f})"
+
+msgid "↩️ تراجع"
+msgstr "↩️ Undo"
+
+msgid "تراجع عن: {label} ({at})"
+msgstr "Undo: {label} ({at})"
+
+msgid "سيعود الجدول إلى ما كان عليه قبل: {label} ({at}). متابعة؟"
+msgstr "The timetable will return to what it was before: {label} ({at}). Continue?"
+
+msgid "↩️ تم التراجع عن: {label}"
+msgstr "↩️ Undone: {label}"
+
+msgid "توليد جديد"
+msgstr "New generation"
+
+msgid "تحسين الملاحظات المرنة"
+msgstr "Soft notes improvement"
+
+msgid "استبدال حارس"
+msgstr "Invigilator replacement"
+
+msgid "استيراد الجدول من Excel"
+msgstr "Timetable import from Excel"
+
+msgid "لا يوجد تغيير يمكن التراجع عنه."
+msgstr "There is no change to undo."
+
+msgid "تعذّرت قراءة النسخة المحفوظة."
+msgstr "The saved copy could not be read."

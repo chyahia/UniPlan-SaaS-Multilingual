@@ -778,6 +778,7 @@ function showGenerationResult(data) {
         document.getElementById('generation-results-area').style.display = 'block';
         const improveRow = document.getElementById('improve-owner-row');
         if (improveRow) improveRow.style.display = 'flex';   // زر التحسين يظهر حين يوجد جدول مولَّد
+        if (data.undo_count !== undefined) updateUndoButton(data); else refreshUndoButton();
         displayStatsDashboard(data.stats);
         displayBalanceReport(data.stats.balance_report_data);
         if (data.stats.chart_data) {
@@ -1004,4 +1005,40 @@ function displayReplacementsLog(list) {
         <ul style="margin:6px 0 0; padding-inline-start:20px;">${list.map(r =>
             `<li>${escHtml(r.at)}: ${escHtml(r.date)} (${escHtml(r.time)}) — ${escHtml(r.subject)} [${escHtml(r.level)}]: ${r.old ? escHtml(r.old) : _t('نقص!')} ${arrow} <b>${escHtml(r.new)}</b></li>`).join('')}</ul>`;
     box.style.display = 'block';
+}
+
+// ↩️ التراجع عن آخر تغيير في الجدول المولَّد (توليد جديد، تحسين، استبدال حارس، استيراد من Excel)
+function updateUndoButton(info) {
+    const btn = document.getElementById('undo-last-change-button');
+    if (!btn) return;
+    if (!info || !info.undo_count) { btn.style.display = 'none'; return; }
+    btn.style.display = 'inline-block';
+    btn.textContent = _t('↩️ تراجع') + ` (${info.undo_count})`;
+    btn.title = _t('تراجع عن: {label} ({at})').replace('{label}', info.undo_label || '').replace('{at}', info.undo_at || '');
+    btn.dataset.label = info.undo_label || '';
+    btn.dataset.at = info.undo_at || '';
+}
+
+function refreshUndoButton() {
+    fetch('/exams/api/undo-info').then(r => r.json()).then(updateUndoButton).catch(() => {});
+}
+
+function undoLastChange() {
+    const btn = document.getElementById('undo-last-change-button');
+    const label = btn ? btn.dataset.label : '';
+    const at = btn ? btn.dataset.at : '';
+    if (!confirm(_t('سيعود الجدول إلى ما كان عليه قبل: {label} ({at}). متابعة؟').replace('{label}', label).replace('{at}', at))) return;
+    if (btn) btn.disabled = true;
+    fetch('/exams/api/undo-last-change', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+        .then(res => res.json())
+        .then(res => {
+            if (btn) btn.disabled = false;
+            if (!res.success) { showNotification(res.error || _t('حدث خطأ'), 'error'); refreshUndoButton(); return; }
+            showGenerationResult(res);
+            const logBox = document.getElementById('live-log-box');
+            if (logBox) logBox.innerHTML += `<br><span style="color:#bcaaa4;">${escHtml(_t('↩️ تم التراجع عن: {label}').replace('{label}', res.undone_label || ''))}</span>`;
+            showNotification(_t('↩️ تم التراجع عن: {label}').replace('{label}', res.undone_label || '')
+                + (res.published_updated ? ' ' + _t('وحُدّث الجدول المنشور في حسابات الأساتذة.') : ''), 'success');
+        })
+        .catch(() => { if (btn) btn.disabled = false; showNotification(_t('حدث خطأ في الاتصال'), 'error'); });
 }
