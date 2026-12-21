@@ -8533,3 +8533,18 @@ msgstr "Aucune modification à annuler."
 
 msgid "تعذّرت قراءة النسخة المحفوظة."
 msgstr "Impossible de lire la copie enregistrée."
+
+msgid "تُعاد السلسلة كلها بعدد المحاولات، ويُختار أفضل جدول: الأقل نقصاً ثم أخطاءً صارمة ثم المرن المقدَّم ثم انحرافاً ثم ملاحظاتٍ مرنة. يطول الوقت بقدر العدد."
+msgstr "Toute la séquence est relancée autant de fois et le meilleur planning est retenu : le moins de manques, puis d'erreurs strictes, puis de points souples prioritaires, puis d'écart, puis de remarques souples. La durée croît avec ce nombre."
+
+msgid "🎲 عدد المحاولات:"
+msgstr "🎲 Tentatives :"
+
+msgid "🎲 المحاولة {k} من {n}"
+msgstr "🎲 Tentative {k} sur {n}"
+
+msgid "🎲 نتيجة المحاولة {k}: {cost}"
+msgstr "🎲 Résultat de la tentative {k} : {cost}"
+
+msgid "🏆 اختيرت المحاولة {k} من {n}، وتكلفتها: {cost}"
+msgstr "🏆 La tentative {k} sur {n} a été retenue, avec le coût : {cost}"

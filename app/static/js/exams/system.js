@@ -21,6 +21,8 @@ document.addEventListener('DOMContentLoaded', async () => {
              if (settings.vnsK) document.getElementById('vns-k').value = settings.vnsK;
              const allowSwap = document.getElementById('allow-pinned-swap');
              if (allowSwap) allowSwap.checked = !!settings.allowPinnedSwap;
+             const attemptsInput = document.getElementById('gen-attempts');
+             if (attemptsInput && settings.genAttempts) attemptsInput.value = settings.genAttempts;
         }
     } catch (e) {
         console.error(_t('لم يتم العثور على إعدادات محفوظة مسبقاً للخوارزميات:'), e);
@@ -139,6 +141,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 currentSettings.vnsIter = document.getElementById('vns-iter')?.value;
                 currentSettings.vnsK = document.getElementById('vns-k')?.value;
                 currentSettings.allowPinnedSwap = !!document.getElementById('allow-pinned-swap')?.checked;
+                currentSettings.genAttempts = document.getElementById('gen-attempts')?.value;
                 
 
                 // الخطوة 4: حفظ البيانات النهائية المكتملة السحابية

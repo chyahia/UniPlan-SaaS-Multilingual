@@ -650,82 +650,96 @@ def background_exam_generation_task(tenant_id, algorithm_choices, algo_params, l
         # 🚀 تشغيل مرحلة التوزيع الأولي للمواد 
         # ==============================================================
 
-        if pinned_value:
-            log_queue.put(_("--- 📌 تم العثور على مخطط مواد يدوي (مُثبت)، سيتم اعتماده كلياً وتخطي التوزيع التلقائي للمواد ---"))
-            subject_schedule = align_pinned_times(json.loads(pinned_value), exam_schedule, log_queue)
-            group_mappings = {} 
-        else:
-            log_queue.put(_(">>> بناء جدول المواد المبدئي وتوزيع القاعات (تلقائياً)..."))
-            subject_schedule, group_mappings = _run_initial_subject_placement(
-                settings_for_placement, formatted_subjects, all_levels_list, subject_owners, formatted_halls
-            )
-            
-            if main_settings.get('groupSubjects', False):
-                subject_schedule = run_subject_optimization_phase(
-                    subject_schedule, assignments, all_levels_list, subject_owners, 
-                    settings_for_placement, log_queue, group_mappings, stop_event=stop_event
+        # 🎲 المحاولات المتعددة: تُعاد السلسلة كلها (من توزيع المواد) ويُختار أفضل حل بترتيب التكلفة
+        try:
+            attempts = max(1, min(10, int((algo_params or {}).get('attempts', 1) or 1)))
+        except (TypeError, ValueError):
+            attempts = 1
+        best_overall = None   # (التكلفة، الجدول، رقم المحاولة)
+        for attempt in range(1, attempts + 1):
+            if attempt > 1 and stop_event.is_set():
+                break
+            if attempts > 1:
+                log_queue.put("\n##########################################")
+                log_queue.put(_("🎲 المحاولة {k} من {n}").format(k=attempt, n=attempts))
+                log_queue.put("##########################################")
+            if pinned_value:
+                log_queue.put(_("--- 📌 تم العثور على مخطط مواد يدوي (مُثبت)، سيتم اعتماده كلياً وتخطي التوزيع التلقائي للمواد ---"))
+                subject_schedule = align_pinned_times(json.loads(pinned_value), exam_schedule, log_queue)
+                group_mappings = {} 
+            else:
+                log_queue.put(_(">>> بناء جدول المواد المبدئي وتوزيع القاعات (تلقائياً)..."))
+                subject_schedule, group_mappings = _run_initial_subject_placement(
+                    settings_for_placement, formatted_subjects, all_levels_list, subject_owners, formatted_halls
                 )
+            
+                if main_settings.get('groupSubjects', False):
+                    subject_schedule = run_subject_optimization_phase(
+                        subject_schedule, assignments, all_levels_list, subject_owners, 
+                        settings_for_placement, log_queue, group_mappings, stop_event=stop_event
+                    )
 
-        locked_guards = set()
-        sorted_dates = sorted(exam_schedule.keys())
-        date_map = build_date_map(sorted_dates, main_settings)
-        duty_patterns = main_settings.get('dutyPatterns', {})
+            locked_guards = set()
+            sorted_dates = sorted(exam_schedule.keys())
+            date_map = build_date_map(sorted_dates, main_settings)
+            duty_patterns = main_settings.get('dutyPatterns', {})
 
-        for day in subject_schedule.values():
-            for slot in day.values():
-                for exam in slot:
-                    if 'uuid' not in exam:
-                        exam['uuid'] = str(uuid.uuid4())
-
-        if main_settings.get('assignOwnerAsGuard', False):
-            prof_last_exam = {}
             for day in subject_schedule.values():
                 for slot in day.values():
                     for exam in slot:
-                        owner = exam.get('professor')
-                        if owner and owner != 'غير محدد':
-                            exam_date_time_str = f"{exam['date']} {exam['time'].split('-')[0]}"
-                            if owner not in prof_last_exam or exam_date_time_str > prof_last_exam[owner]['datetime_str']:
-                                prof_last_exam[owner] = {'exam': exam, 'datetime_str': exam_date_time_str}
-            
-            unavailable_days = main_settings.get('unavailableDays', {})
-            for owner, data in prof_last_exam.items():
-                exam_to_lock = data['exam']
-                if exam_to_lock['date'] not in unavailable_days.get(owner, []):
-                    locked_guards.add((exam_to_lock['uuid'], owner))
+                        if 'uuid' not in exam:
+                            exam['uuid'] = str(uuid.uuid4())
 
-        # ==============================================================
-        # ⚙️ تشغيل سلسلة الخوارزميات (Pipeline)
-        # ==============================================================
+            if main_settings.get('assignOwnerAsGuard', False):
+                prof_last_exam = {}
+                for day in subject_schedule.values():
+                    for slot in day.values():
+                        for exam in slot:
+                            owner = exam.get('professor')
+                            if owner and owner != 'غير محدد':
+                                exam_date_time_str = f"{exam['date']} {exam['time'].split('-')[0]}"
+                                if owner not in prof_last_exam or exam_date_time_str > prof_last_exam[owner]['datetime_str']:
+                                    prof_last_exam[owner] = {'exam': exam, 'datetime_str': exam_date_time_str}
+            
+                unavailable_days = main_settings.get('unavailableDays', {})
+                for owner, data in prof_last_exam.items():
+                    exam_to_lock = data['exam']
+                    if exam_to_lock['date'] not in unavailable_days.get(owner, []):
+                        locked_guards.add((exam_to_lock['uuid'], owner))
+
+            # ==============================================================
+            # ⚙️ تشغيل سلسلة الخوارزميات (Pipeline)
+            # ==============================================================
         
-        # البناء المبدئي للحراسة يكتمل دائماً (سريع)، ليكون عند الإيقاف حلٌّ كامل يُعرض
-        current_schedule = complete_schedule_with_guards(
-            subject_schedule, main_settings, all_professors, assignments, 
-            all_levels_list, duty_patterns, date_map, all_subjects_list, locked_guards, None, log_queue
-        )
-        note = target_adjustment_note(main_settings, current_schedule, all_professors)
-        if note:
-            log_queue.put(note)
+            # البناء المبدئي للحراسة يكتمل دائماً (سريع)، ليكون عند الإيقاف حلٌّ كامل يُعرض
+            current_schedule = complete_schedule_with_guards(
+                subject_schedule, main_settings, all_professors, assignments, 
+                all_levels_list, duty_patterns, date_map, all_subjects_list, locked_guards, None, log_queue
+            )
+            note = target_adjustment_note(main_settings, current_schedule, all_professors)
+            if note:
+                log_queue.put(note)
 
-        best_schedule = current_schedule
+            best_schedule = current_schedule
         
-        for algo in algorithm_choices:
-            if stop_event.is_set(): break
+            for algo in algorithm_choices:
+                if stop_event.is_set(): break
             
-            log_queue.put(f"\n==========================================")
-            log_queue.put(_("🚀 بدء تشغيل مرحلة: {algo}").format(algo=algo.upper()))
-            log_queue.put(f"==========================================")
+                log_queue.put(f"\n==========================================")
+                log_queue.put(_("🚀 بدء تشغيل مرحلة: {algo}").format(algo=algo.upper()))
+                log_queue.put(f"==========================================")
             
-            if algo == 'unified':
-                # المحرك الشامل قد ينقل امتحاناً إلى فترة أخرى: يحتاج هيكل أيام الامتحان
-                best_schedule, _dummy = run_unified_lns_optimizer(best_schedule, dict(main_settings, examSchedule=exam_schedule), all_professors, assignments, duty_patterns, date_map, all_subjects_list, log_queue, all_levels_list, locked_guards, stop_event)
-            elif algo == 'lns':
-                best_schedule, _d1, _d2, _d3 = run_large_neighborhood_search(best_schedule, main_settings, all_professors, duty_patterns, date_map, log_q=log_queue, locked_guards=locked_guards, stop_event=stop_event)
-            elif algo == 'vns':
-                best_schedule, _d1, _d2, _d3 = run_variable_neighborhood_search(best_schedule, main_settings, all_professors, duty_patterns, date_map, log_q=log_queue, locked_guards=locked_guards, stop_event=stop_event)
+                if algo == 'unified':
+                    # المحرك الشامل قد ينقل امتحاناً إلى فترة أخرى: يحتاج هيكل أيام الامتحان
+                    best_schedule, _dummy = run_unified_lns_optimizer(best_schedule, dict(main_settings, examSchedule=exam_schedule), all_professors, assignments, duty_patterns, date_map, all_subjects_list, log_queue, all_levels_list, locked_guards, stop_event)
+                elif algo == 'lns':
+                    best_schedule, _d1, _d2, _d3 = run_large_neighborhood_search(best_schedule, main_settings, all_professors, duty_patterns, date_map, log_q=log_queue, locked_guards=locked_guards, stop_event=stop_event)
+                elif algo == 'vns':
+                    best_schedule, _d1, _d2, _d3 = run_variable_neighborhood_search(best_schedule, main_settings, all_professors, duty_patterns, date_map, log_q=log_queue, locked_guards=locked_guards, stop_event=stop_event)
             
 
-        if best_schedule:
+            if not best_schedule:
+                continue
             if stop_event.is_set():
                 # عند الإيقاف: نعرض أفضل حل وُجد حتى لحظته بدل ضياع النتيجة
                 log_queue.put(_("\n🛑 تم إيقاف البحث بطلبك. يُعرض أفضل حل وُجد حتى لحظة الإيقاف."))
@@ -743,6 +757,17 @@ def background_exam_generation_task(tenant_id, algorithm_choices, algo_params, l
                 log_queue.put(_("ℹ️ حراسة المادة (الأستاذ يحرس امتحان مادته بدل امتحان آخر في الفترة نفسها): عدد الحالات المُصلحة {fixed}، والباقية {left}.").format(fixed=owner_fixed, left=owner_left))
             final_cost = calculate_cost(best_schedule, main_settings, all_professors, duty_patterns, date_map)
             log_queue.put(_("✓ اكتمل جبر النقص. النتيجة النهائية: {cost}").format(cost=format_cost_tuple(final_cost)))
+            if attempts > 1:
+                log_queue.put(_("🎲 نتيجة المحاولة {k}: {cost}").format(k=attempt, cost=format_cost_tuple(final_cost)))
+            if best_overall is None or final_cost < best_overall[0]:
+                best_overall = (final_cost, best_schedule, attempt)
+
+        best_schedule = best_overall[1] if best_overall else None
+        if best_overall and attempts > 1:
+            log_queue.put(_("🏆 اختيرت المحاولة {k} من {n}، وتكلفتها: {cost}").format(
+                k=best_overall[2], n=attempts, cost=format_cost_tuple(best_overall[0])))
+
+        if best_schedule:
             
             stats_dashboard, violations_report = build_generation_results(best_schedule, main_settings, all_professors, all_subjects_list, _)
 

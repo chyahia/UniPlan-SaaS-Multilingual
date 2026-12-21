@@ -30,7 +30,8 @@ function startGeneration() {
             lnsDestroy: document.getElementById('lns-destroy').value,
             vnsIter: document.getElementById('vns-iter').value,
             vnsK: document.getElementById('vns-k').value,
-            allowPinnedSwap: !!document.getElementById('allow-pinned-swap')?.checked
+            allowPinnedSwap: !!document.getElementById('allow-pinned-swap')?.checked,
+            attempts: Math.max(1, Math.min(10, parseInt(document.getElementById('gen-attempts')?.value) || 1))
         }
     };
     

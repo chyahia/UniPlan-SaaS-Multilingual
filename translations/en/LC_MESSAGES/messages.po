@@ -9137,3 +9137,18 @@ msgstr "There is no change to undo."
 
 msgid "تعذّرت قراءة النسخة المحفوظة."
 msgstr "The saved copy could not be read."
+
+msgid "تُعاد السلسلة كلها بعدد المحاولات، ويُختار أفضل جدول: الأقل نقصاً ثم أخطاءً صارمة ثم المرن المقدَّم ثم انحرافاً ثم ملاحظاتٍ مرنة. يطول الوقت بقدر العدد."
+msgstr "The whole sequence is run this many times and the best timetable is kept: least shortage, then hard errors, then priority soft points, then deviation, then soft notes. The time grows with the number."
+
+msgid "🎲 عدد المحاولات:"
+msgstr "🎲 Attempts:"
+
+msgid "🎲 المحاولة {k} من {n}"
+msgstr "🎲 Attempt {k} of {n}"
+
+msgid "🎲 نتيجة المحاولة {k}: {cost}"
+msgstr "🎲 Result of attempt {k}: {cost}"
+
+msgid "🏆 اختيرت المحاولة {k} من {n}، وتكلفتها: {cost}"
+msgstr "🏆 Attempt {k} of {n} was chosen, with cost: {cost}"
