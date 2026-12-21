@@ -9152,3 +9152,45 @@ msgstr "🎲 Result of attempt {k}: {cost}"
 
 msgid "🏆 اختيرت المحاولة {k} من {n}، وتكلفتها: {cost}"
 msgstr "🏆 Attempt {k} of {n} was chosen, with cost: {cost}"
+
+msgid "⛔ {prof}: لا يجد من أيام الامتحان المتاحة (بعد أيام غيابه) ما يطلبه نمط أيامه «{pattern}»، فسيظهر خطأ صارم في نمطه."
+msgstr "⛔ {prof}: the available exam days (after their absence days) are not enough for their day pattern “{pattern}”, so a hard error will appear in their pattern."
+
+msgid "⛔ {prof}: لا يجد يومين متتاليين متاحين (بعد أيام غيابه) لنمط «{pattern}»، فسيظهر خطأ صارم في نمطه."
+msgstr "⛔ {prof}: there are no two consecutive available days (after their absence days) for the “{pattern}” pattern, so a hard error will appear in their pattern."
+
+msgid "⛔ {prof}: قيد «بداية العمل ونهايته» لا يتحقق كله: نمط أيامه «{pattern}» لا يتسع لأكثر من {cap} فترات، وحراساته {n} على الأقل، فتبقى {k} مخالفة على الأقل. اجعل نمط أيامه أوسع، أو أنقص حراساته."
+msgstr "⛔ {prof}: the “Start and end of work” constraint cannot be fully met: the day pattern “{pattern}” holds at most {cap} periods and they have at least {n} duties, so at least {k} breach(es) will remain. Widen their day pattern or reduce their duties."
+
+msgid "⚠️ {prof}: قيد «بداية العمل ونهايته» لا يتحقق كله إن أُعطي {n} حراسات أو أكثر، لأن نمط أيامه «{pattern}» لا يتسع لأكثر من {cap} فترات."
+msgstr "⚠️ {prof}: the “Start and end of work” constraint cannot be fully met if they get {n} duties or more, because the day pattern “{pattern}” holds at most {cap} periods."
+
+msgid "⚠️ {prof}: له امتحانات مواد في {n} أيام (منها {a} في أيام غيابه)، ونمط أيامه «{pattern}» لا يتسع لحراستها كلها، فتبقى {k} ملاحظة «كفاءة الحضور» على الأقل."
+msgstr "⚠️ {prof}: has subject exams on {n} days ({a} of them on absence days), and the day pattern “{pattern}” cannot cover them all, so at least {k} “Attendance efficiency” note(s) will remain."
+
+msgid "🔍 فحص ما قبل التوليد (ما لا يمكن تحقيقه كله بالإعدادات الحالية):"
+msgstr "🔍 Pre-generation check (what cannot be fully met with the current settings):"
+
+msgid "🔍 فحص الإعدادات"
+msgstr "🔍 Check settings"
+
+msgid "يكشف قبل التوليد ما لا يمكن تحقيقه بإعداداتك الحالية مهما فعلت الخوارزمية"
+msgstr "Shows, before generation, what cannot be met with your current settings whatever the algorithm does"
+
+msgid "🔍 فحص الإعدادات قبل التوليد:"
+msgstr "🔍 Settings check before generation:"
+
+msgid "لم تُعدّ أيام الامتحانات وفتراتها بعد."
+msgstr "The exam days and periods have not been set yet."
+
+msgid "✅ لم يُعثر على تعارض ظاهر: ما في الإعدادات ممكن التحقيق من حيث المبدأ."
+msgstr "✅ No apparent conflict: the settings can in principle be met."
+
+msgid "ℹ️ مخطط المواد غير مثبَّت: لا تُعرف أيام المواد قبل التوليد، فلا يُفحص «كفاءة الحضور»."
+msgstr "ℹ️ The subject plan is not pinned: subject days are unknown before generation, so “Attendance efficiency” is not checked."
+
+msgid "🔍 وُجدت {n} ملاحظة في الإعدادات، انظر شاشة المتابعة."
+msgstr "🔍 {n} note(s) found in the settings; see the monitoring screen."
+
+msgid "✅ لم يُعثر على تعارض ظاهر في الإعدادات."
+msgstr "✅ No apparent conflict in the settings."

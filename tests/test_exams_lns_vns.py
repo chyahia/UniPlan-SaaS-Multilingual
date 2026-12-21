@@ -394,3 +394,42 @@ def test_all_soft_priority_swaps_deviation_and_soft_in_the_log():
     assert isinstance(some, AllPriorityCost)
     part = calculate_cost(s, {'softPriority': ['boundary']}, profs, {}, dm)
     assert not isinstance(part, AllPriorityCost) and 'مقدَّمة' in format_cost_tuple(part)
+
+
+# ---------------- فحص ما قبل التوليد ----------------
+def _days3():
+    slot = lambda t: {'time': t, 'primary_levels': ['م'], 'reserve_levels': []}
+    return {d: [slot('08:00'), slot('10:00'), slot('12:00')] for d in ('2027-01-03', '2027-01-04', '2027-01-05')}
+
+
+def test_pre_check_boundary_certain_and_conditional():
+    from app.services.exams_algorithms import pre_generation_check
+    base = {'dutyPatterns': {'أ': 'consecutive_strict'}, 'noFirstSlotFirstDay': ['أ'], 'noLastSlotLastDay': ['أ'],
+            'enableCustomTargets': True}
+    six = pre_generation_check(dict(base, customTargetPatterns=[{'count': 3, 'large': 3, 'other': 3}]), _days3(), ['أ'])
+    assert len(six) == 1 and six[0][0] == 'error' and 'فتبقى 2 مخالفة' in six[0][1]
+    mixed = pre_generation_check(dict(base, customTargetPatterns=[{'count': 2, 'large': 2, 'other': 2},
+                                                                  {'count': 1, 'large': 3, 'other': 2}]), _days3(), ['أ'])
+    assert len(mixed) == 1 and mixed[0][0] == 'warn' and 'إن أُعطي 5 حراسات' in mixed[0][1]
+    # نمط أوسع (3 أيام): لا ملاحظة
+    wide = dict(base, dutyPatterns={'أ': 'flexible_3_days'}, customTargetPatterns=[{'count': 3, 'large': 3, 'other': 3}])
+    assert pre_generation_check(wide, _days3(), ['أ']) == []
+
+
+def test_pre_check_day_patterns_and_attendance():
+    from app.services.exams_algorithms import pre_generation_check
+    days = _days3()
+    gone = {'unavailableDays': {'أ': ['2027-01-03', '2027-01-04']}}
+    assert pre_generation_check(gone, days, ['أ'])[0][0] == 'error'   # مرن يومان ويوم واحد متاح
+    apart = {'dutyPatterns': {'أ': 'consecutive_strict'}, 'unavailableDays': {'أ': ['2027-01-04']}}
+    assert 'يومين متتاليين' in pre_generation_check(apart, days, ['أ'])[0][1]
+    pinned = {'2027-01-03': {'08:00': [{'professor': 'ب'}]}, '2027-01-05': {'08:00': [{'professor': 'ب'}]}}
+    att = pre_generation_check({'dutyPatterns': {'ب': 'consecutive_strict'}}, days, ['ب'], pinned)
+    assert len(att) == 1 and att[0][0] == 'warn' and 'كفاءة الحضور' in att[0][1]
+    assert pre_generation_check({'dutyPatterns': {'ب': 'flexible_2_days'}}, days, ['ب'], pinned) == []
+
+
+def test_pre_check_route(app, hod):
+    client, token, tid = hod
+    r = client.get('/exams/api/pre-check').json
+    assert r['success'] and r['items'] == [] and r['has_days'] is False

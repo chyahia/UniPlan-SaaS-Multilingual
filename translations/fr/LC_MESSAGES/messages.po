@@ -8548,3 +8548,45 @@ msgstr "🎲 Résultat de la tentative {k} : {cost}"
 
 msgid "🏆 اختيرت المحاولة {k} من {n}، وتكلفتها: {cost}"
 msgstr "🏆 La tentative {k} sur {n} a été retenue, avec le coût : {cost}"
+
+msgid "⛔ {prof}: لا يجد من أيام الامتحان المتاحة (بعد أيام غيابه) ما يطلبه نمط أيامه «{pattern}»، فسيظهر خطأ صارم في نمطه."
+msgstr "⛔ {prof} : les jours d'examen disponibles (après ses jours d'absence) ne suffisent pas à son modèle de jours « {pattern} » ; une erreur stricte apparaîtra dans son modèle."
+
+msgid "⛔ {prof}: لا يجد يومين متتاليين متاحين (بعد أيام غيابه) لنمط «{pattern}»، فسيظهر خطأ صارم في نمطه."
+msgstr "⛔ {prof} : aucun couple de jours consécutifs disponibles (après ses jours d'absence) pour le modèle « {pattern} » ; une erreur stricte apparaîtra dans son modèle."
+
+msgid "⛔ {prof}: قيد «بداية العمل ونهايته» لا يتحقق كله: نمط أيامه «{pattern}» لا يتسع لأكثر من {cap} فترات، وحراساته {n} على الأقل، فتبقى {k} مخالفة على الأقل. اجعل نمط أيامه أوسع، أو أنقص حراساته."
+msgstr "⛔ {prof} : la contrainte « Début et fin du travail » ne peut être entièrement respectée : le modèle de jours « {pattern} » ne contient au plus que {cap} séances et il a au moins {n} surveillances ; il restera au moins {k} manquement(s). Élargissez son modèle de jours ou réduisez ses surveillances."
+
+msgid "⚠️ {prof}: قيد «بداية العمل ونهايته» لا يتحقق كله إن أُعطي {n} حراسات أو أكثر، لأن نمط أيامه «{pattern}» لا يتسع لأكثر من {cap} فترات."
+msgstr "⚠️ {prof} : la contrainte « Début et fin du travail » ne peut être entièrement respectée s'il reçoit {n} surveillances ou plus, car le modèle de jours « {pattern} » ne contient au plus que {cap} séances."
+
+msgid "⚠️ {prof}: له امتحانات مواد في {n} أيام (منها {a} في أيام غيابه)، ونمط أيامه «{pattern}» لا يتسع لحراستها كلها، فتبقى {k} ملاحظة «كفاءة الحضور» على الأقل."
+msgstr "⚠️ {prof} : a des examens de ses matières sur {n} jours (dont {a} jours d'absence), et le modèle de jours « {pattern} » ne peut tous les couvrir ; il restera au moins {k} remarque(s) « Présence »."
+
+msgid "🔍 فحص ما قبل التوليد (ما لا يمكن تحقيقه كله بالإعدادات الحالية):"
+msgstr "🔍 Vérification avant génération (ce qui ne peut être entièrement respecté avec les réglages actuels) :"
+
+msgid "🔍 فحص الإعدادات"
+msgstr "🔍 Vérifier les réglages"
+
+msgid "يكشف قبل التوليد ما لا يمكن تحقيقه بإعداداتك الحالية مهما فعلت الخوارزمية"
+msgstr "Indique, avant la génération, ce qui ne peut être respecté avec vos réglages actuels, quoi que fasse l'algorithme"
+
+msgid "🔍 فحص الإعدادات قبل التوليد:"
+msgstr "🔍 Vérification des réglages avant génération :"
+
+msgid "لم تُعدّ أيام الامتحانات وفتراتها بعد."
+msgstr "Les jours et séances d'examen ne sont pas encore définis."
+
+msgid "✅ لم يُعثر على تعارض ظاهر: ما في الإعدادات ممكن التحقيق من حيث المبدأ."
+msgstr "✅ Aucun conflit apparent : les réglages sont réalisables en principe."
+
+msgid "ℹ️ مخطط المواد غير مثبَّت: لا تُعرف أيام المواد قبل التوليد، فلا يُفحص «كفاءة الحضور»."
+msgstr "ℹ️ Le plan des matières n'est pas fixé : les jours des matières sont inconnus avant la génération, donc la « Présence » n'est pas vérifiée."
+
+msgid "🔍 وُجدت {n} ملاحظة في الإعدادات، انظر شاشة المتابعة."
+msgstr "🔍 {n} remarque(s) trouvée(s) dans les réglages ; voir l'écran de suivi."
+
+msgid "✅ لم يُعثر على تعارض ظاهر في الإعدادات."
+msgstr "✅ Aucun conflit apparent dans les réglages."

@@ -18,7 +18,7 @@ from app.services.exams_algorithms import (
     run_large_neighborhood_search, run_variable_neighborhood_search,
     desperation_repair_pass, calculate_cost, format_cost_tuple, generate_violation_report,
     build_date_map, named_targets, professor_reductions, reduce_pattern, reduced_targets,
-    target_adjustment_note, improve_owner_guarding, soft_weights, improve_soft_notes
+    target_adjustment_note, improve_owner_guarding, soft_weights, improve_soft_notes, pre_generation_check
 )
 
 # 🌟 استدعاء أدوات السحابة (Celery و Redis)
@@ -344,6 +344,29 @@ def undo_info(tenant_id):
     return {'undo_count': len(hist), 'undo_label': last.get('label', ''), 'undo_at': last.get('at', '')}
 
 
+@exams_generation_bp.route('/exams/api/pre-check', methods=['GET'])
+def pre_check_route():
+    """زر «🔍 فحص الإعدادات»: ما لا يمكن تحقيقه بالإعدادات الحالية، قبل التوليد."""
+    from app.services import exams_algorithms
+    tenant_id = session.get('tenant_id')
+    if not tenant_id:
+        return jsonify({'success': False, 'error': _('غير مصرح')}), 403
+    exams_algorithms.set_exam_algorithm_language(session.get('lang', 'ar'))
+    main_settings, all_professors, _subjects = _replacement_context(tenant_id)
+
+    def load(key):
+        row = ExamSetting.query.filter_by(key=key, tenant_id=tenant_id).first()
+        try:
+            return json.loads(row.value) if row and row.value else None
+        except ValueError:
+            return None
+    exam_schedule = load('exam_schedule') or {}
+    pinned = load('pinned_subject_schedule')
+    items = pre_generation_check(main_settings, exam_schedule, all_professors, pinned)
+    return jsonify({'success': True, 'items': [{'level': lv, 'text': t} for lv, t in items],
+                    'pinned': bool(pinned), 'has_days': bool(exam_schedule)})
+
+
 @exams_generation_bp.route('/exams/api/undo-info', methods=['GET'])
 def undo_info_route():
     tenant_id = session.get('tenant_id')
@@ -615,6 +638,17 @@ def background_exam_generation_task(tenant_id, algorithm_choices, algo_params, l
 
             pinned_row = ExamSetting.query.filter_by(key='pinned_subject_schedule', tenant_id=tenant_id).first()
             pinned_value = pinned_row.value if pinned_row else None
+
+        # 🔍 فحص ما قبل التوليد: ما لا يمكن تحقيقه بالإعدادات الحالية
+        try:
+            checks = pre_generation_check(main_settings, exam_schedule, all_professors,
+                                          json.loads(pinned_value) if pinned_value else None)
+        except Exception:
+            checks = []
+        if checks:
+            log_queue.put(_("🔍 فحص ما قبل التوليد (ما لا يمكن تحقيقه كله بالإعدادات الحالية):"))
+            for _level, text in checks:
+                log_queue.put(text)
 
 # ==============================================================
         # 🛠️ تنسيق البيانات لتطابق الخوارزميات الأصلية

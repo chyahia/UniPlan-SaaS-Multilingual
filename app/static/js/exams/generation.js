@@ -1043,3 +1043,25 @@ function undoLastChange() {
         })
         .catch(() => { if (btn) btn.disabled = false; showNotification(_t('حدث خطأ في الاتصال'), 'error'); });
 }
+
+// 🔍 فحص الإعدادات قبل التوليد: يُعرض في شاشة المتابعة
+function runPreCheck() {
+    const btn = document.getElementById('btn-pre-check');
+    if (btn) btn.disabled = true;
+    fetch('/exams/api/pre-check').then(r => r.json()).then(res => {
+        if (btn) btn.disabled = false;
+        if (!res.success) { showNotification(res.error || _t('حدث خطأ'), 'error'); return; }
+        const logBox = document.getElementById('live-log-box');
+        const items = res.items || [];
+        let html = `<br><b style="color:#90caf9;">${escHtml(_t('🔍 فحص الإعدادات قبل التوليد:'))}</b>`;
+        if (!res.has_days) html += `<br><span style="color:#ffd54f;">${escHtml(_t('لم تُعدّ أيام الامتحانات وفتراتها بعد.'))}</span>`;
+        else if (!items.length) html += `<br><span style="color:#a5d6a7;">${escHtml(_t('✅ لم يُعثر على تعارض ظاهر: ما في الإعدادات ممكن التحقيق من حيث المبدأ.'))}</span>`;
+        items.forEach(it => {
+            html += `<br><span style="color:${it.level === 'error' ? '#ef9a9a' : '#ffd54f'};">${escHtml(it.text)}</span>`;
+        });
+        if (!res.pinned) html += `<br><span style="color:#b0bec5;">${escHtml(_t('ℹ️ مخطط المواد غير مثبَّت: لا تُعرف أيام المواد قبل التوليد، فلا يُفحص «كفاءة الحضور».'))}</span>`;
+        if (logBox) { logBox.innerHTML += html; logBox.scrollTop = logBox.scrollHeight; }
+        showNotification(items.length ? _t('🔍 وُجدت {n} ملاحظة في الإعدادات، انظر شاشة المتابعة.').replace('{n}', items.length)
+                                      : _t('✅ لم يُعثر على تعارض ظاهر في الإعدادات.'), items.some(i => i.level === 'error') ? 'error' : 'success');
+    }).catch(() => { if (btn) btn.disabled = false; showNotification(_t('حدث خطأ في الاتصال'), 'error'); });
+}

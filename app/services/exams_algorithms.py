@@ -2849,6 +2849,104 @@ def improve_soft_notes(schedule, settings, all_professors, duty_patterns, date_m
     return schedule, summary, start_cost[2], cur_cost[2]
 
 
+DAY_PATTERN_DAYS = {'one_day_only': 1, 'flexible_2_days': 2, 'consecutive_strict': 2, 'flexible_3_days': 3}
+
+
+def _pattern_label(pattern):
+    return {'one_day_only': _('يوم واحد فقط'), 'flexible_2_days': _('مرن (يومان)'),
+            'consecutive_strict': _('يومان متتاليان (إلزامي)'), 'flexible_3_days': _('مرن (2 أو 3 أيام)'),
+            'unlimited': _('غير محدد (بدون قيود)')}.get(pattern, pattern)
+
+
+def pre_generation_check(settings, exam_schedule, all_professors, pinned_schedule=None):
+    """فحص ما قبل التوليد: ما لا يمكن تحقيقه بالإعدادات الحالية مهما فعلت الخوارزمية.
+    يعيد [(المستوى، النص)]: «error» مؤكَّد، و«warn» مشروط أو محتمل.
+    - نمط الأيام: لا يجد الأستاذ من الأيام المتاحة (بعد غيابه) ما يطلبه نمطه.
+    - بداية العمل ونهايته (الحراسة): فترات أيامه لا تتسع لحراساته مع ترك الفترة الحدّية.
+    - كفاءة الحضور (مع مخطط مواد مثبَّت): أيام موادّه أكثر مما يتسع له نمطه، أو في أيام غيابه."""
+    out = []
+    days = sorted(d for d, slots in (exam_schedule or {}).items()
+                  if any(s.get('primary_levels') or s.get('reserve_levels') for s in (slots or [])))
+    if not days:
+        return out
+    slots = {d: len(exam_schedule[d]) for d in days}
+    dm = build_date_map(days, settings)
+    pats = settings.get('dutyPatterns') or {}
+    unav = settings.get('unavailableDays') or {}
+    sw = soft_weights(settings)
+    first_set, last_set = boundary_flags(settings)
+    named = named_targets(settings)
+    red = reduced_targets(settings)[0]
+    totals = []
+    if settings.get('enableCustomTargets'):
+        for pt in settings.get('customTargetPatterns') or []:
+            try:
+                if int(pt.get('count', 0)) > 0:
+                    totals.append(int(pt.get('large', 0)) + int(pt.get('other', 0)))
+            except (TypeError, ValueError):
+                continue
+    if not totals:
+        try:
+            totals = [int(settings.get('maxShifts') or 0)] if int(settings.get('maxShifts') or 0) > 0 else []
+        except (TypeError, ValueError):
+            totals = []
+    subj_days = defaultdict(set)
+    for day, by_time in (pinned_schedule or {}).items():
+        for exams in (by_time or {}).values():
+            for e in exams or []:
+                owner = str(e.get('professor') or '').strip()
+                if owner:
+                    subj_days[owner].add(day)
+
+    def adjacent_pairs(ds):
+        return [(a, b) for a, b in zip(ds, ds[1:]) if dm.get(b, 0) - dm.get(a, 0) == 1]
+
+    for p in all_professors:
+        pat = pats.get(p, 'flexible_2_days')
+        n_days = DAY_PATTERN_DAYS.get(pat)
+        avail = [d for d in days if d not in (unav.get(p) or [])]
+        label = _pattern_label(pat)
+        # 1. نمط الأيام
+        if (pat == 'one_day_only' and not avail) or (pat in ('flexible_2_days', 'consecutive_strict', 'flexible_3_days')
+                                                     and len(avail) < 2):
+            out.append(('error', _("⛔ {prof}: لا يجد من أيام الامتحان المتاحة (بعد أيام غيابه) ما يطلبه نمط أيامه «{pattern}»، فسيظهر خطأ صارم في نمطه.").format(prof=p, pattern=label)))
+            continue
+        if pat == 'consecutive_strict' and not adjacent_pairs(avail):
+            out.append(('error', _("⛔ {prof}: لا يجد يومين متتاليين متاحين (بعد أيام غيابه) لنمط «{pattern}»، فسيظهر خطأ صارم في نمطه.").format(prof=p, pattern=label)))
+            continue
+        # 2. بداية العمل ونهايته (الحراسة)
+        nflags = int(p in first_set) + int(p in last_set)
+        if nflags and sw['boundary'] and n_days:
+            if pat == 'consecutive_strict':
+                cap = max(slots[a] + slots[b] for a, b in adjacent_pairs(avail))
+            else:
+                cap = sum(sorted((slots[d] for d in avail), reverse=True)[:n_days])
+            free = cap - nflags
+            counts = [sum(named[p])] if p in named else ([sum(red[p])] if p in red else totals)
+            if counts and min(counts) > free:
+                out.append(('error', _("⛔ {prof}: قيد «بداية العمل ونهايته» لا يتحقق كله: نمط أيامه «{pattern}» لا يتسع لأكثر من {cap} فترات، وحراساته {n} على الأقل، فتبقى {k} مخالفة على الأقل. اجعل نمط أيامه أوسع، أو أنقص حراساته.").format(
+                    prof=p, pattern=label, cap=cap, n=min(counts), k=min(nflags, min(counts) - free))))
+            elif counts and max(counts) > free:
+                out.append(('warn', _("⚠️ {prof}: قيد «بداية العمل ونهايته» لا يتحقق كله إن أُعطي {n} حراسات أو أكثر، لأن نمط أيامه «{pattern}» لا يتسع لأكثر من {cap} فترات.").format(
+                    prof=p, n=free + 1, pattern=label, cap=cap)))
+        # 3. كفاءة الحضور (مع مخطط مواد مثبَّت)
+        if pinned_schedule and sw['attendance'] and subj_days.get(p):
+            sd = sorted(subj_days[p])
+            absent = [d for d in sd if d in (unav.get(p) or [])]
+            ok = [d for d in sd if d not in absent]
+            if pat == 'consecutive_strict':
+                coverable = 2 if adjacent_pairs(ok) else min(1, len(ok))
+            elif n_days:
+                coverable = min(n_days, len(ok))
+            else:
+                coverable = len(ok)
+            k = len(absent) + max(0, len(ok) - coverable)
+            if k:
+                out.append(('warn', _("⚠️ {prof}: له امتحانات مواد في {n} أيام (منها {a} في أيام غيابه)، ونمط أيامه «{pattern}» لا يتسع لحراستها كلها، فتبقى {k} ملاحظة «كفاءة الحضور» على الأقل.").format(
+                    prof=p, n=len(sd), a=len(absent), pattern=label, k=k)))
+    return out
+
+
 def generate_violation_report(schedule, settings, all_professors):
     """تحليل شامل ودقيق لجميع قيود الجدول (الصارمة والمرنة)"""
     strict_errors = []
