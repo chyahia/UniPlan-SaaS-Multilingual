@@ -243,6 +243,51 @@
         </div>
     </div>
 
+    <!-- 5ب. أيام غياب الأستاذ (قيد صارم) -->
+    <div class="col-md-12 mt-4">
+        <div class="card border-danger shadow-sm h-100">
+            <div class="card-header bg-danger text-white fw-bold">{{ _('🚫 أيام غياب الأستاذ (قيد صارم: لا تُبرمج مادته فيها)') }}</div>
+            <div class="card-body">
+                {% if db.schedule %}
+                <form method="POST" class="mb-3" onsubmit="silentSubmit(event, this)">
+                    <input type="hidden" name="action" value="add_absence">
+                    <div class="d-flex flex-wrap gap-3 align-items-center">
+                        <select class="form-select w-auto" name="teacher" required>
+                            <option value="">{{ _('اختر أستاذاً...') }}</option>
+                            {% for t in db.teachers %}<option value="{{ t }}">{{ t }}</option>{% endfor %}
+                        </select>
+                        {% for d in db.schedule.keys()|sort %}
+                        <label class="form-check-label d-flex align-items-center gap-1"><input type="checkbox" class="form-check-input" name="days" value="{{ d }}"> {{ d }}</label>
+                        {% endfor %}
+                        <button type="submit" class="btn btn-outline-danger fw-bold text-nowrap">{{ _('➕ تسجيل الغياب') }}</button>
+                    </div>
+                </form>
+                {% else %}
+                <div class="text-muted mb-2">{{ _('أضف أيام الاستدراك أولاً في «الأيام والأوقات».') }}</div>
+                {% endif %}
+                <hr>
+                <div class="d-flex flex-column gap-2">
+                    {% for t, days in (c_db.teacher_absences or {}).items() %}
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <b>{{ t }}:</b>
+                        {% for d in days %}
+                        <span class="badge bg-light text-dark border p-2 d-flex align-items-center gap-2" style="font-size: 14px;">
+                            {{ d }}
+                            <form method="POST" class="m-0" onsubmit="silentSubmit(event, this)">
+                                <input type="hidden" name="action" value="del_absence">
+                                <input type="hidden" name="teacher" value="{{ t }}">
+                                <input type="hidden" name="day" value="{{ d }}">
+                                <button type="submit" class="btn btn-sm text-danger p-0 m-0 border-0 bg-transparent" title="{{ _('إلغاء هذا اليوم') }}">❌</button>
+                            </form>
+                        </span>
+                        {% endfor %}
+                    </div>
+                    {% else %}<div class="text-muted text-center w-100">{{ _('لا توجد أيام غياب مسجلة') }}</div>{% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- 6. إدارة مجموعات العزل -->
     <div class="col-12 mt-4">
         <div class="card border-dark shadow-lg">

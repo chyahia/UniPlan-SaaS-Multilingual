@@ -65,6 +65,34 @@ def effective_incompatibles(db):
     return out
 
 
+def teacher_absences(db):
+    """{الأستاذ: مجموعة أيام غيابه} من أيام الاستدراك المعرَّفة (قيد صارم: لا تُبرمج مادته فيها)."""
+    days = set((db.get('schedule') or {}).keys())
+    raw = (db.get('constraints') or {}).get('teacher_absences') or {}
+    return {t: set(ds) & days for t, ds in raw.items() if isinstance(ds, list) and set(ds) & days}
+
+
+def absence_blocked_subjects(db):
+    """[(المادة، المستوى، الأستاذ)]: مواد لا فترة لمستواها إلا في أيام غياب أستاذها (لن تُبرمج)."""
+    absent = teacher_absences(db)
+    if not absent:
+        return []
+    level_days = defaultdict(set)
+    for d, slots in (db.get('schedule') or {}).items():
+        for slot in slots or []:
+            for lvl in list(slot.get('primary_levels', [])) + list(slot.get('reserve_levels', [])):
+                level_days[lvl].add(d)
+    out = []
+    for t, subs in (db.get('teacher_subjects') or {}).items():
+        if t not in absent:
+            continue
+        for sub in db.get('subjects', []):
+            if f"{sub['name']} ({sub['level']})" in subs and level_days.get(sub['level']) \
+                    and level_days[sub['level']] <= absent[t]:
+                out.append((sub['name'], sub['level'], t))
+    return out
+
+
 def levels_without_slots(db):
     """المستويات التي لها مواد ولم تُحدَّد لها أي فترة أساسية أو احتياطية في جدول الأيام: لن تُبرمج موادها."""
     with_slots = set()
@@ -91,9 +119,15 @@ def validate_schedule(db, final_dist):
     schedule = db.get('schedule', {})
     
     first_slots = {day: slots[0]['time'] for day, slots in schedule.items() if slots}
-    
+    absent_days = teacher_absences(db)
+
     for day, times in final_dist.items():
         for time_val, levels_dict in times.items():
+            # أيام الغياب (قيد صارم): مادة أستاذ في يوم غيابه، كجدول مستورد من Excel
+            for lvl, data in levels_dict.items():
+                for t in data.get("subject_teachers", []):
+                    if day in absent_days.get(t, set()):
+                        violations.append(_("❌ [غياب الأستاذ]: مادة الأستاذ '{t}' ({lvl}) مبرمجة يوم غيابه ({day} - {time_val}).").format(t=t, lvl=lvl, day=day, time_val=time_val))
             levels_in_this_slot = list(levels_dict.keys())
             for inc in incompatibles:
                 if inc[0] in levels_in_this_slot and inc[1] in levels_in_this_slot:
@@ -189,6 +223,7 @@ def build_teacher_focused_schedule(db, sub_info_list, randomize=False, destructi
     conflict_pairs = constraints.get('conflict_pairs', [])
     no_first_slot = constraints.get('no_first_slot_teachers', [])
     level_rooms = db.get('level_rooms', {})
+    absent_days = teacher_absences(db)
     
     first_slots = {day: slots[0]['time'] for day, slots in schedule.items() if slots}
     final_dist = {d: {slot['time']: {} for slot in slots} for d, slots in schedule.items()}
@@ -245,7 +280,8 @@ def build_teacher_focused_schedule(db, sub_info_list, randomize=False, destructi
         used_slots_by_lvl = [(d, t_s) for (d, t_s), lvls in slot_contents.items() if lvl in lvls]
         
         # --- الخطوة 1: البحث في الفترات الأساسية حصراً ---
-        free_primary = [sl for sl in primary_slots.get(lvl, []) if sl not in used_slots_by_lvl]
+        absent = absent_days.get(t, set())   # أيام غياب أستاذ المادة: لا تُبرمج فيها
+        free_primary = [sl for sl in primary_slots.get(lvl, []) if sl not in used_slots_by_lvl and sl[0] not in absent]
         strictly_valid_slots = []
         
         for slot in free_primary:
@@ -259,7 +295,7 @@ def build_teacher_focused_schedule(db, sub_info_list, randomize=False, destructi
                 
         # --- الخطوة 2: الفترات الاحتياطية مع تطبيق (العزل الذكي والجوكر) ---
         if not strictly_valid_slots:
-            free_reserve = [sl for sl in reserve_slots.get(lvl, []) if sl not in used_slots_by_lvl]
+            free_reserve = [sl for sl in reserve_slots.get(lvl, []) if sl not in used_slots_by_lvl and sl[0] not in absent]
             for slot in free_reserve:
                 claimed_by = reserve_claims.get(slot)
                 
@@ -364,6 +400,7 @@ def build_student_focused_schedule(db, sub_info_list, randomize=False, destructi
     conflict_pairs = constraints.get('conflict_pairs', [])
     no_first_slot = constraints.get('no_first_slot_teachers', [])
     level_rooms = db.get('level_rooms', {})
+    absent_days = teacher_absences(db)
     
     first_slots = {day: slots[0]['time'] for day, slots in schedule.items() if slots}
     final_dist = {d: {slot['time']: {} for slot in slots} for d, slots in schedule.items()}
@@ -417,7 +454,8 @@ def build_student_focused_schedule(db, sub_info_list, randomize=False, destructi
         
         used_slots_by_lvl = [(d, t_s) for (d, t_s), lvls in slot_contents.items() if lvl in lvls]
         
-        free_primary = [sl for sl in primary_slots.get(lvl, []) if sl not in used_slots_by_lvl]
+        absent = absent_days.get(t, set())   # أيام غياب أستاذ المادة: لا تُبرمج فيها
+        free_primary = [sl for sl in primary_slots.get(lvl, []) if sl not in used_slots_by_lvl and sl[0] not in absent]
         strictly_valid_slots = []
         
         for slot in free_primary:
@@ -430,7 +468,7 @@ def build_student_focused_schedule(db, sub_info_list, randomize=False, destructi
             if not has_conflict: strictly_valid_slots.append(slot)
                 
         if not strictly_valid_slots:
-            free_reserve = [sl for sl in reserve_slots.get(lvl, []) if sl not in used_slots_by_lvl]
+            free_reserve = [sl for sl in reserve_slots.get(lvl, []) if sl not in used_slots_by_lvl and sl[0] not in absent]
             for slot in free_reserve:
                 claimed_by = reserve_claims.get(slot)
                 
@@ -610,8 +648,11 @@ def run_distribution(db, duration=5, destruction_rate=25, progress_callback=None
     final_violations = []
     unassigned_list = best_unassigned
     no_slots = set(levels_without_slots(db))
+    absence_blocked = {(n, l) for n, l, _t in absence_blocked_subjects(db)}
     for s in unassigned_list:
-        if s['level'] in no_slots:
+        if (s['name'], s['level']) in absence_blocked:
+            final_violations.append(_("❌ المادة '{s_name}' ({s_level}): لم تُبرمج! كل فترات مستواها في أيام غياب أستاذها ({teacher}).").format(s_name=s['name'], s_level=s['level'], teacher=s['teacher']))
+        elif s['level'] in no_slots:
             final_violations.append(_("❌ المادة '{s_name}' ({s_level}): لم تُبرمج! لم تُحدَّد لمستواها أي فترة أساسية أو احتياطية في «الأيام والأوقات».").format(s_name=s['name'], s_level=s['level']))
         else:
             final_violations.append(_("❌ المادة '{s_name}' ({s_level}): لم تُبرمج! كل الأوقات المتاحة تسبب تعارضاً.").format(s_name=s['name'], s_level=s['level']))

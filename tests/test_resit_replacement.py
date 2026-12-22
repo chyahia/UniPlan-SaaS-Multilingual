@@ -89,3 +89,25 @@ def test_route_refuses_busy_and_unknown(app, hod):
     client.post('/resit_exams/replace_guard', data=busy)
     client.post('/resit_exams/replace_guard', data={**busy, 'new_guard': 'لا أحد'})
     assert _state(app, tid)['final_schedule'] == _final()
+
+
+def test_absence_route_adds_removes_and_follows_renames(app, hod):
+    from app.resit_data_manager import save_full_db, load_full_db, sync_teacher_refs
+    client, token, tid = _setup(app, hod)
+    with app.test_request_context():
+        from flask import session
+        session['tenant_id'] = tid
+        d = dict(load_full_db())
+        d['schedule'] = {'2027-06-01': [], '2027-06-02': []}
+        save_full_db(d)
+    url = '/resit_exams/manage_constraints'
+    h = {'X-CSRFToken': token}
+    client.post(url, data={'action': 'add_absence', 'teacher': 'أ', 'days': ['2027-06-01', 'not-a-day']}, headers=h)
+    assert _state(app, tid)['constraints']['teacher_absences'] == {'أ': ['2027-06-01']}
+    with app.test_request_context():
+        from flask import session
+        session['tenant_id'] = tid
+        sync_teacher_refs('أ', 'أأ')
+    assert _state(app, tid)['constraints']['teacher_absences'] == {'أأ': ['2027-06-01']}
+    client.post(url, data={'action': 'del_absence', 'teacher': 'أأ', 'day': '2027-06-01'}, headers=h)
+    assert _state(app, tid)['constraints']['teacher_absences'] == {}

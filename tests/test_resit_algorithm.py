@@ -90,3 +90,30 @@ def test_merged_room_is_the_largest():
                              'L2': {'subject': 'b', 'subject_teachers': ['T0'], 'rooms': {'مدرج': ['T0']}}}}}
     out = optimize_unified_rooms(dist, {'rooms': {'ق1': 'صغيرة', 'مدرج': 'كبيرة'}})
     assert out['d1']['08:00']['L1']['rooms'] == {'مدرج': ['T0']} == out['d1']['08:00']['L2']['rooms']
+
+
+# ---------------- أيام غياب الأستاذ (قيد صارم) ----------------
+@pytest.mark.parametrize('teacher_focused', [False, True], ids=['students', 'teachers'])
+def test_absent_teacher_subjects_avoid_their_days(teacher_focused):
+    from app.resit_solver import run_distribution
+    db = _db({'teacher_absences': {'T0': ['d1', 'd2'], 'T1': ['d4']}})
+    dist, violations = run_distribution(db, duration=1, destruction_rate=25, is_teacher_focused=teacher_focused)
+    placed = [(day, t) for day, times in dist.items() for levels in times.values()
+              for data in levels.values() for t in data.get('subject_teachers', [])]
+    assert len(placed) == 15 and violations == []
+    assert not any(t == 'T0' and day in ('d1', 'd2') for day, t in placed)
+    assert not any(t == 'T1' and day == 'd4' for day, t in placed)
+
+
+def test_absence_on_all_days_is_reported_and_validated():
+    from app.resit_solver import run_distribution, absence_blocked_subjects, validate_schedule, teacher_absences
+    db = _db({'teacher_absences': {'T0': DAYS, 'T5': ['old-day']}})
+    assert teacher_absences(db) == {'T0': set(DAYS)}   # يوم محذوف من الأيام لا يُحسب
+    blocked = absence_blocked_subjects(db)
+    assert {t for _n, _l, t in blocked} == {'T0'} and len(blocked) == 3
+    dist, violations = run_distribution(db, duration=1, destruction_rate=25)
+    assert sum('أيام غياب أستاذها' in v for v in violations) == 3
+    # جدول يضع مادة أستاذ في يوم غيابه (مستورد مثلاً): خطأ صارم
+    bad = {'d1': {'08:00': {'L1': {'subject': 'x', 'subject_teachers': ['T1'], 'rooms': {'R': ['T1']}}}}}
+    v = validate_schedule(_db({'teacher_absences': {'T1': ['d1']}}), bad)
+    assert len(v) == 1 and v[0].startswith('❌') and 'غياب الأستاذ' in v[0]

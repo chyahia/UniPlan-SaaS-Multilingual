@@ -456,6 +456,7 @@ def manage_constraints():
     if 'carpool_pairs' not in c_db: c_db['carpool_pairs'] = []
     if 'conflict_pairs' not in c_db: c_db['conflict_pairs'] = []
     if 'no_first_slot_teachers' not in c_db: c_db['no_first_slot_teachers'] = []
+    if 'teacher_absences' not in c_db: c_db['teacher_absences'] = {}
 
     # 🌟 الهجرة الآلية: تحويل القائمة القديمة إلى قاموس متقدم لدعم الأنماط
     if 'prioritized_teachers' not in c_db: 
@@ -582,6 +583,28 @@ def manage_constraints():
             update_complex_state('constraints', c_db)
             flash(_("تم إلغاء الإعفاء."), "danger")
             
+        # 5ب. أيام غياب الأستاذ (قيد صارم)
+        elif action == 'add_absence':
+            t = request.form.get('teacher')
+            days = [d for d in request.form.getlist('days') if d in (db_dict.get('schedule') or {})]
+            if t and days:
+                absences = c_db.setdefault('teacher_absences', {})
+                absences[t] = sorted(set(absences.get(t, [])) | set(days))
+                update_complex_state('constraints', c_db)
+                flash(_("سُجّلت أيام غياب الأستاذ {t}.").format(t=t), "success")
+            else:
+                flash(_("اختر الأستاذ ويوماً واحداً على الأقل."), "warning")
+        elif action == 'del_absence':
+            t = request.form.get('teacher')
+            day = request.form.get('day')
+            absences = c_db.get('teacher_absences') or {}
+            if t in absences:
+                absences[t] = [d for d in absences[t] if d != day] if day else []
+                if not absences[t]:
+                    del absences[t]
+                update_complex_state('constraints', c_db)
+                flash(_("أُلغي غياب الأستاذ {t}.").format(t=t), "danger")
+
         # 6. مجموعات العزل
         elif action == 'add_isolation_group':
             group_name = request.form.get('group_name', '').strip()
@@ -695,9 +718,10 @@ def generate_schedule():
     db_dict = load_full_db()
     # جلب المخالفات من التوليد السابق إن وجدت
     app_state = {'is_generated': 'final_schedule' in db_dict, 'violations': db_dict.get('final_violations', [])}
-    from app.resit_solver import levels_without_slots
+    from app.resit_solver import levels_without_slots, absence_blocked_subjects
     return render_template('resit_exams/generate_schedule.html', db=db_dict, app_state=app_state,
-                           levels_without_slots=levels_without_slots(db_dict))
+                           levels_without_slots=levels_without_slots(db_dict),
+                           absence_blocked=absence_blocked_subjects(db_dict))
 
 # ==========================================
 # 🌟 مسارات تشغيل الخوارزمية (SaaS & Desktop)
@@ -1135,6 +1159,18 @@ def import_excel():
                     notes.append(_("الأستاذ {teacher} يحرس في قاعتين في الفترة نفسها: {day} ({time}): {rooms}.").format(**info))
                 else:
                     notes.append(_("الاسم «{teacher}» ليس في قائمة الأساتذة.").format(**info))
+            # أيام غياب الأستاذ: حارس في يوم غيابه
+            from app.resit_solver import teacher_absences
+            absent = teacher_absences(db_dict)
+            seen = set()
+            for day, times in new_schedule.items():
+                for time_val, levels in times.items():
+                    for data in levels.values():
+                        for guards in (data.get('rooms') or {}).values():
+                            for g in guards or []:
+                                if day in absent.get(g, set()) and (g, day, time_val) not in seen:
+                                    seen.add((g, day, time_val))
+                                    notes.append(_("الأستاذ {teacher} يحرس يوم غيابه: {day} ({time}).").format(teacher=g, day=day, time=time_val))
             if notes:
                 more = len(notes) - 8
                 text = ' | '.join(notes[:8]) + (' | ' + _("و{count} ملاحظات أخرى.").format(count=more) if more > 0 else '')

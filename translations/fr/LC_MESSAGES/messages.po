@@ -8590,3 +8590,42 @@ msgstr "🔍 {n} remarque(s) trouvée(s) dans les réglages ; voir l'écran de s
 
 msgid "✅ لم يُعثر على تعارض ظاهر في الإعدادات."
 msgstr "✅ Aucun conflit apparent dans les réglages."
+
+msgid "❌ المادة '{s_name}' ({s_level}): لم تُبرمج! كل فترات مستواها في أيام غياب أستاذها ({teacher})."
+msgstr "❌ Matière '{s_name}' ({s_level}) : non programmée ! Toutes les séances de son niveau tombent sur les jours d'absence de son enseignant ({teacher})."
+
+msgid "❌ [غياب الأستاذ]: مادة الأستاذ '{t}' ({lvl}) مبرمجة يوم غيابه ({day} - {time_val})."
+msgstr "❌ [Absence de l'enseignant] : la matière de l'enseignant '{t}' ({lvl}) est programmée un jour d'absence ({day} - {time_val})."
+
+msgid "سُجّلت أيام غياب الأستاذ {t}."
+msgstr "Jours d'absence enregistrés pour {t}."
+
+msgid "اختر الأستاذ ويوماً واحداً على الأقل."
+msgstr "Choisissez l'enseignant et au moins un jour."
+
+msgid "أُلغي غياب الأستاذ {t}."
+msgstr "Absence supprimée pour {t}."
+
+msgid "⚠️ مواد كل فترات مستواها في أيام غياب أستاذها، فلن تُبرمج (راجع أيام الغياب في «القيود» أو فترات المستوى):"
+msgstr "⚠️ Matières dont toutes les séances du niveau tombent sur les jours d'absence de leur enseignant ; elles ne seront pas programmées (vérifiez les absences dans « Contraintes » ou les séances du niveau) :"
+
+msgid "🚫 أيام غياب الأستاذ (قيد صارم: لا تُبرمج مادته فيها)"
+msgstr "🚫 Jours d'absence de l'enseignant (contrainte stricte : sa matière n'y est pas programmée)"
+
+msgid "اختر أستاذاً..."
+msgstr "Choisissez un enseignant..."
+
+msgid "➕ تسجيل الغياب"
+msgstr "➕ Enregistrer l'absence"
+
+msgid "أضف أيام الاستدراك أولاً في «الأيام والأوقات»."
+msgstr "Ajoutez d'abord les jours de rattrapage dans « Jours et horaires »."
+
+msgid "إلغاء هذا اليوم"
+msgstr "Retirer ce jour"
+
+msgid "لا توجد أيام غياب مسجلة"
+msgstr "Aucun jour d'absence enregistré"
+
+msgid "الأستاذ {teacher} يحرس يوم غيابه: {day} ({time})."
+msgstr "L'enseignant {teacher} surveille un jour d'absence : {day} ({time})."

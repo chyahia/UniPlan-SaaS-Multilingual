@@ -9194,3 +9194,42 @@ msgstr "🔍 {n} note(s) found in the settings; see the monitoring screen."
 
 msgid "✅ لم يُعثر على تعارض ظاهر في الإعدادات."
 msgstr "✅ No apparent conflict in the settings."
+
+msgid "❌ المادة '{s_name}' ({s_level}): لم تُبرمج! كل فترات مستواها في أيام غياب أستاذها ({teacher})."
+msgstr "❌ Subject '{s_name}' ({s_level}): not scheduled! All the periods of its level fall on its teacher's absence days ({teacher})."
+
+msgid "❌ [غياب الأستاذ]: مادة الأستاذ '{t}' ({lvl}) مبرمجة يوم غيابه ({day} - {time_val})."
+msgstr "❌ [Teacher absence]: the subject of teacher '{t}' ({lvl}) is scheduled on an absence day ({day} - {time_val})."
+
+msgid "سُجّلت أيام غياب الأستاذ {t}."
+msgstr "Absence days recorded for {t}."
+
+msgid "اختر الأستاذ ويوماً واحداً على الأقل."
+msgstr "Choose the teacher and at least one day."
+
+msgid "أُلغي غياب الأستاذ {t}."
+msgstr "Absence removed for {t}."
+
+msgid "⚠️ مواد كل فترات مستواها في أيام غياب أستاذها، فلن تُبرمج (راجع أيام الغياب في «القيود» أو فترات المستوى):"
+msgstr "⚠️ Subjects whose level's periods all fall on their teacher's absence days, so they will not be scheduled (check the absence days in “Constraints” or the level's periods):"
+
+msgid "🚫 أيام غياب الأستاذ (قيد صارم: لا تُبرمج مادته فيها)"
+msgstr "🚫 Teacher absence days (hard constraint: their subject is not scheduled on them)"
+
+msgid "اختر أستاذاً..."
+msgstr "Choose a teacher..."
+
+msgid "➕ تسجيل الغياب"
+msgstr "➕ Record absence"
+
+msgid "أضف أيام الاستدراك أولاً في «الأيام والأوقات»."
+msgstr "Add the resit days first in “Days and times”."
+
+msgid "إلغاء هذا اليوم"
+msgstr "Remove this day"
+
+msgid "لا توجد أيام غياب مسجلة"
+msgstr "No absence days recorded"
+
+msgid "الأستاذ {teacher} يحرس يوم غيابه: {day} ({time})."
+msgstr "Teacher {teacher} invigilates on an absence day: {day} ({time})."

@@ -141,7 +141,7 @@ def sync_teacher_refs(old, new=None):
                 c[key] = [sorted(_swap(p, old, new)) if isinstance(p, list) else p for p in c[key]]
     if isinstance(c.get('no_first_slot_teachers'), list):
         c['no_first_slot_teachers'] = _swap(c['no_first_slot_teachers'], old, new)
-    for key in ('prioritized_teachers', 'teacher_patterns'):
+    for key in ('prioritized_teachers', 'teacher_patterns', 'teacher_absences'):
         d = c.get(key)
         if isinstance(d, dict) and old in d:
             v = d.pop(old)

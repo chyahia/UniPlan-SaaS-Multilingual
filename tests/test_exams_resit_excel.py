@@ -78,6 +78,22 @@ def test_resit_excel_roundtrip(app, hod, export_lang, import_lang):
         assert load_full_db(tenant_id_override=tid)['final_schedule'] == RESIT
 
 
+
+def test_resit_excel_import_warns_about_absent_guard(app, hod):
+    client, token, tid = hod
+    from app.resit_data_manager import update_complex_state
+    day = 'السبت (2027-01-09)'
+    with app.app_context():
+        update_complex_state('final_schedule', RESIT, tenant_id_override=tid)
+        update_complex_state('schedule', {day: []}, tenant_id_override=tid)
+        update_complex_state('constraints', {'teacher_absences': {'ب': [day]}}, tenant_id_override=tid)
+    data = client.get('/resit_exams/export_excel').data
+    client.post('/resit_exams/import_excel', headers={'X-CSRFToken': token}, content_type='multipart/form-data',
+                data={'excel_file': (io.BytesIO(data), 'x.xlsx')})
+    with client.session_transaction() as s:
+        flashes = ' '.join(m for _c, m in s.get('_flashes', []))
+    assert 'الأستاذ ب يحرس يوم غيابه' in flashes
+
 @pytest.mark.parametrize('kind', ['levels', 'teachers'])
 def test_resit_word_keeps_every_exam(app, hod, kind):
     """أيام أو مستويات أو حراس غير موجودين في الهيكل الحالي لا يسقطون من الوثيقة."""
