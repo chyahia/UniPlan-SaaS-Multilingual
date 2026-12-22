@@ -8665,3 +8665,24 @@ msgstr "Restauration d'un résultat enregistré"
 
 msgid "نقل حصة يدوياً"
 msgstr "Déplacement manuel d'une séance"
+
+msgid "⛔ {teacher}: له {n} حصص، والفترات المتاحة له في أيامه المسموحة {cap} فقط، فستبقى {k} حصة دون برمجة على الأقل."
+msgstr "⛔ {teacher} : a {n} séances, mais seulement {cap} créneaux sont disponibles ses jours autorisés ; au moins {k} séance(s) resteront non programmées."
+
+msgid "{mark} {teacher}: نمط توزيعه «{rule}» لا يتسع لحصصه ({n})، فأكثر ما تتسع له أيامه {best} حصص."
+msgstr "{mark} {teacher} : le modèle de répartition « {rule} » ne peut contenir ses séances ({n}) ; ses jours en contiennent au plus {best}."
+
+msgid "{mark} {teacher}: له {n} حصص، والحد الأقصى {m} حصص في اليوم على {d} أيام مسموحة لا يتسع لها."
+msgstr "{mark} {teacher} : a {n} séances, qu'un maximum de {m} par jour sur {d} jours autorisés ne peut contenir."
+
+msgid "⛔ القاعات من نوع «{type}»: لها {k} حصة، وعددها {rooms} قاعة في {slots} فترة متاحة في الأسبوع، أي {cap} موضعاً فقط."
+msgstr "⛔ Salles de type « {type} » : {k} séances en ont besoin, mais il y en a {rooms} sur {slots} créneaux disponibles par semaine, soit seulement {cap} places."
+
+msgid "لم يُعدّ هيكل الأيام والحصص بعد."
+msgstr "La structure des jours et des séances n'est pas encore définie."
+
+msgid "{mark} {teacher}: نمط توزيعه «{rule}» يطلب العمل {target} أيام بالضبط، وليس له إلا {n} حصة."
+msgstr "{mark} {teacher} : le modèle de répartition « {rule} » exige exactement {target} jours de travail, mais il n'a que {n} séance(s)."
+
+msgid "{mark} {teacher}: نمط توزيعه «{rule}» يطلب العمل {target} أيام بالضبط، وأيامه المسموحة {d} فقط."
+msgstr "{mark} {teacher} : le modèle de répartition « {rule} » exige exactement {target} jours de travail, mais seuls {d} de ses jours sont autorisés."

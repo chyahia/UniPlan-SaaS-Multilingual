@@ -9269,3 +9269,24 @@ msgstr "Saved result restore"
 
 msgid "نقل حصة يدوياً"
 msgstr "Manual lecture move"
+
+msgid "⛔ {teacher}: له {n} حصص، والفترات المتاحة له في أيامه المسموحة {cap} فقط، فستبقى {k} حصة دون برمجة على الأقل."
+msgstr "⛔ {teacher}: has {n} lectures, but only {cap} periods are available on their allowed days, so at least {k} lecture(s) will stay unscheduled."
+
+msgid "{mark} {teacher}: نمط توزيعه «{rule}» لا يتسع لحصصه ({n})، فأكثر ما تتسع له أيامه {best} حصص."
+msgstr "{mark} {teacher}: the distribution pattern “{rule}” cannot hold their lectures ({n}); their days hold at most {best}."
+
+msgid "{mark} {teacher}: له {n} حصص، والحد الأقصى {m} حصص في اليوم على {d} أيام مسموحة لا يتسع لها."
+msgstr "{mark} {teacher}: has {n} lectures, which a maximum of {m} per day over {d} allowed days cannot hold."
+
+msgid "⛔ القاعات من نوع «{type}»: لها {k} حصة، وعددها {rooms} قاعة في {slots} فترة متاحة في الأسبوع، أي {cap} موضعاً فقط."
+msgstr "⛔ Rooms of type “{type}”: {k} lectures need them, but there are {rooms} such rooms over {slots} available periods a week, i.e. only {cap} places."
+
+msgid "لم يُعدّ هيكل الأيام والحصص بعد."
+msgstr "The days and periods structure has not been set yet."
+
+msgid "{mark} {teacher}: نمط توزيعه «{rule}» يطلب العمل {target} أيام بالضبط، وليس له إلا {n} حصة."
+msgstr "{mark} {teacher}: the distribution pattern “{rule}” requires exactly {target} working days, but they have only {n} lecture(s)."
+
+msgid "{mark} {teacher}: نمط توزيعه «{rule}» يطلب العمل {target} أيام بالضبط، وأيامه المسموحة {d} فقط."
+msgstr "{mark} {teacher}: the distribution pattern “{rule}” requires exactly {target} working days, but only {d} of their days are allowed."

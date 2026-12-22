@@ -1458,3 +1458,24 @@ if (typeof renderLevelSchedules === 'function') {
     };
 }
 document.addEventListener('DOMContentLoaded', refreshTeachingUndo);
+
+// 🔍 فحص الإعدادات قبل التوليد: يُكتب في شاشة المتابعة
+function runTeachingPreCheck() {
+    const btn = document.getElementById('btn-pre-check');
+    if (btn) btn.disabled = true;
+    fetch('/api/pre-check').then(r => r.json()).then(res => {
+        if (btn) btn.disabled = false;
+        if (!res.success) { alert(res.error || _t('حدث خطأ')); return; }
+        const logOutput = document.getElementById('log-output');
+        const logBox = document.getElementById('live-log-container');
+        if (logBox) logBox.style.display = 'block';
+        let text = '\n' + _t('🔍 فحص الإعدادات قبل التوليد:') + '\n';
+        const items = res.items || [];
+        if (!res.has_structure) text += _t('لم يُعدّ هيكل الأيام والحصص بعد.') + '\n';
+        else if (!items.length) text += _t('✅ لم يُعثر على تعارض ظاهر: ما في الإعدادات ممكن التحقيق من حيث المبدأ.') + '\n';
+        items.forEach(it => { text += it.text + '\n'; });
+        if (logOutput) { logOutput.textContent += text; logOutput.scrollTop = logOutput.scrollHeight; }
+        alert(items.length ? _t('🔍 وُجدت {n} ملاحظة في الإعدادات، انظر شاشة المتابعة.').replace('{n}', items.length)
+                           : _t('✅ لم يُعثر على تعارض ظاهر في الإعدادات.'));
+    }).catch(() => { if (btn) btn.disabled = false; alert(_t('حدث خطأ في الاتصال')); });
+}

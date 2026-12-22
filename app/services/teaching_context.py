@@ -188,3 +188,81 @@ def load_teaching_context(tenant_id):
         teacher_pairs=teacher_pairs, non_sharing_teacher_pairs=non_sharing_teacher_pairs,
         constraint_severities=constraint_severities, domino_teacher_names=domino_teacher_names,
     )
+
+
+def teaching_pre_check(ctx, tr):
+    """فحص ما قبل التوليد: ما لا يمكن تحقيقه بالإعدادات الحالية مهما فعلت الخوارزمية.
+    يعيد [(«error» أو «warn»، النص)]. tr دالة الترجمة (flask_babel في الطلب، ومترجم الخوارزمية في المهمة).
+    - حصص الأستاذ أكثر من الفترات المتاحة له (أيامه المسموحة، والراحة العامة، واليوم المقيَّد الصارم، وحدود البدء).
+    - نمط التوزيع (يومان/ثلاثة أيام): أيامه لا تتسع لحصصه.
+    - الحد الأقصى للحصص في اليوم: لا يتسع لحصص الأستاذ في أيامه.
+    - نوع القاعة: حصص النوع أكثر من عدد قاعاته في فترات الأسبوع."""
+    out = []
+    days, slots = ctx['days'], ctx['slots']
+    if not days or not slots:
+        return out
+    unavailable = ctx['globally_unavailable_slots']
+    sev = ctx['constraint_severities']
+    restricted = ctx['day_to_idx'].get(sev.get('restricted_day', 'السبت'), -1)
+    restricted_hard = sev.get('saturday_work') == 'hard'
+    max_day = ctx['max_sessions_per_day']
+    open_slots = [(d, s) for d in range(len(days)) for s in range(len(slots)) if (d, s) not in unavailable]
+
+    for t in ctx['teachers']:
+        name = t['name']
+        lectures = ctx['lectures_by_teacher_map'].get(name) or []
+        n = len(lectures)
+        if not n:
+            continue
+        allowed = (ctx['teacher_constraints'].get(name) or {}).get('allowed_days')
+        spec = ctx['special_constraints'].get(name) or {}
+        usable_days = [d for d in range(len(days)) if (not allowed or d in allowed)
+                       and not (restricted_hard and d == restricted and name not in ctx['saturday_teachers'])]
+        per_day = {}
+        for d in usable_days:
+            ss = [s for s in range(len(slots)) if (d, s) not in unavailable]
+            if spec.get('always_s2_to_s4'):
+                ss = [s for s in ss if 1 <= s <= 3]
+            per_day[d] = len(ss)
+        cap = sum(per_day.values())
+        if n > cap:
+            out.append(('error', tr("⛔ {teacher}: له {n} حصص، والفترات المتاحة له في أيامه المسموحة {cap} فقط، فستبقى {k} حصة دون برمجة على الأقل.").format(
+                teacher=name, n=n, cap=cap, k=n - cap)))
+            continue
+        rule = spec.get('distribution_rule') or ''
+        target = 2 if ('يومان' in rule or 'يومين' in rule) else (3 if 'ثلاثة أيام' in rule else 0)
+        if target:
+            # «بالضبط» (صارم في القيود العامة) أو «على الأكثر»، كما تحكم دالة التحقق في الخوارزمية
+            exact = ctx['distribution_rule_type'] == 'strict'
+            best = sum(sorted(per_day.values(), reverse=True)[:target])
+            level = 'error' if sev.get('distribution') == 'hard' else 'warn'
+            mark = '⛔' if level == 'error' else '⚠️'
+            if exact and n < target:
+                out.append((level, tr("{mark} {teacher}: نمط توزيعه «{rule}» يطلب العمل {target} أيام بالضبط، وليس له إلا {n} حصة.").format(
+                    mark=mark, teacher=name, rule=rule, target=target, n=n)))
+            elif exact and target > len(per_day):
+                out.append((level, tr("{mark} {teacher}: نمط توزيعه «{rule}» يطلب العمل {target} أيام بالضبط، وأيامه المسموحة {d} فقط.").format(
+                    mark=mark, teacher=name, rule=rule, target=target, d=len(per_day))))
+            elif n > best:
+                out.append((level, tr("{mark} {teacher}: نمط توزيعه «{rule}» لا يتسع لحصصه ({n})، فأكثر ما تتسع له أيامه {best} حصص.").format(
+                    mark=mark, teacher=name, rule=rule, n=n, best=best)))
+        if max_day and n > max_day * len(per_day):
+            level = 'error' if sev.get('max_sessions') == 'hard' else 'warn'
+            out.append((level, tr("{mark} {teacher}: له {n} حصص، والحد الأقصى {m} حصص في اليوم على {d} أيام مسموحة لا يتسع لها.").format(
+                mark='⛔' if level == 'error' else '⚠️', teacher=name, n=n, m=max_day, d=len(per_day))))
+
+    # أنواع القاعات
+    rooms_by_type = {}
+    for r in ctx['rooms_data']:
+        rooms_by_type[r['type']] = rooms_by_type.get(r['type'], 0) + 1
+    need = {}
+    for lec in ctx['all_lectures']:
+        rt = lec.get('room_type')
+        if rt:
+            need[rt] = need.get(rt, 0) + 1
+    for rt, k in sorted(need.items()):
+        cap = rooms_by_type.get(rt, 0) * len(open_slots)
+        if k > cap:
+            out.append(('error', tr("⛔ القاعات من نوع «{type}»: لها {k} حصة، وعددها {rooms} قاعة في {slots} فترة متاحة في الأسبوع، أي {cap} موضعاً فقط.").format(
+                type=rt, k=k, rooms=rooms_by_type.get(rt, 0), slots=len(open_slots), cap=cap)))
+    return out

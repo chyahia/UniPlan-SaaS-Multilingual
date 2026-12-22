@@ -174,6 +174,19 @@ def _schedule_payload(tenant_id, schedule):
             'days': days, 'slots': slots}
 
 
+@generation_bp.route('/api/pre-check', methods=['GET'])
+def teaching_pre_check_route():
+    """زر «🔍 فحص الإعدادات»: ما لا يمكن تحقيقه بالإعدادات الحالية، قبل التوليد."""
+    from app.services.teaching_context import load_teaching_context, teaching_pre_check
+    tenant_id = session.get('tenant_id')
+    if not tenant_id:
+        return jsonify({'success': False, 'error': _('غير مصرح')}), 403
+    ctx = load_teaching_context(tenant_id)
+    items = teaching_pre_check(ctx, _)
+    return jsonify({'success': True, 'items': [{'level': lv, 'text': t} for lv, t in items],
+                    'has_structure': bool(ctx['days'] and ctx['slots'])})
+
+
 @generation_bp.route('/api/schedule/current', methods=['GET'])
 def current_schedule_route():
     """آخر جدول محفوظ (لعرضه بعد إعادة فتح الصفحة) ومعلومات التراجع."""
@@ -626,6 +639,16 @@ def background_generation_task(tenant_id, strict_hierarchy, algorithms, algo_set
         
         # ✨ ترجمة السجل
         log_q.put(_("✅ تمت قراءة ومعالجة جميع البيانات والقيود بنجاح!"))
+        # 🔍 فحص ما قبل التوليد: ما لا يمكن تحقيقه بالإعدادات الحالية
+        try:
+            from app.services.teaching_context import teaching_pre_check
+            checks = teaching_pre_check(ctx, _)
+        except Exception:
+            checks = []
+        if checks:
+            log_q.put(_("🔍 فحص ما قبل التوليد (ما لا يمكن تحقيقه كله بالإعدادات الحالية):"))
+            for _level, text in checks:
+                log_q.put(text)
         time.sleep(0.5)
 
         lns_iterations = int(algo_settings.get('lns_iterations', 500))
