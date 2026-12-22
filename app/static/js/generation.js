@@ -427,6 +427,11 @@ function restoreResult(slotNumber) {
 
         // إعادة رسم الجداول على الشاشة
         renderLevelSchedules(currentGenerationData.schedule, currentGenerationData.days, currentGenerationData.slots);
+        // تصير النتيجة المستعادة هي الجدول الحالي في النظام (ويمكن التراجع عن ذلك)
+        fetch('/api/schedule/set', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ schedule: currentGenerationData.schedule,
+                                   label: _t("استعادة النتيجة {n}").replace('{n}', slotNumber) }) })
+            .then(r => r.json()).then(updateTeachingUndo).catch(() => {});
         alert(_t("📂 تمت استعادة [النتيجة رقم ") + slotNumber + _t("] بنجاح! يمكنك الآن مراجعتها أو تصديرها."));
     } else {
         alert(_t("لا توجد نتيجة محفوظة في هذه الذاكرة."));
@@ -1034,6 +1039,10 @@ function handleLectureClick(level, dayIndex, slotIndex, lecIndex, teacherName, e
     // مزامنة جداول الأساتذة وإعادة الرسم
     syncProfSchedules();
     clearSelection();
+    // يُحفظ النقل في النظام (ويمكن التراجع عنه)
+    fetch('/api/schedule/set', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ schedule: currentGenerationData.schedule, label: _t('نقل حصة يدوياً') }) })
+        .then(r => r.json()).then(updateTeachingUndo).catch(() => {});
     renderLevelSchedules(currentGenerationData.schedule, currentGenerationData.days, currentGenerationData.slots);
 }
 
@@ -1384,3 +1393,68 @@ function unpublishSchedule() {
     .catch(err => alert(_t("حدث خطأ أثناء محاولة سحب الجداول.")));
 }
 
+// ==========================================
+// ↩️ التراجع وآخر جدول محفوظ (الجدول الحالي في النظام)
+// ==========================================
+function updateTeachingUndo(info) {
+    const btn = document.getElementById('btn-undo-schedule');
+    if (!btn || !info) return;
+    if (!info.undo_count) { btn.style.display = 'none'; return; }
+    btn.style.display = 'inline-block';
+    btn.textContent = '↩️ ' + _t('تراجع') + ` (${info.undo_count})`;
+    btn.title = _t('تراجع عن: {label} ({at})').replace('{label}', info.undo_label || '').replace('{at}', info.undo_at || '');
+    btn.dataset.label = info.undo_label || '';
+    btn.dataset.at = info.undo_at || '';
+}
+
+function refreshTeachingUndo() {
+    fetch('/api/schedule/current').then(r => r.json()).then(info => {
+        updateTeachingUndo(info);
+        const show = document.getElementById('btn-show-current');
+        if (show) show.style.display = info.success ? 'inline-block' : 'none';
+    }).catch(() => {});
+}
+
+function _showSchedulePayload(data) {
+    currentGenerationData = Object.assign(currentGenerationData || {}, {
+        schedule: data.schedule, prof_schedules: data.prof_schedules, free_rooms: data.free_rooms,
+        days: data.days, slots: data.slots
+    });
+    const resultsContainer = document.getElementById('schedule-results-container');
+    if (resultsContainer) resultsContainer.style.display = 'block';
+    renderLevelSchedules(data.schedule, data.days, data.slots);
+}
+
+function showCurrentSchedule() {
+    fetch('/api/schedule/current').then(r => r.json()).then(data => {
+        if (!data.success) { alert(_t('لا يوجد جدول محفوظ في النظام.')); return; }
+        _showSchedulePayload(data);
+        updateTeachingUndo(data);
+    }).catch(() => alert(_t('حدث خطأ في الاتصال')));
+}
+
+function undoSchedule() {
+    const btn = document.getElementById('btn-undo-schedule');
+    const label = btn ? btn.dataset.label : '';
+    const at = btn ? btn.dataset.at : '';
+    if (!confirm(_t('سيعود الجدول إلى ما كان عليه قبل: {label} ({at}). متابعة؟').replace('{label}', label).replace('{at}', at))) return;
+    fetch('/api/schedule/undo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+        .then(r => r.json()).then(data => {
+            if (!data.success) { alert(data.error || _t('حدث خطأ')); refreshTeachingUndo(); return; }
+            _showSchedulePayload(data);
+            updateTeachingUndo(data);
+            alert(_t('↩️ تم التراجع عن: {label}').replace('{label}', data.undone_label || '')
+                  + (data.published_updated ? '\n' + _t('وحُدّث الجدول المنشور في حسابات الأساتذة.') : ''));
+        }).catch(() => alert(_t('حدث خطأ في الاتصال')));
+}
+
+// بعد كل عرض لجدول (توليد، تحسين، دومينو، استيراد) يُحدَّث زر التراجع
+if (typeof renderLevelSchedules === 'function') {
+    const _renderLevelSchedulesBase = renderLevelSchedules;
+    renderLevelSchedules = function () {
+        const r = _renderLevelSchedulesBase.apply(this, arguments);
+        refreshTeachingUndo();
+        return r;
+    };
+}
+document.addEventListener('DOMContentLoaded', refreshTeachingUndo);

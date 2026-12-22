@@ -8632,3 +8632,36 @@ msgstr "L'enseignant {teacher} surveille un jour d'absence : {day} ({time})."
 
 msgid "توزيع جديد"
 msgstr "Nouvelle distribution"
+
+msgid "استعادة النتيجة {n}"
+msgstr "Restauration du résultat {n}"
+
+msgid "تراجع"
+msgstr "Annuler"
+
+msgid "لا يوجد جدول محفوظ في النظام."
+msgstr "Aucun emploi du temps n'est enregistré dans le système."
+
+msgid "آخر جدول محفوظ"
+msgstr "Dernier emploi du temps enregistré"
+
+msgid "يعرض آخر جدول حُفظ في النظام (بعد إعادة فتح الصفحة مثلاً)"
+msgstr "Affiche le dernier emploi du temps enregistré dans le système (après réouverture de la page, par exemple)"
+
+msgid "استيراد الجداول من Excel"
+msgstr "Import des emplois du temps depuis Excel"
+
+msgid "استيراد القائمة الشاملة من Excel"
+msgstr "Import de la liste complète depuis Excel"
+
+msgid "تحسين الجدول"
+msgstr "Amélioration de l'emploi du temps"
+
+msgid "الدومينو"
+msgstr "Domino"
+
+msgid "استعادة نتيجة محفوظة"
+msgstr "Restauration d'un résultat enregistré"
+
+msgid "نقل حصة يدوياً"
+msgstr "Déplacement manuel d'une séance"

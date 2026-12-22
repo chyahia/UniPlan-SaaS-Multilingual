@@ -388,7 +388,9 @@
   <tr><td>Deep (load balancing)</td><td>Takes the timetables apart and redistributes them so that each teacher has an even number of sessions per day.</td></tr>
 </table>
 <ul>
-  <li><span class="kbd">💾 Save Result 1 / 2</span> and <span class="kbd">📂 Restore</span>: keep two results, compare them and return to the better one.</li>
+  <li><span class="kbd">💾 Save Result 1 / 2</span> and <span class="kbd">📂 Restore</span>: keep two results, compare them and return to the better one. Both are kept in this browser only; a restored result becomes the current timetable in the system.</li>
+  <li><span class="kbd">🗂️ Last saved timetable</span>: shows the current timetable saved in the system, so it is not lost if you close or refresh the page after generating.</li>
+  <li><span class="kbd">↩️ Undo (n)</span>: returns the timetable to what it was before the last change: a generation, a refinement, the domino, an Excel import, a restored result, or a manual lecture move. The number is how many steps are kept (up to 5); its tooltip names what will be undone and when. The published timetable is restored too if it is the same one. The undo history is not part of the backup or the archive.</li>
   <li><b>Manual editing</b>: after turning on edit mode, click a session and then another place in the same level's timetable to move or swap it. The program refuses the move if the teacher is busy at the new time or if no suitable room is free, and a subject shared by several levels moves in all their timetables together.</li>
 </ul>
 <h4>Exports</h4>

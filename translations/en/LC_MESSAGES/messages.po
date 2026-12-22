@@ -9236,3 +9236,36 @@ msgstr "Teacher {teacher} invigilates on an absence day: {day} ({time})."
 
 msgid "توزيع جديد"
 msgstr "New distribution"
+
+msgid "استعادة النتيجة {n}"
+msgstr "Restore result {n}"
+
+msgid "تراجع"
+msgstr "Undo"
+
+msgid "لا يوجد جدول محفوظ في النظام."
+msgstr "There is no timetable saved in the system."
+
+msgid "آخر جدول محفوظ"
+msgstr "Last saved timetable"
+
+msgid "يعرض آخر جدول حُفظ في النظام (بعد إعادة فتح الصفحة مثلاً)"
+msgstr "Shows the last timetable saved in the system (after reopening the page, for example)"
+
+msgid "استيراد الجداول من Excel"
+msgstr "Timetables import from Excel"
+
+msgid "استيراد القائمة الشاملة من Excel"
+msgstr "Comprehensive list import from Excel"
+
+msgid "تحسين الجدول"
+msgstr "Timetable refinement"
+
+msgid "الدومينو"
+msgstr "Domino"
+
+msgid "استعادة نتيجة محفوظة"
+msgstr "Saved result restore"
+
+msgid "نقل حصة يدوياً"
+msgstr "Manual lecture move"

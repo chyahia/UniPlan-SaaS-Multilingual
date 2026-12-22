@@ -84,7 +84,9 @@ def export_db():
     try:
         # تجميع كل بيانات القسم في قاموس واحد
         backup_data = {
-            "settings": [{"key": s.key, "value": s.value} for s in Setting.query.filter_by(tenant_id=tenant_id).all()],
+            # سجل التراجع لا يدخل النسخة الاحتياطية
+            "settings": [{"key": s.key, "value": s.value} for s in Setting.query.filter_by(tenant_id=tenant_id).all()
+                         if s.key != 'schedule_result_history'],
             "course_natures": [{"name": n.name, "symbol": n.symbol} for n in CourseNature.query.filter_by(tenant_id=tenant_id).all()],
             "rooms": [{"old_id": r.id, "name": r.name, "type": r.type} for r in Room.query.filter_by(tenant_id=tenant_id).all()],
             "levels": [{"name": l.name} for l in Level.query.filter_by(tenant_id=tenant_id).all()],

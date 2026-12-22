@@ -281,12 +281,8 @@ def background_activate_domino_task(app, tenant_id, current_schedule, user_lang=
                 "slots": slots
             }
             # ✨ إضافة: حفظ النتيجة النهائية في قاعدة البيانات السحابية (لتجنب فقدانها عند تحديث الصفحة)
-            res_setting = Setting.query.filter_by(key='schedule_result', tenant_id=tenant_id).first()
-            if res_setting: 
-                res_setting.value = json.dumps(current_schedule)
-            else: 
-                db.session.add(Setting(key='schedule_result', value=json.dumps(current_schedule), tenant_id=tenant_id))
-            db.session.commit()
+            from app.services.schedule_history import save_schedule_result
+            save_schedule_result(tenant_id, current_schedule, _('الدومينو'))
             
             # (رسالة تواصل داخلي لا تحتاج لترجمة)
             log_q.put(f"DONE{json.dumps(final_result)}")
@@ -420,12 +416,8 @@ def background_compress_domino_task(app, tenant_id, current_schedule, user_lang=
                 "slots": slots
             }
             # ✨ إضافة: حفظ النتيجة النهائية في قاعدة البيانات السحابية (لتجنب فقدانها عند تحديث الصفحة)
-            res_setting = Setting.query.filter_by(key='schedule_result', tenant_id=tenant_id).first()
-            if res_setting: 
-                res_setting.value = json.dumps(current_schedule)
-            else: 
-                db.session.add(Setting(key='schedule_result', value=json.dumps(current_schedule), tenant_id=tenant_id))
-            db.session.commit()
+            from app.services.schedule_history import save_schedule_result
+            save_schedule_result(tenant_id, current_schedule, _('الدومينو'))
             
             # (رسالة تواصل داخلي لا تحتاج لترجمة)
             log_q.put(f"DONE{json.dumps(final_result)}")

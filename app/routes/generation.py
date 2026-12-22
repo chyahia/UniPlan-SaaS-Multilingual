@@ -137,11 +137,109 @@ def _restore_imported_lectures(schedule, tenant_id):
     return schedule
 
 
-def _save_schedule_result(tenant_id, schedule):
-    res_setting = Setting.query.filter_by(key='schedule_result', tenant_id=tenant_id).first()
-    if res_setting: res_setting.value = json.dumps(schedule)
-    else: db.session.add(Setting(key='schedule_result', value=json.dumps(schedule), tenant_id=tenant_id))
-    db.session.commit()
+def _save_schedule_result(tenant_id, schedule, label=None):
+    """يحفظ الجدول الحالي؛ ومع label تُحفظ قبله نسخة من السابق ليمكن التراجع."""
+    from app.services.schedule_history import save_schedule_result
+    save_schedule_result(tenant_id, schedule, label)
+
+
+def _schedule_payload(tenant_id, schedule):
+    """ما تحتاجه الواجهة لعرض جدول: الأيام والفترات، وجداول الأساتذة، والقاعات الشاغرة."""
+    from app.services.teaching_context import structure_days_slots
+    days, slots = [], []
+    struct = Setting.query.filter_by(key='schedule_structure', tenant_id=tenant_id).first()
+    if struct and struct.value:
+        try:
+            days, slots = structure_days_slots(json.loads(struct.value))
+        except (ValueError, TypeError):
+            days, slots = [], []
+    prof = {}
+    busy = {}
+    for level, grid in (schedule or {}).items():
+        for d, row in enumerate(grid or []):
+            for s, cell in enumerate(row or []):
+                for lec in cell or []:
+                    t = lec.get('teacher_name')
+                    if t:
+                        prof.setdefault(t, [[[] for _x in slots] for _y in days])
+                        if d < len(days) and s < len(slots):
+                            prof[t][d][s].append(dict(lec, level=level))
+                    rm = str(lec.get('room') or '').strip()
+                    if rm:
+                        busy.setdefault((d, s), set()).add(rm)
+    rooms = [r.name for r in Room.query.filter_by(tenant_id=tenant_id).all()]
+    free = [[[r for r in rooms if r.strip() not in busy.get((d, s), set())] for s in range(len(slots))]
+            for d in range(len(days))]
+    return {'success': True, 'schedule': schedule, 'prof_schedules': prof, 'free_rooms': free,
+            'days': days, 'slots': slots}
+
+
+@generation_bp.route('/api/schedule/current', methods=['GET'])
+def current_schedule_route():
+    """آخر جدول محفوظ (لعرضه بعد إعادة فتح الصفحة) ومعلومات التراجع."""
+    from app.services.schedule_history import undo_info
+    tenant_id = session.get('tenant_id')
+    if not tenant_id:
+        return jsonify({'success': False, 'error': _('غير مصرح')}), 403
+    row = Setting.query.filter_by(key='schedule_result', tenant_id=tenant_id).first()
+    try:
+        schedule = json.loads(row.value) if row and row.value else None
+    except ValueError:
+        schedule = None
+    out = _schedule_payload(tenant_id, schedule) if schedule else {'success': False}
+    out.update(undo_info(tenant_id))
+    return jsonify(out)
+
+
+@generation_bp.route('/api/schedule/set', methods=['POST'])
+def set_schedule_route():
+    """اعتماد جدول من الواجهة جدولاً حالياً (استعادة نتيجة محفوظة في المتصفح)، مع نسخة للتراجع."""
+    from app.services.schedule_history import undo_info
+    tenant_id = session.get('tenant_id')
+    if not tenant_id:
+        return jsonify({'success': False, 'error': _('غير مصرح')}), 403
+    if get_log_queue(tenant_id).is_running():
+        return jsonify({'success': False, 'error': _('عملية التوزيع تعمل حالياً في قسمك.')}), 400
+    data = request.get_json(silent=True) or {}
+    schedule = data.get('schedule')
+    if not isinstance(schedule, dict) or not schedule:
+        return jsonify({'success': False, 'error': _('الجدول غير موجود أو فارغ.')}), 400
+    _save_schedule_result(tenant_id, schedule, str(data.get('label') or _('استعادة نتيجة محفوظة')))
+    return jsonify(dict(success=True, **undo_info(tenant_id)))
+
+
+@generation_bp.route('/api/schedule/undo', methods=['POST'])
+def undo_schedule_route():
+    """↩️ يعيد الجدول إلى ما قبل آخر تغيير؛ والمنشور معه إن كان هو نفسه."""
+    from app.services.schedule_history import undo, undo_info
+    tenant_id = session.get('tenant_id')
+    if not tenant_id:
+        return jsonify({'success': False, 'error': _('غير مصرح')}), 403
+    if get_log_queue(tenant_id).is_running():
+        return jsonify({'success': False, 'error': _('عملية التوزيع تعمل حالياً في قسمك.')}), 400
+    result = undo(tenant_id)
+    if not result:
+        return jsonify({'success': False, 'error': _('لا يوجد تغيير يمكن التراجع عنه.')}), 404
+    restored, before, snap = result
+    out = _schedule_payload(tenant_id, restored)
+    published_updated = False
+    lv = Setting.query.filter_by(key='published_levels', tenant_id=tenant_id).first()
+    if lv and lv.value and before is not None:
+        try:
+            pub = json.loads(lv.value)
+        except ValueError:
+            pub = {}
+        if isinstance(pub, dict) and pub.get('schedule') == before:
+            lv.value = json.dumps({'schedule': restored, 'days': out['days'], 'slots': out['slots']})
+            ps = Setting.query.filter_by(key='published_schedule', tenant_id=tenant_id).first()
+            if ps:
+                ps.value = json.dumps(out['prof_schedules'])
+            db.session.commit()
+            flag = Setting.query.filter_by(key='is_published', tenant_id=tenant_id).first()
+            published_updated = bool(flag and str(flag.value).lower() in ('1', 'true'))
+    out.update(undo_info(tenant_id))
+    out.update({'undone_label': snap.get('label', ''), 'published_updated': published_updated})
+    return jsonify(out)
 
 
 # ================= مسارات الواجهة الأمامية (Flask API) =================
@@ -461,7 +559,7 @@ def import_excel():
         tenant_id = session.get('tenant_id')
         # ربط المحاضرات بموادها (المعرّف، نوع القاعة...) وحفظ الجدول المستورد كنتيجة حالية
         _restore_imported_lectures(new_schedule, tenant_id)
-        _save_schedule_result(tenant_id, new_schedule)
+        _save_schedule_result(tenant_id, new_schedule, _('استيراد الجداول من Excel'))
         all_rooms = [r.name for r in Room.query.filter_by(tenant_id=tenant_id).all()]
 
         # ✨ حساب القاعات الفارغة المحدثة للجدول الشبكي
@@ -731,10 +829,7 @@ def background_generation_task(tenant_id, strict_hierarchy, algorithms, algo_set
         
         # حفظ النتيجة في قاعدة البيانات للسماح بنشرها للأساتذة لاحقاً
         with app.app_context():
-            res_setting = Setting.query.filter_by(key='schedule_result', tenant_id=tenant_id).first()
-            if res_setting: res_setting.value = json.dumps(current_solution)
-            else: db.session.add(Setting(key='schedule_result', value=json.dumps(current_solution), tenant_id=tenant_id))
-            db.session.commit()
+            _save_schedule_result(tenant_id, current_solution, _('توليد جديد'))
 
         log_q.put(f"DONE{json.dumps(final_result)}")
 
@@ -848,10 +943,7 @@ def background_refinement_task(tenant_id, current_schedule, refinement_level, se
         
         # حفظ النتيجة المهذبة
         with app.app_context():
-            res_setting = Setting.query.filter_by(key='schedule_result', tenant_id=tenant_id).first()
-            if res_setting: res_setting.value = json.dumps(refined_schedule)
-            else: db.session.add(Setting(key='schedule_result', value=json.dumps(refined_schedule), tenant_id=tenant_id))
-            db.session.commit()
+            _save_schedule_result(tenant_id, refined_schedule, _('تحسين الجدول'))
 
         log_q.put(f"DONE{json.dumps(final_result)}")
 
@@ -1046,7 +1138,7 @@ def import_comprehensive_excel():
             new_schedule[level_name] = grid
 
         _restore_imported_lectures(new_schedule, tenant_id)
-        _save_schedule_result(tenant_id, new_schedule)
+        _save_schedule_result(tenant_id, new_schedule, _('استيراد القائمة الشاملة من Excel'))
             
         # حساب القاعات الفارغة المحدثة
         free_rooms = [[ [] for _ in slots ] for _ in days]

@@ -27,7 +27,8 @@ PROGRAMS = ('teaching', 'exams', 'resit')
 TERMS = ('S1', 'S2')
 
 # إعدادات الجداول الدراسية التي تخص السداسي المنتهي ولا تنتقل إلى السداسي الجديد
-TEACHING_TERM_SETTINGS = {'schedule_result', 'published_schedule', 'published_levels', 'is_published', 'requests_locked'}
+TEACHING_TERM_SETTINGS = {'schedule_result', 'published_schedule', 'published_levels', 'is_published', 'requests_locked',
+                          'schedule_result_history'}
 EXAMS_TERM_SETTINGS = {'exam_schedule', 'published_exam_schedule', 'is_exam_published', 'last_exam_generation',
                        'last_exam_generation_history'}
 RESIT_TERM_KEYS = ('subjects', 'teacher_subjects', 'schedule', 'final_schedule', 'final_violations', 'final_replacements',
@@ -159,7 +160,8 @@ def teaching_snapshot(tenant_id):
                      'specialization': c.specialization, 'course_nature': c.course_nature,
                      'teacher_name': t_name.get(c.teacher_id),
                      'level_names': [l.name for l in c.levels]} for c in courses],
-        'settings': [{'key': s.key, 'value': s.value} for s in Setting.query.filter_by(tenant_id=tenant_id)],
+        'settings': [{'key': s.key, 'value': s.value} for s in Setting.query.filter_by(tenant_id=tenant_id)
+                     if s.key != 'schedule_result_history'],   # سجل التراجع لا يدخل الأرشيف
         'teacher_requests': [{'teacher_name': t_name.get(r.teacher_id),
                               'requested_courses': [c_name[i] for i in _course_ids(r.requested_courses) if i in c_name],
                               'requested_days': r.requested_days, 'status': r.status}

@@ -909,6 +909,13 @@
                     <button class="btn-save" onclick="saveResult(2)">💾 {{ _('حفظ النتيجة 2') }}</button>
                     <button id="btn-restore-2" class="btn-restore" onclick="restoreResult(2)" style="display: none;">📂 {{ _('استعادة 2') }}</button>
                 </div>
+
+                <div class="memory-divider"></div>
+
+                <div class="memory-group">
+                    <button id="btn-show-current" class="btn-restore" onclick="showCurrentSchedule()" style="display: none;" title="{{ _('يعرض آخر جدول حُفظ في النظام (بعد إعادة فتح الصفحة مثلاً)') }}">🗂️ {{ _('آخر جدول محفوظ') }}</button>
+                    <button id="btn-undo-schedule" class="btn-restore" onclick="undoSchedule()" style="display: none; background-color: #6d4c41; color: white;">↩️ {{ _('تراجع') }}</button>
+                </div>
             </div>
         </div>
         
