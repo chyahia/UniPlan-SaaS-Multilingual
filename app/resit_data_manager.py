@@ -185,3 +185,45 @@ def update_complex_state(key, data_dict, tenant_id_override=None):
     db_dict = load_full_db(tenant_id_override)
     db_dict[key] = data_dict
     save_full_db(db_dict, tenant_id_override)
+
+# --- التراجع عن آخر تغيير في الجدول النهائي (توزيع جديد، استبدال حارس، استيراد من Excel) ---
+HISTORY_KEY = 'final_history'
+HISTORY_LIMIT = 5
+_FINAL_KEYS = ('final_schedule', 'final_violations', 'final_replacements')
+
+
+def push_resit_history(label, tenant_id_override=None):
+    """يحفظ نسخة من الجدول النهائي قبل تغييره (آخر HISTORY_LIMIT نسخ)."""
+    from datetime import datetime
+    db_dict = load_full_db(tenant_id_override)
+    if not db_dict.get('final_schedule'):
+        return
+    hist = db_dict.get(HISTORY_KEY)
+    hist = list(hist) if isinstance(hist, list) else []
+    snap = {k: db_dict.get(k) for k in _FINAL_KEYS}
+    snap.update({'label': label, 'at': datetime.now().strftime('%Y-%m-%d %H:%M')})
+    hist.append(snap)
+    db_dict[HISTORY_KEY] = hist[-HISTORY_LIMIT:]
+    save_full_db(db_dict, tenant_id_override)
+
+
+def resit_undo_info(db_dict):
+    hist = db_dict.get(HISTORY_KEY)
+    hist = hist if isinstance(hist, list) else []
+    last = hist[-1] if hist else {}
+    return {'count': len(hist), 'label': last.get('label', ''), 'at': last.get('at', '')}
+
+
+def undo_resit_change(tenant_id_override=None):
+    """يعيد الجدول النهائي إلى ما كان عليه قبل آخر تغيير. يعيد (النسخة المستعادة، الجدول قبل التراجع) أو (None, None)."""
+    db_dict = load_full_db(tenant_id_override)
+    hist = db_dict.get(HISTORY_KEY)
+    if not isinstance(hist, list) or not hist:
+        return None, None
+    snap = hist.pop()
+    current = db_dict.get('final_schedule')
+    for k in _FINAL_KEYS:
+        db_dict[k] = snap.get(k) if snap.get(k) is not None else ([] if k != 'final_schedule' else {})
+    db_dict[HISTORY_KEY] = hist
+    save_full_db(db_dict, tenant_id_override)
+    return snap, current

@@ -30,7 +30,8 @@ TERMS = ('S1', 'S2')
 TEACHING_TERM_SETTINGS = {'schedule_result', 'published_schedule', 'published_levels', 'is_published', 'requests_locked'}
 EXAMS_TERM_SETTINGS = {'exam_schedule', 'published_exam_schedule', 'is_exam_published', 'last_exam_generation',
                        'last_exam_generation_history'}
-RESIT_TERM_KEYS = ('subjects', 'teacher_subjects', 'schedule', 'final_schedule', 'final_violations', 'final_replacements')
+RESIT_TERM_KEYS = ('subjects', 'teacher_subjects', 'schedule', 'final_schedule', 'final_violations', 'final_replacements',
+                   'final_history')
 
 
 class TermError(Exception):
@@ -256,6 +257,7 @@ def _resit_state(tenant_id):
 def resit_snapshot(tenant_id):
     from app.routes.exams_routes.exams_backup import RESIT_SETTING_KEYS
     data = json.loads(json.dumps(_resit_state(tenant_id).db_dict))  # نسخة مستقلة
+    data.pop('final_history', None)   # سجل التراجع لا يدخل الأرشيف
     data['_publication'] = {s.key: s.value for s in ExamSetting.query.filter(
         ExamSetting.tenant_id == tenant_id, ExamSetting.key.in_(RESIT_SETTING_KEYS))}
     return data
@@ -463,7 +465,7 @@ def start_new_term(tenant_id, program, year, term, options=None):
         state = _resit_state(tenant_id)
         d = dict(state.db_dict)
         for k in RESIT_TERM_KEYS:
-            d[k] = [] if k in ('subjects', 'final_violations', 'final_replacements') else {}
+            d[k] = [] if k in ('subjects', 'final_violations', 'final_replacements', 'final_history') else {}
         state.db_dict = d
         flag_modified(state, 'db_dict')
         ExamSetting.query.filter(ExamSetting.tenant_id == tenant_id,

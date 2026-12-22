@@ -65,6 +65,9 @@ def _execute_resit_distribution(tenant_id, duration, destruction_rate, strategy,
         is_teacher_focused=is_teacher_focused
     ) #[cite: 3]
     
+    from app.resit_data_manager import push_resit_history
+    from app.resit_solver import _ as _resit
+    push_resit_history(_resit('توزيع جديد'), tenant_id_override=tenant_id)   # يمكن التراجع إلى الجدول السابق
     update_complex_state('final_schedule', best_dist, tenant_id_override=tenant_id) #[cite: 3]
     update_complex_state('final_violations', violations, tenant_id_override=tenant_id) #[cite: 3]
     update_complex_state('final_replacements', [], tenant_id_override=tenant_id)   # جدول جديد: لا استبدالات بعد

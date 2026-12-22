@@ -9233,3 +9233,6 @@ msgstr "No absence days recorded"
 
 msgid "الأستاذ {teacher} يحرس يوم غيابه: {day} ({time})."
 msgstr "Teacher {teacher} invigilates on an absence day: {day} ({time})."
+
+msgid "توزيع جديد"
+msgstr "New distribution"

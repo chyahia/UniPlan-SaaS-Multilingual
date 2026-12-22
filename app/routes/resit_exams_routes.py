@@ -661,7 +661,8 @@ def import_from_exams():
 @resit_exams_bp.route('/export_data')
 def export_data():
     """تصدير بيانات الاستدراكي للقسم الحالي على شكل JSON (آمن)"""
-    db_dict = load_full_db()
+    db_dict = dict(load_full_db())
+    db_dict.pop('final_history', None)   # سجل التراجع لا يدخل النسخة الاحتياطية
     
     # تحويل القاموس إلى ملف JSON في الذاكرة
     json_data = json.dumps(db_dict, ensure_ascii=False, indent=4)
@@ -949,7 +950,9 @@ def phase7():
     from app.names import unlinked_names
     unlinked = unlinked_names(session.get('tenant_id'), sorted(db_dict.get('teachers', []) or []))
     replacements = db_dict.get('final_replacements')
+    from app.resit_data_manager import resit_undo_info
     return render_template('resit_exams/phase7.html', db=db_dict, has_schedule=bool(final_schedule),
+                           undo=resit_undo_info(db_dict),
                            is_published=is_published, unlinked=unlinked,
                            rg=_replace_guard_view(db_dict),
                            replacements=replacements if isinstance(replacements, list) else [])
@@ -1148,6 +1151,8 @@ def import_excel():
                                                 guards_list = [g.strip() for g in r_guards.split('،') if g.strip() and g.strip() not in no_guards]
                                                 new_schedule[clean_day][time_val][level]["rooms"][r_name] = guards_list
 
+            from app.resit_data_manager import push_resit_history
+            push_resit_history(_('استيراد الجدول من Excel'))
             update_complex_state('final_schedule', new_schedule)
             flash(_("✅ تم استيراد التعديلات من الإكسل بنجاح وتحديث النظام!"), "success")
 
@@ -1182,6 +1187,38 @@ def import_excel():
     else:
         flash(_("يرجى رفع ملف بصيغة .xlsx"), "danger")
 
+    return redirect(url_for('resit_exams.phase7'))
+
+
+@resit_exams_bp.route('/undo_last_change', methods=['POST'])
+def undo_last_change():
+    """↩️ يعيد الجدول النهائي إلى ما كان عليه قبل آخر تغيير، والجدول المنشور معه إن كان هو نفسه."""
+    import json as _json
+    from app.database import ExamSetting, db
+    from app.resit_data_manager import undo_resit_change
+    tenant_id = session.get('tenant_id')
+    from app.memory_logger import store
+    if store.status.get(f"running_{tenant_id}"):
+        flash(_("عملية التوزيع تعمل حالياً في قسمك."), "warning")
+        return redirect(url_for('resit_exams.phase7'))
+    snap, before = undo_resit_change()
+    if not snap:
+        flash(_("لا يوجد تغيير يمكن التراجع عنه."), "warning")
+        return redirect(url_for('resit_exams.phase7'))
+    message = _("↩️ تم التراجع عن: {label}").format(label=snap.get('label', ''))
+    pub = ExamSetting.query.filter_by(key='published_resit_schedule', tenant_id=tenant_id).first()
+    if pub and pub.value and before is not None:
+        try:
+            same = _json.loads(pub.value) == before
+        except ValueError:
+            same = False
+        if same:
+            pub.value = _json.dumps(snap.get('final_schedule') or {})
+            db.session.commit()
+            flag = ExamSetting.query.filter_by(key='is_resit_published', tenant_id=tenant_id).first()
+            if flag and flag.value == '1':
+                message += ' ' + _("وحُدّث الجدول المنشور في حسابات الأساتذة.")
+    flash(message, "success")
     return redirect(url_for('resit_exams.phase7'))
 
 
@@ -1264,6 +1301,8 @@ def replace_guard_route():
     if not replace_guard(final_schedule, day, time_val, room, old, new):
         flash(_("تغيّر الجدول، أعد فتح الصفحة."), "danger")
         return redirect(url_for('resit_exams.phase7'))
+    from app.resit_data_manager import push_resit_history
+    push_resit_history(_('استبدال حارس'))
     update_complex_state('final_schedule', final_schedule)
 
     log = db_dict.get('final_replacements')

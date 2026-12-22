@@ -111,3 +111,37 @@ def test_absence_route_adds_removes_and_follows_renames(app, hod):
     assert _state(app, tid)['constraints']['teacher_absences'] == {'أأ': ['2027-06-01']}
     client.post(url, data={'action': 'del_absence', 'teacher': 'أأ', 'day': '2027-06-01'}, headers=h)
     assert _state(app, tid)['constraints']['teacher_absences'] == {}
+
+
+def test_undo_restores_before_replacement_and_published(app, hod):
+    client, token, tid = _setup(app, hod)
+    r = client.post('/resit_exams/undo_last_change', data={'csrf_token': token}, follow_redirects=True)
+    assert 'لا يوجد تغيير يمكن التراجع عنه' in r.get_data(as_text=True)
+    assert client.post('/resit_exams/publish_resit', data={'action': 'publish', 'csrf_token': token}).status_code in (200, 302)
+    form = {'day': DAY1, 'time': T1, 'room': 'مدرج', 'old': 'أ', 'new_guard': 'د', 'csrf_token': token}
+    client.post('/resit_exams/replace_guard', data=form)
+    page = client.get('/resit_exams/phase7').get_data(as_text=True)
+    assert '↩️ تراجع' in page and 'استبدال حارس' in page
+    r = client.post('/resit_exams/undo_last_change', data={'csrf_token': token}, follow_redirects=True)
+    text = r.get_data(as_text=True)
+    assert 'تم التراجع عن: استبدال حارس' in text and 'وحُدّث الجدول المنشور' in text
+    st = _state(app, tid)
+    assert st['final_schedule'] == _final() and st['final_replacements'] == [] and st['final_history'] == []
+    from app.database import ExamSetting
+    with app.app_context():
+        pub = json.loads(ExamSetting.query.filter_by(key='published_resit_schedule', tenant_id=tid).first().value)
+    assert pub == _final()
+    # النسخة الاحتياطية لا تحمل سجل التراجع
+    client.post('/resit_exams/replace_guard', data=form)
+    backup = json.loads(client.get('/resit_exams/export_data').data)
+    assert 'final_history' not in backup and _state(app, tid)['final_history']
+
+
+def test_history_keeps_the_last_five(app, hod):
+    from app.resit_data_manager import HISTORY_LIMIT, push_resit_history, load_full_db
+    client, token, tid = _setup(app, hod)
+    with app.app_context():
+        for i in range(HISTORY_LIMIT + 3):
+            push_resit_history(f'x{i}', tenant_id_override=tid)
+        hist = load_full_db(tenant_id_override=tid)['final_history']
+    assert len(hist) == HISTORY_LIMIT and hist[-1]['label'] == f'x{HISTORY_LIMIT + 2}'

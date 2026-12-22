@@ -9,6 +9,16 @@
 
     {% set terms_program = 'resit' %}{% set terms_section = 'archive' %}{% include 'partials/terms_panel.html' %}
 
+    {% if undo and undo.count %}
+        <!-- ↩️ التراجع عن آخر تغيير في الجدول (توزيع جديد، استبدال حارس، استيراد من Excel) -->
+        <form method="POST" action="{{ url_for('resit_exams.undo_last_change') }}" class="text-center mb-4" onsubmit="silentSubmit(event, this)">
+            <button type="submit" class="btn fw-bold text-white shadow-sm" style="background-color:#6d4c41;"
+                    title="{{ _('تراجع عن: {label} ({at})').format(label=undo.label, at=undo.at) }}"
+                    data-confirm="{{ _('سيعود الجدول إلى ما كان عليه قبل: {label} ({at}). متابعة؟').format(label=undo.label, at=undo.at) }}"
+                    onclick="return confirm(this.getAttribute('data-confirm'));">{{ _('↩️ تراجع') }} ({{ undo.count }}) — {{ undo.label }}</button>
+        </form>
+    {% endif %}
+
     {% if not has_schedule %}
         <div class="alert alert-warning text-center fs-5 fw-bold shadow-sm">
             {{ _('⚠️ لا يوجد جدول استدراكي حالياً! الرجاء العودة للمرحلة السادسة لتوليد الجدول أولاً.') }}
