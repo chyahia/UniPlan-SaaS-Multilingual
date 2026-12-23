@@ -256,7 +256,7 @@
                             <option value="">{{ _('اختر أستاذاً...') }}</option>
                             {% for t in db.teachers %}<option value="{{ t }}">{{ t }}</option>{% endfor %}
                         </select>
-                        {% for d in db.schedule.keys()|sort %}
+                        {% for d in resit_days %}
                         <label class="form-check-label d-flex align-items-center gap-1"><input type="checkbox" class="form-check-input" name="days" value="{{ d }}"> {{ d }}</label>
                         {% endfor %}
                         <button type="submit" class="btn btn-outline-danger fw-bold text-nowrap">{{ _('➕ تسجيل الغياب') }}</button>

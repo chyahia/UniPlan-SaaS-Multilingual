@@ -9290,3 +9290,15 @@ msgstr "{mark} {teacher}: the distribution pattern “{rule}” requires exactly
 
 msgid "{mark} {teacher}: نمط توزيعه «{rule}» يطلب العمل {target} أيام بالضبط، وأيامه المسموحة {d} فقط."
 msgstr "{mark} {teacher}: the distribution pattern “{rule}” requires exactly {target} working days, but only {d} of their days are allowed."
+
+msgid "(عقوبة عن كل يوم يحضر فيه لمادته فقط دون حراسة، بأهميته في «⚖️ أهمية القيود المرنة»)."
+msgstr "(Penalty for each day they attend only for their subject without invigilating, by its importance in “⚖️ Importance of soft constraints”)."
+
+msgid "(عقوبة عن كل يوم إضافي بعد اليوم الثاني، بأهميته في «⚖️ أهمية القيود المرنة»)."
+msgstr "(Penalty for every extra day after the second, by its importance in “⚖️ Importance of soft constraints”)."
+
+msgid "(عقوبة عن كل أستاذ لم يتحقق نمطه، بأهميته في «⚖️ أهمية القيود المرنة»، ويدخل أيضاً في حساب الانحراف)."
+msgstr "(Penalty for each teacher whose pattern is not met, by its importance in “⚖️ Importance of soft constraints”; it also counts in the deviation.)"
+
+msgid "مهم (عقوبة: 10 نقاط)"
+msgstr "Important (Penalty: 10 points)"

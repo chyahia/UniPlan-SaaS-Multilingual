@@ -990,7 +990,8 @@ function improveOwnerGuarding() {
             }
             if (res.pattern_changes && res.pattern_changes.length) {
                 const logBox2 = document.getElementById('live-log-box');
-                const lines = res.pattern_changes.map(c => `${c.large}+${c.other}: ${c.before} → ${c.after}`).join('، ');
+                const arrow2 = getComputedStyle(document.body).direction === 'rtl' ? '←' : '→';
+                const lines = res.pattern_changes.map(c => `${c.large}+${c.other}: ${c.before} ${arrow2} ${c.after}`).join('، ');
                 if (logBox2) logBox2.innerHTML += `<br><span style="color:#ffd54f;">${escHtml(_t('أعداد الأنماط بعد التحسين (عدد الأساتذة):'))} ${escHtml(lines)}</span>`;
             }
         })

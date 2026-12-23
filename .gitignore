@@ -19,3 +19,4 @@ build/
 dist/
 _instance_backup_before_build/
 .vscode
+run_ui_test.bat

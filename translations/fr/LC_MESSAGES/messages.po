@@ -8686,3 +8686,15 @@ msgstr "{mark} {teacher} : le modèle de répartition « {rule} » exige exactem
 
 msgid "{mark} {teacher}: نمط توزيعه «{rule}» يطلب العمل {target} أيام بالضبط، وأيامه المسموحة {d} فقط."
 msgstr "{mark} {teacher} : le modèle de répartition « {rule} » exige exactement {target} jours de travail, mais seuls {d} de ses jours sont autorisés."
+
+msgid "(عقوبة عن كل يوم يحضر فيه لمادته فقط دون حراسة، بأهميته في «⚖️ أهمية القيود المرنة»)."
+msgstr "(Pénalité par jour où il ne vient que pour sa matière, sans surveiller, selon son importance dans « ⚖️ Importance des contraintes souples ».)"
+
+msgid "(عقوبة عن كل يوم إضافي بعد اليوم الثاني، بأهميته في «⚖️ أهمية القيود المرنة»)."
+msgstr "(Pénalité par jour supplémentaire au-delà du deuxième, selon son importance dans « ⚖️ Importance des contraintes souples ».)"
+
+msgid "(عقوبة عن كل أستاذ لم يتحقق نمطه، بأهميته في «⚖️ أهمية القيود المرنة»، ويدخل أيضاً في حساب الانحراف)."
+msgstr "(Pénalité par enseignant dont le modèle n’est pas atteint, selon son importance dans « ⚖️ Importance des contraintes souples » ; cela compte aussi dans l’écart.)"
+
+msgid "مهم (عقوبة: 10 نقاط)"
+msgstr "Important (pénalité : 10 points)"

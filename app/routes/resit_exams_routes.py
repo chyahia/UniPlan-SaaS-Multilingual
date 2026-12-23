@@ -589,7 +589,8 @@ def manage_constraints():
             days = [d for d in request.form.getlist('days') if d in (db_dict.get('schedule') or {})]
             if t and days:
                 absences = c_db.setdefault('teacher_absences', {})
-                absences[t] = sorted(set(absences.get(t, [])) | set(days))
+                absences[t] = sorted(set(absences.get(t, [])) | set(days),
+                                     key=lambda x: x.split('(')[1].strip(')') if '(' in x else x)
                 update_complex_state('constraints', c_db)
                 flash(_("سُجّلت أيام غياب الأستاذ {t}.").format(t=t), "success")
             else:
@@ -625,7 +626,10 @@ def manage_constraints():
         
         return redirect(url_for('resit_exams.manage_constraints'))
         
-    return render_template('resit_exams/manage_constraints.html', db=db_dict, c_db=c_db)
+    # أيام الاستدراك بترتيب تواريخها (المفتاح «اليوم (التاريخ)»)
+    resit_days = sorted((db_dict.get('schedule') or {}).keys(),
+                        key=lambda x: x.split('(')[1].strip(')') if '(' in x else x)
+    return render_template('resit_exams/manage_constraints.html', db=db_dict, c_db=c_db, resit_days=resit_days)
 
 # ==========================================
 # 🌟 الاستيراد المباشر من الامتحانات السداسية
