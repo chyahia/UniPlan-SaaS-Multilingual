@@ -8698,3 +8698,48 @@ msgstr "(Pénalité par enseignant dont le modèle n’est pas atteint, selon so
 
 msgid "مهم (عقوبة: 10 نقاط)"
 msgstr "Important (pénalité : 10 points)"
+
+msgid "منع من أول اليوم"
+msgstr "Interdire en début de journée"
+
+msgid "أول اليوم: لا منع"
+msgstr "Début de journée : aucune"
+
+msgid "منع أول فترة"
+msgstr "Interdire la première séance"
+
+msgid "منع أول فترتين"
+msgstr "Interdire les 2 premières séances"
+
+msgid "منع أول 3 فترات"
+msgstr "Interdire les 3 premières séances"
+
+msgid "منع من آخر اليوم"
+msgstr "Interdire en fin de journée"
+
+msgid "آخر اليوم: لا منع"
+msgstr "Fin de journée : aucune"
+
+msgid "منع آخر فترة"
+msgstr "Interdire la dernière séance"
+
+msgid "منع آخر فترتين"
+msgstr "Interdire les 2 dernières séances"
+
+msgid "منع آخر 3 فترات"
+msgstr "Interdire les 3 dernières séances"
+
+msgid "قيد فترات اليوم (أوله وآخره)"
+msgstr "Contrainte des séances de la journée (début et fin)"
+
+msgid "العمل في "اليوم المُقيَّد" وفترات أول اليوم وآخره"
+msgstr "Travail le « jour restreint » et séances de début et de fin de journée"
+
+msgid "قيد فترات اليوم"
+msgstr "Contrainte des séances de la journée"
+
+msgid "يعمل الأستاذ في فترة ممنوعة عليه من أول اليوم أو آخره ({count} مرة)."
+msgstr "L'enseignant travaille sur une séance interdite en début ou fin de journée ({count} fois)."
+
+msgid "⚠️ {teacher}: له {n} حصص، والفترات التي يتركها له قيد «فترات اليوم» في أيامه المسموحة {cap} فقط، فسيعمل في فترة ممنوعة عليه {k} مرة على الأقل."
+msgstr "⚠️ {teacher} : a {n} séances, mais la contrainte « séances de la journée » ne lui laisse que {cap} créneaux ses jours autorisés ; il travaillera au moins {k} fois sur une séance interdite."

@@ -282,7 +282,7 @@
   <li>Contrainte de répartition (jours consécutifs ou séparés).</li>
   <li>Non-partage des jours entre enseignants.</li>
   <li>Travail le jour restreint.</li>
-  <li>Interdiction des dernières séances.</li>
+  <li>Séances de la journée (début et fin).</li>
   <li>Nombre maximal de séances par jour.</li>
   <li>Jours communs pour les binômes d'enseignants.</li>
   <li>Interdiction de succession en grande salle.</li>
@@ -336,7 +336,7 @@
   <tr><th>Contrainte</th><th>Signification</th></tr>
   <tr><td>Contraintes générales de temps et de lieu</td><td>Nombre maximal de séances par jour, succession des grandes salles, nombre maximal de cours consécutifs pour un niveau, périodes de repos (comme le mardi après-midi ou l'après-midi du dernier jour).</td></tr>
   <tr><td>Amphithéâtre fixe d'un niveau</td><td>Un amphithéâtre fixe pour les cours d'un niveau.</td></tr>
-  <tr><td>Jour restreint et dernières séances</td><td>Choisir un jour allégé (et qui peut y travailler), et interdire la dernière séance ou les deux dernières à un enseignant donné.</td></tr>
+  <tr><td>Jour restreint et séances de début et de fin de journée</td><td>Choisir un jour allégé (et qui peut y travailler). Chaque enseignant a deux listes : <b>« Interdire en début de journée »</b> (la première séance, 2 ou 3 séances) et <b>« Interdire en fin de journée »</b> (la dernière séance, 2 ou 3 séances), combinables. Le nombre suit les séances de chaque jour telles que saisies dans la structure, et s'applique à tous ses jours de travail. Pour un enseignant qui n'enseigne qu'aux deux premières séances d'une journée de 5, choisissez « Interdire les 3 dernières séances » ; pour celui qui n'enseigne qu'aux deux dernières, « Interdire les 3 premières séances ». Son importance vient du poids « Séances de la journée », et « Vérifier les réglages » signale l'enseignant dont les séances restantes ne suffisent pas à ses cours.</td></tr>
   <tr><td>Partage des jours de travail</td><td>Obliger deux enseignants à travailler les mêmes jours, ou l'empêcher.</td></tr>
   <tr><td>Algorithme d'optimisation (comblement des trous)</td><td>Les enseignants dont l'emploi du temps est compacté après la répartition pour réduire les trous.</td></tr>
   <tr><td>Enseignants à répartition souple (Domino)</td><td>Répartit l'emploi du temps d'un enseignant sur 3 jours avec une séance qui peut ensuite être compactée sur 2 jours.</td></tr>

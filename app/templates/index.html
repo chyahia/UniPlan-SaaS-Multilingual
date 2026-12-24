@@ -491,7 +491,7 @@
                                     {id: 'weight_distribution', name: "{{ _('قيد التوزيع (أيام متتالية/منفصلة)') }}"},
                                     {id: 'weight_no_share', name: "{{ _('قيد منع تشارك الأساتذة في الأيام') }}"},
                                     {id: 'weight_saturday', name: "{{ _('قيد العمل في اليوم المُقيَّد') }}"},
-                                    {id: 'weight_last_slot', name: "{{ _('قيد منع آخر الحصص') }}"},
+                                    {id: 'weight_last_slot', name: "{{ _('قيد فترات اليوم (أوله وآخره)') }}"},
                                     {id: 'weight_max_daily', name: "{{ _('قيد الحد الأقصى للحصص اليومية') }}"},
                                     {id: 'weight_share_pairs', name: "{{ _('قيد اشتراك أزواج الأساتذة') }}"},
                                     {id: 'weight_consecutive_halls', name: "{{ _('قيد منع توالي القاعات الكبيرة') }}"},
@@ -616,7 +616,7 @@
 
         <div class="grid-container">
             <div class="cond-section">
-                <h3>{{ _('العمل في "اليوم المُقيَّد" وآخر الحصص') }}</h3>
+                <h3>{{ _('العمل في "اليوم المُقيَّد" وفترات أول اليوم وآخره') }}</h3>
                 
                 <label style="display:block; margin-bottom: 10px; padding: 10px; background: #fff3cd; border-radius: 5px; border: 1px solid #ffe69c;">
                     <strong>📆 {{ _('تحديد اليوم المُقيَّد:') }}</strong>
@@ -627,7 +627,7 @@
 
                 <div class="small-scroll-box">
                     <table class="overview-table" id="special-teachers-table" style="font-size:12px;">
-                        <thead><tr><th>{{ _('الأستاذ') }}</th><th>{{ _('السماح باليوم المقيد') }}</th><th>{{ _('منع آخر حصص') }}</th></tr></thead>
+                        <thead><tr><th>{{ _('الأستاذ') }}</th><th>{{ _('السماح باليوم المقيد') }}</th><th>{{ _('منع من أول اليوم') }}</th><th>{{ _('منع من آخر اليوم') }}</th></tr></thead>
                         <tbody></tbody>
                     </table>
                 </div>

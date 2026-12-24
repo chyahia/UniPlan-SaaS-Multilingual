@@ -9302,3 +9302,48 @@ msgstr "(Penalty for each teacher whose pattern is not met, by its importance in
 
 msgid "مهم (عقوبة: 10 نقاط)"
 msgstr "Important (Penalty: 10 points)"
+
+msgid "منع من أول اليوم"
+msgstr "Block from the start of the day"
+
+msgid "أول اليوم: لا منع"
+msgstr "Start of day: no block"
+
+msgid "منع أول فترة"
+msgstr "Block the first period"
+
+msgid "منع أول فترتين"
+msgstr "Block the first 2 periods"
+
+msgid "منع أول 3 فترات"
+msgstr "Block the first 3 periods"
+
+msgid "منع من آخر اليوم"
+msgstr "Block from the end of the day"
+
+msgid "آخر اليوم: لا منع"
+msgstr "End of day: no block"
+
+msgid "منع آخر فترة"
+msgstr "Block the last period"
+
+msgid "منع آخر فترتين"
+msgstr "Block the last 2 periods"
+
+msgid "منع آخر 3 فترات"
+msgstr "Block the last 3 periods"
+
+msgid "قيد فترات اليوم (أوله وآخره)"
+msgstr "Periods of the day constraint (start and end)"
+
+msgid "العمل في "اليوم المُقيَّد" وفترات أول اليوم وآخره"
+msgstr "Working on the “restricted day” and the first and last periods of the day"
+
+msgid "قيد فترات اليوم"
+msgstr "Periods of the day constraint"
+
+msgid "يعمل الأستاذ في فترة ممنوعة عليه من أول اليوم أو آخره ({count} مرة)."
+msgstr "The teacher works in a period blocked for them at the start or end of the day ({count} time(s))."
+
+msgid "⚠️ {teacher}: له {n} حصص، والفترات التي يتركها له قيد «فترات اليوم» في أيامه المسموحة {cap} فقط، فسيعمل في فترة ممنوعة عليه {k} مرة على الأقل."
+msgstr "⚠️ {teacher}: has {n} lectures, but the “periods of the day” constraint leaves only {cap} periods on their allowed days, so they will work in a blocked period at least {k} time(s)."

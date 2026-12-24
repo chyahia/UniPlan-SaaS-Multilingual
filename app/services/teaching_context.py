@@ -34,6 +34,28 @@ def structure_days_slots(structure_data):
     return days, slots
 
 
+def _edge_count(value):
+    try:
+        k = int(value)
+    except (TypeError, ValueError):
+        return 0
+    return k if 0 < k <= 3 else 0
+
+
+def day_edge_blocked_slots(structure_data, prevent_first=None, prevent_last=None):
+    """الخانات (اليوم، الفترة) الممنوعة على أستاذ: أول prevent_first وآخر prevent_last فترات من كل يوم،
+    محسوبة بعدد فترات ذلك اليوم كما أُدخلت في الهيكل (لا بترقيم الأسبوع). القيمتان: «1» أو «2» أو «3» أو لا شيء."""
+    first, last = _edge_count(prevent_first), _edge_count(prevent_last)
+    if not first and not last:
+        return frozenset()
+    out = set()
+    for d, day_obj in enumerate(structure_data or []):
+        n = len(day_obj.get('slots') or [])
+        out.update((d, s) for s in range(min(first, n)))
+        out.update((d, s) for s in range(max(n - last, 0), n))
+    return frozenset(out)
+
+
 def load_teaching_context(tenant_id):
     teachers_list = Teacher.query.filter_by(tenant_id=tenant_id).all()
     teacher_map = {t.id: t.name for t in teachers_list}
@@ -107,8 +129,10 @@ def load_teaching_context(tenant_id):
         if not t_name or not spec:
             continue
         if spec.get('allow_saturday'): saturday_teachers.append(t_name)
-        if spec.get('prevent_last') == '1': last_slot_restrictions[t_name] = 'last_1'
-        elif spec.get('prevent_last') == '2': last_slot_restrictions[t_name] = 'last_2'
+        # فترات اليوم الممنوعة: أول k وآخر k فترات من كل يوم، بعدد فترات ذلك اليوم في الهيكل
+        blocked = day_edge_blocked_slots(structure_data, spec.get('prevent_first'), spec.get('prevent_last'))
+        if blocked:
+            last_slot_restrictions[t_name] = blocked
 
     days_rule_val = global_rules.get('days_rule') or global_rules.get('days_interpretation')
     distribution_rule_type = 'strict' if days_rule_val == 'strict' else 'allowed'
@@ -193,7 +217,8 @@ def load_teaching_context(tenant_id):
 def teaching_pre_check(ctx, tr):
     """فحص ما قبل التوليد: ما لا يمكن تحقيقه بالإعدادات الحالية مهما فعلت الخوارزمية.
     يعيد [(«error» أو «warn»، النص)]. tr دالة الترجمة (flask_babel في الطلب، ومترجم الخوارزمية في المهمة).
-    - حصص الأستاذ أكثر من الفترات المتاحة له (أيامه المسموحة، والراحة العامة، واليوم المقيَّد الصارم، وحدود البدء).
+    - حصص الأستاذ أكثر من الفترات المتاحة له (أيامه المسموحة، والراحة العامة، واليوم المقيَّد الصارم، وحدود البدء،
+      وفترات اليوم الممنوعة من أوله وآخره إن كان قيدها صارماً).
     - نمط التوزيع (يومان/ثلاثة أيام): أيامه لا تتسع لحصصه.
     - الحد الأقصى للحصص في اليوم: لا يتسع لحصص الأستاذ في أيامه.
     - نوع القاعة: حصص النوع أكثر من عدد قاعاته في فترات الأسبوع."""
@@ -219,16 +244,25 @@ def teaching_pre_check(ctx, tr):
         usable_days = [d for d in range(len(days)) if (not allowed or d in allowed)
                        and not (restricted_hard and d == restricted and name not in ctx['saturday_teachers'])]
         per_day = {}
+        edges = ctx.get('last_slot_restrictions', {}).get(name) or ()
+        edges = () if isinstance(edges, str) else edges
+        edges_hard = sev.get('last_slot') == 'hard'
+        edge_free = 0   # الفترات الباقية بعد منع أول اليوم وآخره (للتنبيه حين يكون القيد مرناً)
         for d in usable_days:
             ss = [s for s in range(len(slots)) if (d, s) not in unavailable]
             if spec.get('always_s2_to_s4'):
                 ss = [s for s in ss if 1 <= s <= 3]
-            per_day[d] = len(ss)
+            kept = [s for s in ss if (d, s) not in edges]
+            edge_free += len(kept)
+            per_day[d] = len(kept) if edges_hard else len(ss)   # فترات اليوم الممنوعة (صارمة)
         cap = sum(per_day.values())
         if n > cap:
             out.append(('error', tr("⛔ {teacher}: له {n} حصص، والفترات المتاحة له في أيامه المسموحة {cap} فقط، فستبقى {k} حصة دون برمجة على الأقل.").format(
                 teacher=name, n=n, cap=cap, k=n - cap)))
             continue
+        if edges and not edges_hard and n > edge_free and sev.get('last_slot') != 'disabled':
+            out.append(('warn', tr("⚠️ {teacher}: له {n} حصص، والفترات التي يتركها له قيد «فترات اليوم» في أيامه المسموحة {cap} فقط، فسيعمل في فترة ممنوعة عليه {k} مرة على الأقل.").format(
+                teacher=name, n=n, cap=edge_free, k=n - edge_free)))
         rule = spec.get('distribution_rule') or ''
         target = 2 if ('يومان' in rule or 'يومين' in rule) else (3 if 'ثلاثة أيام' in rule else 0)
         if target:

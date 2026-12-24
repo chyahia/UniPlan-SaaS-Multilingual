@@ -51,6 +51,26 @@ def _(message):
 # في بيئة SaaS، نعتمد على عزل العمليات. جميع بيانات الحالة تُمرر عبر scheduling_state 
 # وجميع السجلات تُرسل عبر log_q إلى Redis.
 
+def edge_blocked(restriction, num_slots):
+    """مجموعة الخانات (اليوم، الفترة) الممنوعة على أستاذ بقيد «فترات اليوم».
+    القيد مجموعة خانات (من teaching_context)، أو بالصيغة القديمة 'last_1'/'last_2' (آخر فترات الأسبوع)
+    فتُعاد مجموعةً تطابق أي يوم."""
+    if not restriction:
+        return frozenset()
+    if isinstance(restriction, str):
+        k = {'last_1': 1, 'last_2': 2, 'last_3': 3}.get(restriction, 0)
+        return _AnyDaySlots(set(range(max(num_slots - k, 0), num_slots)))
+    return restriction
+
+
+class _AnyDaySlots(frozenset):
+    """فترات ممنوعة في كل يوم: (يوم، فترة) فيها إذا كانت الفترة فيها."""
+    def __contains__(self, item):
+        if isinstance(item, tuple) and len(item) == 2:
+            return frozenset.__contains__(self, item[1])
+        return frozenset.__contains__(self, item)
+
+
 SEVERITY_PENALTIES = {
     "hard": 100,
     "high": 20,
@@ -76,9 +96,7 @@ def _make_repair_penalty(special_constraints, teacher_constraints, distribution_
     p_pairs, p_nonshare = pen('teacher_pairs', 'low'), pen('non_sharing_days', 'hard')
     restricted_idx = day_to_idx.get(sev.get('restricted_day', 'السبت'), -1)
     p_restricted = pen('saturday_work', 'disabled') if restricted_idx != -1 else 0
-    last_idx = {}
-    for t, r in (last_slot_restrictions or {}).items():
-        last_idx[t] = {num_slots - 1} if r == 'last_1' else ({num_slots - 1, num_slots - 2} if r == 'last_2' else set())
+    blocked = {t: edge_blocked(r, num_slots) for t, r in (last_slot_restrictions or {}).items()}
     partners, apart = defaultdict(set), defaultdict(set)
     for a, b in teacher_pairs or []:
         partners[a].add(b); partners[b].add(a)
@@ -92,7 +110,7 @@ def _make_repair_penalty(special_constraints, teacher_constraints, distribution_
         total = 0
         mine = teacher_schedule.get(teacher, set())
         my_days = {x for x, _y in mine}
-        if s in last_idx.get(teacher, ()):
+        if (d, s) in blocked.get(teacher, ()):
             total += p_last
         if max_sessions_per_day and sum(1 for x, _y in mine if x == d) + 1 > max_sessions_per_day:
             total += p_max
@@ -1091,15 +1109,11 @@ def validate_teacher_constraints_in_solution(teacher_schedule, special_constrain
         for teacher_name, restriction in last_slot_restrictions.items():
             teacher_slots = teacher_schedule.get(teacher_name, set())
             if not teacher_slots: continue
-
-            restricted_indices = []
-            if restriction == 'last_1' and num_slots >= 1: restricted_indices.append(num_slots - 1)
-            elif restriction == 'last_2' and num_slots >= 2: restricted_indices.extend([num_slots - 1, num_slots - 2])
-
-            if any(slot_idx in restricted_indices for _dummy, slot_idx in teacher_slots):
+            bad = sorted(x for x in teacher_slots if x in edge_blocked(restriction, num_slots))
+            if bad:
                 failures.append({
-                    "course_name": _("قيد آخر الحصص"), "teacher_name": teacher_name,
-                    "reason": _("الأستاذ لا يجب أن يعمل في آخر {count} حصص.").format(count=len(restricted_indices)), "penalty": penalty,
+                    "course_name": _("قيد فترات اليوم"), "teacher_name": teacher_name,
+                    "reason": _("يعمل الأستاذ في فترة ممنوعة عليه من أول اليوم أو آخره ({count} مرة).").format(count=len(bad)), "penalty": penalty,
                     "involved_lectures": lectures_by_teacher_map.get(teacher_name, [])
                 })
 
@@ -2449,11 +2463,9 @@ def refine_and_compact_schedule(
                                 v_working_days = v_constraints.get('allowed_days', {vd for vd, vs in t_map.get(v_name, set())})
                                 if not v_working_days: v_working_days = set(range(len(days)))
                                 
-                                slots_to_exclude = 0
-                                if v_name in last_slot_restrictions:
-                                    slots_to_exclude = 2 if last_slot_restrictions[v_name] == 'last_2' else 1
-                                
-                                v_allowed_slots = [(vd, vs) for vd in v_working_days for vs in range(len(slots) - slots_to_exclude)]
+                                v_blocked = edge_blocked(last_slot_restrictions.get(v_name), len(slots))
+                                v_allowed_slots = [(vd, vs) for vd in v_working_days for vs in range(len(slots))
+                                                   if (vd, vs) not in v_blocked]
                                 
                                 v_success, final_sched, final_t, final_r, disp = run_targeted_ejection(
                                     v_lec, depth + 1, max_depth, branch_sched, branch_t, branch_r, v_allowed_slots, prohibited_victims + [teacher_name]

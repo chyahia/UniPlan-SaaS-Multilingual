@@ -282,7 +282,7 @@
   <li>Distribution constraint (consecutive or separate days).</li>
   <li>Prevent teachers from sharing days.</li>
   <li>Working on the restricted day.</li>
-  <li>Prevent last slots.</li>
+  <li>Periods of the day (start and end).</li>
   <li>Maximum daily slots.</li>
   <li>Teacher pairs sharing days.</li>
   <li>Prevent consecutive large rooms.</li>
@@ -336,7 +336,7 @@
   <tr><th>Constraint</th><th>Meaning</th></tr>
   <tr><td>General time and space constraints</td><td>Maximum sessions per day, consecutive large rooms, maximum consecutive lectures for a level, rest periods (such as Tuesday afternoon or the afternoon of the last day).</td></tr>
   <tr><td>Fixed lecture hall for a level</td><td>A fixed lecture hall for a level's lectures.</td></tr>
-  <tr><td>Restricted day and last sessions</td><td>Choose a day with a lighter load (and who may work on it), and forbid the last session or the last two sessions for a given teacher.</td></tr>
+  <tr><td>Restricted day and first and last periods of the day</td><td>Choose a day with a lighter load (and who may work on it). Each teacher has two lists: <b>“Block from the start of the day”</b> (the first period, 2 or 3 periods) and <b>“Block from the end of the day”</b> (the last period, 2 or 3 periods), which can be combined. The count follows each day's own periods as entered in the structure, and applies to all their working days. For a teacher who teaches only in the first two periods of a 5-period day, choose “Block the last 3 periods”; for one who teaches only in the last two, “Block the first 3 periods”. Its importance comes from the “Periods of the day” weight, and “Check settings” warns about a teacher whose remaining periods cannot hold their lectures.</td></tr>
   <tr><td>Sharing working days</td><td>Force two teachers to work on the same days, or prevent it.</td></tr>
   <tr><td>Optimization algorithm (gap filling)</td><td>The teachers whose timetables are compacted after distribution to reduce gaps.</td></tr>
   <tr><td>Flexible distribution teachers (Domino)</td><td>Spreads a teacher's timetable over 3 days with one session that can later be compacted into 2 days.</td></tr>

@@ -217,10 +217,19 @@ function renderConditionsUI() {
             <td>${t.name}</td>
             <td style="text-align:center;"><input type="checkbox" id="sat_${t.id}"></td>
             <td>
-                <select id="last_${t.id}">
-                    <option value="none">${_t("لا يوجد قيد")}</option>
-                    <option value="1">${_t("منع آخر حصة")}</option>
-                    <option value="2">${_t("منع آخر حصتين")}</option>
+                <select id="first_${t.id}" title="${_t("منع من أول اليوم")}">
+                    <option value="none">${_t("أول اليوم: لا منع")}</option>
+                    <option value="1">${_t("منع أول فترة")}</option>
+                    <option value="2">${_t("منع أول فترتين")}</option>
+                    <option value="3">${_t("منع أول 3 فترات")}</option>
+                </select>
+            </td>
+            <td>
+                <select id="last_${t.id}" title="${_t("منع من آخر اليوم")}">
+                    <option value="none">${_t("آخر اليوم: لا منع")}</option>
+                    <option value="1">${_t("منع آخر فترة")}</option>
+                    <option value="2">${_t("منع آخر فترتين")}</option>
+                    <option value="3">${_t("منع آخر 3 فترات")}</option>
                 </select>
             </td>
         </tr>`).join('');
@@ -338,6 +347,7 @@ function saveAllConditions(silent = false) {
 
         data.special_teachers[t.id] = {
             allow_saturday: document.getElementById(`sat_${t.id}`)?.checked || false,
+            prevent_first: document.getElementById(`first_${t.id}`)?.value || 'none',
             prevent_last: document.getElementById(`last_${t.id}`)?.value || 'none'
         };
     });
@@ -503,6 +513,8 @@ function populateSavedConditions(data) {
             
             const last = document.getElementById(`last_${tid}`);
             if(last && spec.prevent_last) last.value = spec.prevent_last;
+            const first = document.getElementById(`first_${tid}`);
+            if(first && spec.prevent_first) first.value = spec.prevent_first;
         }
     }
 
