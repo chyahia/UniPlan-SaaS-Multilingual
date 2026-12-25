@@ -8743,3 +8743,33 @@ msgstr "L'enseignant travaille sur une séance interdite en début ou fin de jou
 
 msgid "⚠️ {teacher}: له {n} حصص، والفترات التي يتركها له قيد «فترات اليوم» في أيامه المسموحة {cap} فقط، فسيعمل في فترة ممنوعة عليه {k} مرة على الأقل."
 msgstr "⚠️ {teacher} : a {n} séances, mais la contrainte « séances de la journée » ne lui laisse que {cap} créneaux ses jours autorisés ; il travaillera au moins {k} fois sur une séance interdite."
+
+msgid "رغبات الأستاذ"
+msgstr "Souhaits de l'enseignant"
+
+msgid "مسندة لـ {name}"
+msgstr "Attribuée à {name}"
+
+msgid "طلبها معه: {names}"
+msgstr "Aussi demandée par : {names}"
+
+msgid "حرّة: لم يطلبها غيره"
+msgstr "Libre : personne d'autre ne l'a demandée"
+
+msgid "إسناد"
+msgstr "Attribuer"
+
+msgid "الأيام المطلوبة:"
+msgstr "Jours demandés :"
+
+msgid "لم يحدد أياماً"
+msgstr "Aucun jour précisé"
+
+msgid "الأيام التي طلبها الأستاذ"
+msgstr "Jours demandés par l'enseignant"
+
+msgid "للتذكير فقط: أشّر على أيامه يدوياً، أو اتركها دون تحديد لتختار الخوارزمية بحسب قاعدة التوزيع."
+msgstr "Pour mémoire seulement : cochez ses jours à la main, ou laissez-les libres pour que l'algorithme choisisse selon la règle de répartition."
+
+msgid "تُسند المواد المتاحة فقط. أما أيام العمل المطلوبة فلا تُكتب في القيود: تراها بزر 📅 بجانب اسم الأستاذ في المرحلة 5 وتقرر بنفسك."
+msgstr "Seules les matières disponibles sont attribuées. Les jours de travail demandés ne sont pas écrits dans les contraintes : consultez-les avec le bouton 📅 à côté du nom de l'enseignant à l'étape 5 et décidez vous-même."

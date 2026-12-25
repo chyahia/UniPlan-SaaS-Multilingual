@@ -37,6 +37,7 @@ def test_requests_list_shows_conflicts_before_approval(app, hod):
     card = next(r for r in data['requests'] if r['teacher_id'] == a)
     states = {x['name']: x['state'] for x in card['courses']}
     assert states == {'Free': 'contested', 'Taken': 'taken'}
+    assert all(isinstance(x.get('id'), int) for x in card['courses'])
 
 
 def test_single_approval_assigns_free_courses_only(app, hod):
@@ -48,8 +49,10 @@ def test_single_approval_assigns_free_courses_only(app, hod):
     with app.app_context():
         assert Course.query.get(free).teacher_id == a
         assert Course.query.get(taken).teacher_id == c
-        cond = json.loads(Setting.query.filter_by(key='schedule_conditions', tenant_id=tid).first().value)
-        assert cond['teacher_rules'][str(a)]['days'] == ['الأحد']
+        # الأيام المطلوبة لا تُكتب في القيود: يقرر رئيس القسم بنفسه
+        row = Setting.query.filter_by(key='schedule_conditions', tenant_id=tid).first()
+        cond = json.loads(row.value) if row else {}
+        assert 'days' not in (cond.get('teacher_rules') or {}).get(str(a), {})
         assert TeacherRequest.query.filter_by(teacher_id=a).first().status == 'معتمد'
     assert client.get('/api/admin/requests').json['new_count'] == 0
 

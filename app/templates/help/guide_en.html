@@ -413,7 +413,8 @@
 <p>From their portal, teachers submit the working days available to them and the subjects they would like to teach. The Head of Department reviews them with the <span class="kbd">📥 Review Preferences</span> button in the tab bar:</p>
 <ul>
   <li>The <b>Preferences List</b> and the conflicts report (a subject requested by more than one teacher).</li>
-  <li><span class="kbd">⚡ Automatically approve (new) requests</span>: turns approved preferences into assignments and working days.</li>
+  <li><span class="kbd">⚡ Automatically approve (new) requests</span>: assigns the teacher the subjects they requested that nobody else has; those already assigned to someone else go to the conflicts report. The days they requested are not written into the constraints: see them with the <span class="kbd">📅</span> button beside their name in stage 5, and decide whether to set them by hand or leave them to the algorithm and the distribution rule.</li>
+  <li>In stage 3 (subject assignment), a <span class="kbd">📝 n</span> button beside each teacher who submitted preferences shows the subjects they requested and the state of each: ✅ assigned to them, 🟢 free (nobody else asked), ⚠️ also requested by someone, or 🔒 assigned to someone else. Free and contested subjects have an <span class="kbd">Assign</span> button that assigns them directly; the requested days are listed below.</li>
   <li><b>Subject Visibility Permissions</b>: which subjects each teacher sees on the preferences card.</li>
   <li><span class="kbd">📊 Export Preferences (Excel)</span>.</li>
 </ul>

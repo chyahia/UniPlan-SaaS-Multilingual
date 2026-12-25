@@ -21,8 +21,11 @@ function initConditionsData() {
         fetch('/api/levels').then(res => res.json()),
         fetch('/rooms').then(res => res.json()),
         fetch('/api/structure').then(res => res.json()),
-        fetch('/api/conditions').then(res => res.json())
-    ]).then(([teachers, levels, halls, structure, savedConds]) => {
+        fetch('/api/conditions').then(res => res.json()),
+        fetch('/api/admin/requests').then(res => res.ok ? res.json() : {requests: []}).catch(() => ({requests: []}))
+    ]).then(([teachers, levels, halls, structure, savedConds, wishes]) => {
+        condWishDays = {};
+        (wishes.requests || []).forEach(r => { if ((r.days || []).length) condWishDays[r.teacher_id] = r.days; });
         condTeachers = teachers;
         condLevels = levels;
         condHalls = halls;
@@ -55,7 +58,11 @@ function renderConditionsUI() {
 
     const masterBody = document.querySelector('#master-teachers-table tbody');
     masterBody.innerHTML = condTeachers.map(t => {
-        let tr = `<tr><td><strong>${t.name}</strong></td>`;
+        // 📅 الأيام التي طلبها الأستاذ في رغباته: للتذكير فقط، ولا تُكتب في القيود
+        const wishBtn = condWishDays[t.id]
+            ? ` <button type="button" onclick="showTeacherWishDays(${t.id}, event)" title="${_t('الأيام التي طلبها الأستاذ')}" style="border:1px solid #8e44ad; background:#f5eef8; color:#8e44ad; border-radius:4px; padding:0 5px; cursor:pointer; font-size:12px;">📅</button>`
+            : '';
+        let tr = `<tr><td><strong>${t.name}</strong>${wishBtn}</td>`;
         // مربعات الأيام
         condDays.forEach(d => tr += `<td><input type="checkbox" class="t-day-chk" data-tid="${t.id}" data-day="${d}"></td>`);
         
@@ -566,4 +573,27 @@ function toggleDominoTeachers(selectAll) {
     checkboxes.forEach(chk => {
         chk.checked = selectAll;
     });
+}
+
+// 📅 الأيام التي طلبها الأستاذ (من رغباته): تذكير لرئيس القسم وهو يقرر أيامه
+var condWishDays = {};
+function showTeacherWishDays(tid, event) {
+    if (event) { event.preventDefault(); event.stopPropagation(); }
+    document.querySelectorAll('.wish-days-pop').forEach(p => p.remove());
+    const days = condWishDays[tid] || [];
+    const t = (condTeachers || []).find(x => x.id === tid);
+    const pop = document.createElement('div');
+    pop.className = 'wish-days-pop';
+    pop.style = 'position:absolute; z-index:9999; background:#fff; border:2px solid #8e44ad; border-radius:8px; padding:10px 14px; box-shadow:0 6px 20px rgba(0,0,0,.2); max-width:320px; text-align:start; font-size:13px;';
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    pop.innerHTML = `<b style="color:#8e44ad;">📅 ${esc(_t('الأيام التي طلبها الأستاذ'))}${t ? ': ' + esc(t.name) : ''}</b><br>`
+        + `<span style="font-size:14px;">${days.map(d => esc(_t(d))).join('، ')}</span><br>`
+        + `<small style="color:#777;">${esc(_t('للتذكير فقط: أشّر على أيامه يدوياً، أو اتركها دون تحديد لتختار الخوارزمية بحسب قاعدة التوزيع.'))}</small>`;
+    document.body.appendChild(pop);
+    const r = event && event.target ? event.target.getBoundingClientRect() : {left: 100, bottom: 100};
+    pop.style.top = (window.scrollY + r.bottom + 6) + 'px';
+    pop.style.left = Math.max(8, Math.min(window.scrollX + r.left - 40, window.scrollX + document.documentElement.clientWidth - 340)) + 'px';
+    setTimeout(() => document.addEventListener('click', function close(e) {
+        if (!pop.contains(e.target)) { pop.remove(); document.removeEventListener('click', close); }
+    }), 0);
 }

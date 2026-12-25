@@ -9347,3 +9347,33 @@ msgstr "The teacher works in a period blocked for them at the start or end of th
 
 msgid "⚠️ {teacher}: له {n} حصص، والفترات التي يتركها له قيد «فترات اليوم» في أيامه المسموحة {cap} فقط، فسيعمل في فترة ممنوعة عليه {k} مرة على الأقل."
 msgstr "⚠️ {teacher}: has {n} lectures, but the “periods of the day” constraint leaves only {cap} periods on their allowed days, so they will work in a blocked period at least {k} time(s)."
+
+msgid "رغبات الأستاذ"
+msgstr "Teacher's wishes"
+
+msgid "مسندة لـ {name}"
+msgstr "Assigned to {name}"
+
+msgid "طلبها معه: {names}"
+msgstr "Also requested by: {names}"
+
+msgid "حرّة: لم يطلبها غيره"
+msgstr "Free: nobody else requested it"
+
+msgid "إسناد"
+msgstr "Assign"
+
+msgid "الأيام المطلوبة:"
+msgstr "Requested days:"
+
+msgid "لم يحدد أياماً"
+msgstr "No days specified"
+
+msgid "الأيام التي طلبها الأستاذ"
+msgstr "Days requested by the teacher"
+
+msgid "للتذكير فقط: أشّر على أيامه يدوياً، أو اتركها دون تحديد لتختار الخوارزمية بحسب قاعدة التوزيع."
+msgstr "Reminder only: tick their days manually, or leave them unset so the algorithm chooses by the distribution rule."
+
+msgid "تُسند المواد المتاحة فقط. أما أيام العمل المطلوبة فلا تُكتب في القيود: تراها بزر 📅 بجانب اسم الأستاذ في المرحلة 5 وتقرر بنفسك."
+msgstr "Only available courses are assigned. The requested working days are not written into the constraints: see them with the 📅 button beside the teacher's name in stage 5 and decide yourself."

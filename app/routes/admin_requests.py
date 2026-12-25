@@ -37,7 +37,7 @@ def get_requests():
             if not c:
                 course_items.append({"name": _("مادة محذوفة"), "state": "deleted"})
                 continue
-            item = {"name": c.name, "state": "free"}
+            item = {"id": c.id, "name": c.name, "state": "free"}
             if c.teacher_id == r.teacher_id:
                 item["state"] = "mine"
             elif c.teacher_id is not None:
@@ -85,8 +85,9 @@ def _request_days(req):
 
 
 def apply_requests(tenant_id, reqs):
-    """اعتماد مجموعة رغبات: تُسند المواد غير المسندة، وتُسجَّل المحجوزة في سجل التضاربات،
-    وتُكتب أيام الأستاذ في القيود. يعيد سجل التضاربات بعد التحديث (دون commit)."""
+    """اعتماد مجموعة رغبات: تُسند المواد غير المسندة، وتُسجَّل المحجوزة في سجل التضاربات.
+    الأيام المطلوبة لا تُكتب في القيود: يطّلع عليها رئيس القسم (زر 📅 في القيود) ويقرر بنفسه.
+    يعيد سجل التضاربات بعد التحديث (دون commit)."""
     courses = Course.query.filter_by(tenant_id=tenant_id).all()
     course_status = {c.id: {'name': c.name, 'teacher_id': c.teacher_id, 'obj': c} for c in courses}
     teachers_dict = {t.id: t.name for t in Teacher.query.filter_by(tenant_id=tenant_id).all()}
@@ -94,19 +95,9 @@ def apply_requests(tenant_id, reqs):
     report_setting = Setting.query.filter_by(key='conflict_report', tenant_id=tenant_id).first()
     report = json.loads(report_setting.value) if report_setting and report_setting.value else []
 
-    setting = Setting.query.filter_by(key='schedule_conditions', tenant_id=tenant_id).first()
-    conditions = json.loads(setting.value) if setting and setting.value else {}
-    conditions.setdefault('teacher_rules', {})
-
     for req in reqs:
         t_id = req.teacher_id
         t_name = teachers_dict.get(t_id, _("مجهول"))
-        t_id_str = str(t_id)
-        days = _request_days(req)
-        if t_id_str not in conditions['teacher_rules']:
-            conditions['teacher_rules'][t_id_str] = {"days": days, "limits": [], "rule": "unspecified"}
-        else:
-            conditions['teacher_rules'][t_id_str]['days'] = days
 
         for cid in _request_course_ids(req):
             c_info = course_status.get(cid)
@@ -131,10 +122,6 @@ def apply_requests(tenant_id, reqs):
         report_setting.value = json.dumps(report)
     else:
         db.session.add(Setting(key='conflict_report', value=json.dumps(report), tenant_id=tenant_id))
-    if setting:
-        setting.value = json.dumps(conditions)
-    else:
-        db.session.add(Setting(key='schedule_conditions', value=json.dumps(conditions), tenant_id=tenant_id))
     return report
 
 
