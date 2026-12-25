@@ -9377,3 +9377,36 @@ msgstr "Reminder only: tick their days manually, or leave them unset so the algo
 
 msgid "تُسند المواد المتاحة فقط. أما أيام العمل المطلوبة فلا تُكتب في القيود: تراها بزر 📅 بجانب اسم الأستاذ في المرحلة 5 وتقرر بنفسك."
 msgstr "Only available courses are assigned. The requested working days are not written into the constraints: see them with the 📅 button beside the teacher's name in stage 5 and decide yourself."
+
+msgid "ما درّسه السنة الماضية"
+msgstr "What they taught last year"
+
+msgid "العبء بوحدة الأعمال الموجهة (المحاضرة = 1.5) / النصيب العادل"
+msgstr "Load in tutorial units (a lecture = 1.5) / fair share"
+
+msgid "درّسها في السداسي نفسه من السنة الماضية"
+msgstr "Taught it in the same semester last year"
+
+msgid "طلبها: {names}"
+msgstr "Requested by: {names}"
+
+msgid "حرّة: لم يطلبها أحد"
+msgstr "Free: nobody requested it"
+
+msgid "العبء الحالي"
+msgstr "Current load"
+
+msgid "النصيب العادل"
+msgstr "Fair share"
+
+msgid "(بوحدة الأعمال الموجهة، والمحاضرة 1.5)"
+msgstr "(in tutorial units; a lecture counts 1.5)"
+
+msgid "رغباته"
+msgstr "Their wishes"
+
+msgid "لم يقدّم رغبات."
+msgstr "No wishes submitted."
+
+msgid "درّسها في {label}"
+msgstr "Taught in {label}"

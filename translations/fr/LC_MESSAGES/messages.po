@@ -8773,3 +8773,36 @@ msgstr "Pour mémoire seulement : cochez ses jours à la main, ou laissez-les li
 
 msgid "تُسند المواد المتاحة فقط. أما أيام العمل المطلوبة فلا تُكتب في القيود: تراها بزر 📅 بجانب اسم الأستاذ في المرحلة 5 وتقرر بنفسك."
 msgstr "Seules les matières disponibles sont attribuées. Les jours de travail demandés ne sont pas écrits dans les contraintes : consultez-les avec le bouton 📅 à côté du nom de l'enseignant à l'étape 5 et décidez vous-même."
+
+msgid "ما درّسه السنة الماضية"
+msgstr "Ce qu'il a enseigné l'an dernier"
+
+msgid "العبء بوحدة الأعمال الموجهة (المحاضرة = 1.5) / النصيب العادل"
+msgstr "Charge en unités de TD (un cours = 1,5) / part équitable"
+
+msgid "درّسها في السداسي نفسه من السنة الماضية"
+msgstr "L'a enseignée au même semestre l'an dernier"
+
+msgid "طلبها: {names}"
+msgstr "Demandée par : {names}"
+
+msgid "حرّة: لم يطلبها أحد"
+msgstr "Libre : personne ne l'a demandée"
+
+msgid "العبء الحالي"
+msgstr "Charge actuelle"
+
+msgid "النصيب العادل"
+msgstr "Part équitable"
+
+msgid "(بوحدة الأعمال الموجهة، والمحاضرة 1.5)"
+msgstr "(en unités de TD ; un cours compte 1,5)"
+
+msgid "رغباته"
+msgstr "Ses vœux"
+
+msgid "لم يقدّم رغبات."
+msgstr "Aucun vœu soumis."
+
+msgid "درّسها في {label}"
+msgstr "Enseignées en {label}"

@@ -37,10 +37,47 @@ def get_assignments_data():
             "room_type": c.room_type,
             "teacher_id": c.teacher_id, # سيصبح None تلقائياً إذا تم حذفه
             "teacher_name": teacher_name, # سيكون None إذا تم حذفه
-            "levels": levels_str
+            "levels": levels_str,
+            "units": course_units(c.course_nature),
         })
-        
-    return jsonify({'teachers': teachers_data, 'courses': courses_data})
+
+    last_year, archive_label = last_year_teachers(tenant_id, courses)
+    for cd in courses_data:
+        cd["last_year_teacher"] = last_year.get(cd["id"])
+    return jsonify({'teachers': teachers_data, 'courses': courses_data, 'last_year_label': archive_label})
+
+
+# عبء المادة بوحدة «الأعمال الموجهة»: 4 محاضرات = محاضرتان + 3 أعمال موجهة = 6 أعمال موجهة
+LECTURE_NATURE = 'محاضرة'
+
+
+def course_units(nature):
+    return 1.5 if (nature or '').strip() == LECTURE_NATURE else 1.0
+
+
+def last_year_teachers(tenant_id, courses):
+    """({معرّف المادة: من درّسها في السداسي نفسه من السنة الماضية}, تسمية ذلك الأرشيف) من آخر أرشيف له.
+    تُطابَق المادة باسمها (ويحمل اسمها مستواها). لا أرشيف: ({}، None)."""
+    import json
+    from app.terms import get_current, previous_year, latest_archive
+    try:
+        current = get_current(tenant_id, 'teaching')
+        if not current:
+            return {}, None
+        prev = previous_year(current['year'])
+        archive = latest_archive(tenant_id, 'teaching', prev, current['term'])
+        if not archive:
+            return {}, None
+        data = json.loads(archive.data)
+    except (ValueError, TypeError, AttributeError):
+        return {}, None
+    by_name = {}
+    for c in data.get('courses') or []:
+        name, teacher = (c.get('name') or '').strip(), c.get('teacher_name')
+        if name and teacher:
+            by_name.setdefault(name, teacher)
+    out = {c.id: by_name[c.name.strip()] for c in courses if c.name and c.name.strip() in by_name}
+    return out, f"{prev} {current['term']}"
 
 # تخصيص (إسناد) مجموعة مواد لأستاذ
 @assignments_bp.route('/api/assignments/assign', methods=['POST'])
