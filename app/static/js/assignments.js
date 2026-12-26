@@ -477,8 +477,8 @@ function applyLastYearBulk() {
         if (!d.success) { alert(d.error || _t('حدث خطأ')); return; }
         const box = document.getElementById('last-year-modal');
         if (box) box.remove();
-        let msg = _t('أُسندت {n} مادة.').replace('{n}', d.assigned);
-        if (d.skipped) msg += ' ' + _t('وتُركت {n} لأنها أُسندت في الأثناء.').replace('{n}', d.skipped);
+        let msg = _t('عدد المواد التي أُسندت: {n}.').replace('{n}', d.assigned);
+        if (d.skipped) msg += ' ' + _t('وعدد المتروكة لأنها أُسندت في الأثناء: {n}.').replace('{n}', d.skipped);
         alert(msg);
         loadAssignmentsData();
     });

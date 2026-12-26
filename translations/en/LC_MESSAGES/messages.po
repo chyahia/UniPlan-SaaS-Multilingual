@@ -9456,11 +9456,11 @@ msgstr "No unassigned subject was taught last year by a teacher still on the lis
 msgid "إسناد ما بقي كما في {label}"
 msgstr "Assign the rest as in {label}"
 
-msgid "أُسندت {n} مادة."
-msgstr "{n} subject(s) assigned."
+msgid "عدد المواد التي أُسندت: {n}."
+msgstr "Subjects assigned: {n}."
 
-msgid "وتُركت {n} لأنها أُسندت في الأثناء."
-msgstr "{n} skipped because they were assigned meanwhile."
+msgid "وعدد المتروكة لأنها أُسندت في الأثناء: {n}."
+msgstr "Skipped because assigned meanwhile: {n}."
 
 msgid "قيمة غير صالحة"
 msgstr "Invalid value"

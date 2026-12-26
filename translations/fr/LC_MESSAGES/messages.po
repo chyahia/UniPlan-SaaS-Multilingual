@@ -8852,11 +8852,11 @@ msgstr "Aucune matière non attribuée n'a été enseignée l'an dernier par un 
 msgid "إسناد ما بقي كما في {label}"
 msgstr "Attribuer le reste comme en {label}"
 
-msgid "أُسندت {n} مادة."
-msgstr "{n} matière(s) attribuée(s)."
+msgid "عدد المواد التي أُسندت: {n}."
+msgstr "Matières attribuées : {n}."
 
-msgid "وتُركت {n} لأنها أُسندت في الأثناء."
-msgstr "{n} ignorée(s) car attribuée(s) entre-temps."
+msgid "وعدد المتروكة لأنها أُسندت في الأثناء: {n}."
+msgstr "Ignorées car attribuées entre-temps : {n}."
 
 msgid "قيمة غير صالحة"
 msgstr "Valeur non valide"
