@@ -263,6 +263,12 @@
     <section id="tab-3" class="tab-content">
         <h2>{{ _('المرحلة 3: إسناد المواد للأساتذة') }}</h2>
         <p>{{ _('اختر أستاذًا من القائمة، ثم حدد المواد، واضغط على "تخصيص". (انقر مرتين للإلغاء)') }}</p>
+        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: #fdf2e9; border: 1px solid #fad7a1; border-radius: 6px; padding: 8px 12px; margin-top: 10px;">
+            <button onclick="openRequestsModal()" style="background-color: #e67e22; color: white; padding: 7px 16px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; font-family: inherit; font-size: 15px;" onmouseover="this.style.backgroundColor='#d35400'" onmouseout="this.style.backgroundColor='#e67e22'">
+                📥 {{ _('مراجعة الرغبات') }} <span id="new-requests-badge" style="display: none; background: #c0392b; color: #fff; border-radius: 10px; padding: 0 7px; font-size: 13px; margin-inline-start: 4px;"></span>
+            </button>
+            <span id="requests-summary" style="font-size: 14px; color: #555;"></span>
+        </div>
 
         <style>
             .assign-container { display: flex; gap: 20px; height: 500px; margin-top: 15px; margin-bottom: 50px; }
@@ -1075,7 +1081,7 @@
                     <button onclick="bulkApproveRequests()" style="background: #27ae60; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.2);">⚡ {{ _('اعتماد الطلبات (الجديدة) آلياً') }}</button>
                     <!-- ✨ margin-inline-end بدلاً من margin-right -->
                     <button onclick="deleteAllRequests()" style="background: #c0392b; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-weight: bold; font-family: inherit; font-size: 15px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-inline-end: 10px;">🗑️ {{ _('مسح شامل لكل الرغبات') }}</button>
-                    <button onclick="document.getElementById('requests-modal').style.display = 'none'" style="background: none; border: none; font-size: 20px; cursor: pointer; color: #7f8c8d;">✖</button>
+                    <button onclick="closeRequestsModal()" style="background: none; border: none; font-size: 20px; cursor: pointer; color: #7f8c8d;">✖</button>
                 </div>
             </div>
 
@@ -1173,11 +1179,35 @@
             return out;
         }
 
-        function updateRequestsBadge(count) {
-            const badge = document.getElementById('new-requests-badge');
-            if (!badge) return;
-            badge.textContent = count > 0 ? count : '';
-            badge.style.display = count > 0 ? 'inline-block' : 'none';
+        let reqSummary = {total: null, fresh: 0};
+        function updateRequestsBadge(count, total) {
+            ['new-requests-badge', 'tab3-requests-badge'].forEach(id => {
+                const badge = document.getElementById(id);
+                if (!badge) return;
+                badge.textContent = count > 0 ? count : '';
+                badge.style.display = count > 0 ? 'inline-block' : 'none';
+            });
+            reqSummary.fresh = count || 0;
+            if (total !== undefined) reqSummary.total = total;
+            renderRequestsSummary();
+        }
+
+        // ملخّص الرغبات بجانب الزر في المرحلة 3
+        function renderRequestsSummary() {
+            const el = document.getElementById('requests-summary');
+            if (!el || reqSummary.total === null) return;
+            let t = {{ _('رغبات مقدَّمة: %(n)s', n='__N__')|tojson }}.replace('__N__', reqSummary.total);
+            if (reqSummary.fresh > 0) t += ' ' + {{ _('(منها %(n)s جديدة)', n='__N__')|tojson }}.replace('__N__', reqSummary.fresh);
+            const lock = (typeof isRequestsLocked !== 'undefined' && isRequestsLocked)
+                ? '<span style="color:#c0392b;">🔒 ' + {{ _('استقبال الرغبات: مغلق')|tojson }} + '</span>'
+                : '<span style="color:#1e8449;">🔓 ' + {{ _('استقبال الرغبات: مفتوح')|tojson }} + '</span>';
+            el.innerHTML = escHtml(t) + ' — ' + lock;
+        }
+
+        function closeRequestsModal() {
+            document.getElementById('requests-modal').style.display = 'none';
+            // تحديث صفحة الإسناد بما تغيّر أثناء المراجعة
+            if (typeof loadAssignmentsData === 'function') loadAssignmentsData();
         }
 
         function openRequestsModal() {
@@ -1205,7 +1235,7 @@
             fetch('/api/admin/requests')
             .then(res => res.json())
             .then(data => {
-                updateRequestsBadge(data.new_count || 0);
+                updateRequestsBadge(data.new_count || 0, (data.requests || []).length);
                 const container = document.getElementById('requests-container');
                 
                 if(data.requests.length === 0) {
@@ -1313,7 +1343,7 @@
 
         // عدد الرغبات الجديدة على زر «مراجعة الرغبات» عند فتح الصفحة
         document.addEventListener('DOMContentLoaded', () => {
-            fetch('/api/admin/requests').then(r => r.json()).then(d => updateRequestsBadge(d.new_count || 0)).catch(() => {});
+            fetch('/api/admin/requests').then(r => r.json()).then(d => updateRequestsBadge(d.new_count || 0, (d.requests || []).length)).catch(() => {});
         });
 
         function deleteAllRequests() {
@@ -1441,6 +1471,7 @@
             .then(data => {
                 isRequestsLocked = data.locked;
                 updateLockButtonUI();
+                renderRequestsSummary();
             });
         }
 
@@ -1474,6 +1505,7 @@
                 if(data.success) {
                     isRequestsLocked = data.locked;
                     updateLockButtonUI();
+                    renderRequestsSummary();
                 }
             });
         }

@@ -9410,3 +9410,18 @@ msgstr "No wishes submitted."
 
 msgid "درّسها في {label}"
 msgstr "Taught in {label}"
+
+msgid "رغبات جديدة"
+msgstr "New requests"
+
+msgid "رغبات مقدَّمة: %(n)s"
+msgstr "Submitted requests: %(n)s"
+
+msgid "(منها %(n)s جديدة)"
+msgstr "(%(n)s new)"
+
+msgid "استقبال الرغبات: مغلق"
+msgstr "Request submission: closed"
+
+msgid "استقبال الرغبات: مفتوح"
+msgstr "Request submission: open"

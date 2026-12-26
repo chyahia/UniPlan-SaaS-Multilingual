@@ -8806,3 +8806,18 @@ msgstr "Aucun vœu soumis."
 
 msgid "درّسها في {label}"
 msgstr "Enseignées en {label}"
+
+msgid "رغبات جديدة"
+msgstr "Nouveaux vœux"
+
+msgid "رغبات مقدَّمة: %(n)s"
+msgstr "Vœux soumis : %(n)s"
+
+msgid "(منها %(n)s جديدة)"
+msgstr "(dont %(n)s nouveaux)"
+
+msgid "استقبال الرغبات: مغلق"
+msgstr "Réception des vœux : fermée"
+
+msgid "استقبال الرغبات: مفتوح"
+msgstr "Réception des vœux : ouverte"

@@ -68,7 +68,6 @@
             .tabs-nav { 
                 top: 0 !important;
             }
-            .tabs-extra-btns { flex-shrink: 0; }
         }
 
         /* ✨ تأثير الانكماش عند النقر لجميع الأزرار ✨ */
@@ -173,17 +172,12 @@
         
         <button class="tab-btn" onclick="openTab('tab-1', this)">{{ _('1. البيانات الأساسية') }}</button>
         <button class="tab-btn" onclick="openTab('tab-2', this)">{{ _('2. إدارة البيانات') }}</button>
-        <button class="tab-btn" onclick="openTab('tab-3', this)">{{ _('3. إسناد المواد') }}</button>
+        <button class="tab-btn" onclick="openTab('tab-3', this)">{{ _('3. إسناد المواد') }} <span id="tab3-requests-badge" title="{{ _('رغبات جديدة') }}" style="display: none; background: #c0392b; color: #fff; border-radius: 10px; padding: 0 7px; font-size: 12px; margin-inline-start: 4px;"></span></button>
         <button class="tab-btn" onclick="openTab('tab-4', this)">{{ _('4. هيكل الجدول') }}</button>
         <button class="tab-btn" onclick="openTab('tab-5', this)">{{ _('5. القيود والشروط') }}</button>
         <button class="tab-btn" onclick="openTab('tab-6', this)">{{ _('6. إنشاء الجداول') }}</button>
         <button class="tab-btn" onclick="openTab('tab-7', this)">{{ _('7. النسخ الاحتياطي') }}</button>
 
-        <div class="tabs-extra-btns" style="margin-inline-end: auto; display: flex;">
-            <button onclick="openRequestsModal()" style="background-color: #e67e22; color: white; padding: 0 20px; border: none; cursor: pointer; font-weight: bold; font-family: inherit; font-size: 16px; transition: 0.2s;" onmouseover="this.style.backgroundColor='#d35400'" onmouseout="this.style.backgroundColor='#e67e22'">
-                📥 {{ _('مراجعة الرغبات') }} <span id="new-requests-badge" style="display: none; background: #c0392b; color: #fff; border-radius: 10px; padding: 0 7px; font-size: 13px; margin-inline-start: 4px;"></span>
-            </button>
-        </div>
     </nav>
 
     <main class="content-area">
