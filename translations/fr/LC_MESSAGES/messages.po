@@ -8821,3 +8821,84 @@ msgstr "Réception des vœux : fermée"
 
 msgid "استقبال الرغبات: مفتوح"
 msgstr "Réception des vœux : ouverte"
+
+msgid "نصيب خاص"
+msgstr "Part personnalisée"
+
+msgid "نصيب خاص:"
+msgstr "Part personnalisée :"
+
+msgid "إلغاء النصيب الخاص"
+msgstr "Supprimer la part personnalisée"
+
+msgid "مثلاً تخفيف لمسؤولية إدارية. يُوزَّع الباقي على بقية الأساتذة."
+msgstr "Par exemple, une décharge pour une fonction administrative. Le reste est réparti entre les autres enseignants."
+
+msgid "رغباته وما درّسه السنة الماضية ونصيبه الخاص"
+msgstr "Vœux, matières de l'an dernier et part personnalisée"
+
+msgid "مؤشَّر مسبقاً ما لا يتجاوز به الأستاذ نصيبه بأكثر من وحدة ولم يطلبه غيره. غيّر ما شئت."
+msgstr "Cochées d'avance : les matières qui maintiennent l'enseignant à moins d'une unité au-dessus de sa part et que personne d'autre n'a demandées. Modifiez à votre guise."
+
+msgid "العبء بعد الإسناد / النصيب"
+msgstr "Charge après attribution / part"
+
+msgid "إسناد المؤشَّر عليها"
+msgstr "Attribuer les matières cochées"
+
+msgid "لا توجد مادة غير مسندة درّسها السنة الماضية أستاذ ما زال في القائمة."
+msgstr "Aucune matière non attribuée n'a été enseignée l'an dernier par un enseignant encore dans la liste."
+
+msgid "إسناد ما بقي كما في {label}"
+msgstr "Attribuer le reste comme en {label}"
+
+msgid "أُسندت {n} مادة."
+msgstr "{n} matière(s) attribuée(s)."
+
+msgid "وتُركت {n} لأنها أُسندت في الأثناء."
+msgstr "{n} ignorée(s) car attribuée(s) entre-temps."
+
+msgid "قيمة غير صالحة"
+msgstr "Valeur non valide"
+
+msgid "توزيع العبء"
+msgstr "Charge d'enseignement"
+
+msgid "المحاضرات"
+msgstr "Cours magistraux"
+
+msgid "الأعمال الموجهة"
+msgstr "Travaux dirigés"
+
+msgid "الأعمال التطبيقية"
+msgstr "Travaux pratiques"
+
+msgid "مجموع الوحدات"
+msgstr "Total des unités"
+
+msgid "النصيب"
+msgstr "Part"
+
+msgid "الفرق"
+msgstr "Écart"
+
+msgid "مواد غير مسندة"
+msgstr "Matières non attribuées"
+
+msgid "المجموع"
+msgstr "Total"
+
+msgid "الوحدة: الأعمال الموجهة؛ المحاضرة = 1.5. النصيب العادل لمن لا نصيب خاصاً له: %(fair)s. (*) نصيب خاص."
+msgstr "Unité : TD ; un cours = 1,5. Part équitable pour les enseignants sans part personnalisée : %(fair)s. (*) part personnalisée."
+
+msgid "من الأقل عبئاً بالنسبة إلى نصيبه إلى الأكثر"
+msgstr "Du moins chargé par rapport à sa part au plus chargé"
+
+msgid "ترتيب الأساتذة حسب العبء"
+msgstr "Trier les enseignants par charge"
+
+msgid "إسناد ما بقي كما في السنة الماضية"
+msgstr "Attribuer le reste comme l'an dernier"
+
+msgid "جدول توزيع العبء (Excel)"
+msgstr "Tableau des charges (Excel)"

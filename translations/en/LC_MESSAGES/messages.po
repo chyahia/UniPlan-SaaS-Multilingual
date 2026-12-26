@@ -9425,3 +9425,84 @@ msgstr "Request submission: closed"
 
 msgid "استقبال الرغبات: مفتوح"
 msgstr "Request submission: open"
+
+msgid "نصيب خاص"
+msgstr "Custom share"
+
+msgid "نصيب خاص:"
+msgstr "Custom share:"
+
+msgid "إلغاء النصيب الخاص"
+msgstr "Remove custom share"
+
+msgid "مثلاً تخفيف لمسؤولية إدارية. يُوزَّع الباقي على بقية الأساتذة."
+msgstr "For example, a reduction for an administrative role. The rest is shared among the other teachers."
+
+msgid "رغباته وما درّسه السنة الماضية ونصيبه الخاص"
+msgstr "Preferences, last year's subjects and custom share"
+
+msgid "مؤشَّر مسبقاً ما لا يتجاوز به الأستاذ نصيبه بأكثر من وحدة ولم يطلبه غيره. غيّر ما شئت."
+msgstr "Pre-ticked: subjects that keep the teacher within one unit of their share and that nobody else requested. Change as you wish."
+
+msgid "العبء بعد الإسناد / النصيب"
+msgstr "Load after assignment / share"
+
+msgid "إسناد المؤشَّر عليها"
+msgstr "Assign ticked subjects"
+
+msgid "لا توجد مادة غير مسندة درّسها السنة الماضية أستاذ ما زال في القائمة."
+msgstr "No unassigned subject was taught last year by a teacher still on the list."
+
+msgid "إسناد ما بقي كما في {label}"
+msgstr "Assign the rest as in {label}"
+
+msgid "أُسندت {n} مادة."
+msgstr "{n} subject(s) assigned."
+
+msgid "وتُركت {n} لأنها أُسندت في الأثناء."
+msgstr "{n} skipped because they were assigned meanwhile."
+
+msgid "قيمة غير صالحة"
+msgstr "Invalid value"
+
+msgid "توزيع العبء"
+msgstr "Teaching load"
+
+msgid "المحاضرات"
+msgstr "Lectures"
+
+msgid "الأعمال الموجهة"
+msgstr "Tutorials"
+
+msgid "الأعمال التطبيقية"
+msgstr "Practicals"
+
+msgid "مجموع الوحدات"
+msgstr "Total units"
+
+msgid "النصيب"
+msgstr "Share"
+
+msgid "الفرق"
+msgstr "Difference"
+
+msgid "مواد غير مسندة"
+msgstr "Unassigned subjects"
+
+msgid "المجموع"
+msgstr "Total"
+
+msgid "الوحدة: الأعمال الموجهة؛ المحاضرة = 1.5. النصيب العادل لمن لا نصيب خاصاً له: %(fair)s. (*) نصيب خاص."
+msgstr "Unit: tutorial; a lecture = 1.5. Fair share for teachers without a custom share: %(fair)s. (*) custom share."
+
+msgid "من الأقل عبئاً بالنسبة إلى نصيبه إلى الأكثر"
+msgstr "From the least loaded relative to their share to the most"
+
+msgid "ترتيب الأساتذة حسب العبء"
+msgstr "Sort teachers by load"
+
+msgid "إسناد ما بقي كما في السنة الماضية"
+msgstr "Assign the rest as last year"
+
+msgid "جدول توزيع العبء (Excel)"
+msgstr "Teaching load table (Excel)"

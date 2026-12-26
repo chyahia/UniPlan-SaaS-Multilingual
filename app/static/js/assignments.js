@@ -18,13 +18,25 @@ let selectedCourseIds = new Set(); // نستخدم Set لمنع التكرار
 let assig_wishes = {};   // رغبات الأساتذة: {teacher_id: {courses: [...], days: [...]}}
 let assig_last_year_label = null;   // تسمية أرشيف السداسي نفسه من السنة الماضية (إن وُجد)
 
-// العبء بوحدة الأعمال الموجهة (المحاضرة 1.5) والنصيب العادل = مجموع العبء ÷ عدد الأساتذة
+let assig_load_targets = {};   // النصيب الخاص لبعض الأساتذة: {teacher_id: وحدات}
+let assig_sort_by_load = false; // ترتيب الأساتذة من الأقل عبئاً بالنسبة إلى نصيبه
+
+// العبء بوحدة الأعمال الموجهة (المحاضرة 1.5)
 function teacherLoad(teacherId) {
     return assig_courses.filter(c => c.teacher_id === teacherId).reduce((s, c) => s + (c.units || 1), 0);
 }
+function hasCustomShare(teacherId) { return assig_load_targets[String(teacherId)] !== undefined; }
+// النصيب العادل لمن لا نصيب خاصاً له = (مجموع العبء − الأنصبة الخاصة) ÷ عدد البقية
 function fairShare() {
     if (!assig_teachers.length) return 0;
-    return assig_courses.reduce((s, c) => s + (c.units || 1), 0) / assig_teachers.length;
+    const total = assig_courses.reduce((s, c) => s + (c.units || 1), 0);
+    let custom = 0, k = 0;
+    assig_teachers.forEach(t => { if (hasCustomShare(t.id)) { custom += assig_load_targets[String(t.id)]; k++; } });
+    const rest = assig_teachers.length - k;
+    return rest ? Math.max(0, total - custom) / rest : 0;
+}
+function teacherShare(teacherId) {
+    return hasCustomShare(teacherId) ? assig_load_targets[String(teacherId)] : fairShare();
 }
 function fmtUnits(x) { return (Math.round(x * 10) / 10).toString(); }
 function lastYearCourses(teacherName) { return assig_courses.filter(c => c.last_year_teacher === teacherName); }
@@ -42,6 +54,8 @@ function loadAssignmentsData() {
             assig_teachers = data.teachers;
             assig_courses = data.courses;
             assig_last_year_label = data.last_year_label || null;
+            assig_load_targets = data.load_targets || {};
+            updateAssignTools();
             // تصفير الاختيارات بعد كل تحديث
             selectedTeacherId = null;
             selectedCourseIds.clear();
@@ -61,8 +75,13 @@ function renderAssignments() {
     teachersListEl.innerHTML = '';
     coursesListEl.innerHTML = '';
 
-    // 1. رسم الأساتذة
-    assig_teachers.forEach(teacher => {
+    // 1. رسم الأساتذة (بترتيبهم، أو من الأقل عبئاً بالنسبة إلى نصيبه)
+    let teacherOrder = assig_teachers;
+    if (assig_sort_by_load) {
+        teacherOrder = assig_teachers.slice().sort((a, b) =>
+            (teacherLoad(a.id) - teacherShare(a.id)) - (teacherLoad(b.id) - teacherShare(b.id)) || a.name.localeCompare(b.name));
+    }
+    teacherOrder.forEach(teacher => {
         if(!teacher.name.toLowerCase().includes(teacherSearch)) return;
         
         // جلب المواد المسندة حالياً لهذا الأستاذ
@@ -74,9 +93,10 @@ function renderAssignments() {
         
         const countText = hasAssigned ? ` <span style="color:#e67e22; font-size:12px;">(${teacherCourses.length})</span>` : '';
         // عدّاد العبء: أحمر إن نقص عن النصيب بأكثر من وحدة، وبرتقالي إن زاد بأكثر من وحدة، وإلا أخضر
-        const load = teacherLoad(teacher.id), fair = fairShare();
+        const load = teacherLoad(teacher.id), fair = teacherShare(teacher.id), custom = hasCustomShare(teacher.id);
         const loadColor = load < fair - 1 ? '#c0392b' : (load > fair + 1 ? '#d35400' : '#27ae60');
-        const loadBadge = `<span title="${_t('العبء بوحدة الأعمال الموجهة (المحاضرة = 1.5) / النصيب العادل')}" style="margin-inline-start:6px; font-size:11px; font-weight:bold; color:${loadColor}; border:1px solid ${loadColor}; border-radius:10px; padding:0 6px;">${fmtUnits(load)} / ${fmtUnits(fair)}</span>`;
+        const loadTitle = _t('العبء بوحدة الأعمال الموجهة (المحاضرة = 1.5) / النصيب العادل') + (custom ? ' — ' + _t('نصيب خاص') : '');
+        const loadBadge = `<span title="${loadTitle}" style="margin-inline-start:6px; font-size:11px; font-weight:bold; color:${loadColor}; border:1px ${custom ? 'dashed' : 'solid'} ${loadColor}; border-radius:10px; padding:0 6px;">${fmtUnits(load)} / ${fmtUnits(fair)}${custom ? ' *' : ''}</span>`;
         const nWish = assig_wishes[teacher.id] ? (assig_wishes[teacher.id].courses || []).length : 0;
         const nLast = lastYearCourses(teacher.name).length;
         let html = `<div class="${classes}" id="t-item-${teacher.id}">
@@ -84,9 +104,7 @@ function renderAssignments() {
                 <span class="toggle-btn" onclick="toggleTeacherList(${teacher.id}, event)">▶</span>
                 <strong onclick="selectTeacher(${teacher.id})" ondblclick="unassignTeacher(${teacher.id})">${teacher.name}${countText}</strong>
                 ${loadBadge}
-                ${nWish || nLast
-                    ? `<button class="wish-btn" onclick="showTeacherWishes(${teacher.id}, event)" title="${_t('رغبات الأستاذ')}${nLast ? ' + ' + _t('ما درّسه السنة الماضية') : ''}" style="margin-inline-start:6px; border:1px solid #8e44ad; background:#f5eef8; color:#8e44ad; border-radius:4px; padding:0 6px; cursor:pointer; font-size:12px;">${nWish ? '📝 ' + nWish : '📚 ' + nLast}</button>`
-                    : ''}
+                <button class="wish-btn" onclick="showTeacherWishes(${teacher.id}, event)" title="${_t('رغباته وما درّسه السنة الماضية ونصيبه الخاص')}" style="margin-inline-start:6px; border:1px solid #8e44ad; background:#f5eef8; color:#8e44ad; border-radius:4px; padding:0 6px; cursor:pointer; font-size:12px;">${nWish ? '📝 ' + nWish : (nLast ? '📚 ' + nLast : '⚖️')}</button>
             </div>`;
             
         // إضافة القائمة المنسدلة المخفية (المثلث)
@@ -305,13 +323,21 @@ function showTeacherWishes(teacherId, event) {
         return `<tr><td style="padding:6px;"><b>${_escW(c.name)}</b> <small dir="auto" style="color:#7f8c8d;">(${_escW(c.levels || '')})</small></td>
                 <td style="padding:6px; font-size:13px;">${state}</td><td style="padding:6px;">${action}</td></tr>`;
     }).join('');
-    const load = teacherLoad(teacherId), fair = fairShare();
+    const load = teacherLoad(teacherId), fair = teacherShare(teacherId), custom = hasCustomShare(teacherId);
+    const shareRow = `<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 10px; padding:8px; background:#f8f9fa; border-radius:6px; font-size:13px;">
+            <span>${_escW(_t('نصيب خاص:'))}</span>
+            <input id="custom-share-input" type="number" min="0" max="100" step="0.5" value="${custom ? fair : ''}" placeholder="${fmtUnits(fairShare())}" style="width:80px; padding:3px;">
+            <button onclick="saveCustomShare(${teacherId})" style="background:#2980b9; color:#fff; border:none; border-radius:4px; padding:3px 10px; cursor:pointer;">${_escW(_t('حفظ'))}</button>
+            ${custom ? `<button onclick="saveCustomShare(${teacherId}, true)" style="background:#95a5a6; color:#fff; border:none; border-radius:4px; padding:3px 10px; cursor:pointer;">${_escW(_t('إلغاء النصيب الخاص'))}</button>` : ''}
+            <small style="color:#7f8c8d;">${_escW(_t('مثلاً تخفيف لمسؤولية إدارية. يُوزَّع الباقي على بقية الأساتذة.'))}</small>
+        </div>`;
     box.innerHTML = `<div style="background:#fff; border-radius:10px; padding:18px; max-width:720px; width:92%; max-height:85vh; overflow:auto; text-align:start; box-shadow:0 8px 30px rgba(0,0,0,.3);">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
             <h3 style="margin:0; color:#8e44ad;">📝 ${_escW(_t('رغبات الأستاذ'))}: ${_escW(teacher.name)}</h3>
             <button onclick="document.getElementById('wishes-modal').remove()" style="border:none; background:none; font-size:20px; cursor:pointer;">✖</button>
         </div>
-        <p style="margin:0 0 10px; font-size:13px; color:#555;">⚖️ ${_escW(_t('العبء الحالي'))}: <b>${fmtUnits(load)}</b> / ${_escW(_t('النصيب العادل'))}: <b>${fmtUnits(fair)}</b> ${_escW(_t('(بوحدة الأعمال الموجهة، والمحاضرة 1.5)'))}</p>
+        <p style="margin:0 0 10px; font-size:13px; color:#555;">⚖️ ${_escW(_t('العبء الحالي'))}: <b>${fmtUnits(load)}</b> / ${_escW(custom ? _t('نصيب خاص') : _t('النصيب العادل'))}: <b>${fmtUnits(fair)}</b> ${_escW(_t('(بوحدة الأعمال الموجهة، والمحاضرة 1.5)'))}</p>
+        ${shareRow}
         ${rows ? `<h4 style="margin:6px 0; color:#8e44ad;">📝 ${_escW(_t('رغباته'))}</h4><table style="width:100%; border-collapse:collapse;">${rows}</table>
         <p style="margin:8px 0 0; color:#555; font-size:13px;">📅 ${_escW(_t('الأيام المطلوبة:'))} ${days}</p>` : `<p style="color:#7f8c8d; font-size:13px;">${_escW(_t('لم يقدّم رغبات.'))}</p>`}
         ${lastRows ? `<h4 style="margin:14px 0 6px; color:#2c3e50;">📚 ${_escW(_t('درّسها في {label}').replace('{label}', assig_last_year_label || ''))}</h4><table style="width:100%; border-collapse:collapse;">${lastRows}</table>` : ''}
@@ -331,5 +357,129 @@ function assignWish(teacherId, courseId) {
             loadAssignmentsData();
             setTimeout(() => showTeacherWishes(teacherId), 300);
         });
+    });
+}
+
+// ⚖️ حفظ النصيب الخاص لأستاذ أو إلغاؤه
+function saveCustomShare(teacherId, clear) {
+    const inp = document.getElementById('custom-share-input');
+    const val = clear ? null : (inp && inp.value !== '' ? Number(inp.value) : null);
+    fetch('/api/assignments/load_target', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({teacher_id: teacherId, target: val})
+    }).then(r => r.json()).then(d => {
+        if (!d.success) { alert(d.error || _t('حدث خطأ')); return; }
+        assig_load_targets = d.load_targets || {};
+        renderAssignments();
+        showTeacherWishes(teacherId);
+    });
+}
+
+// شريط الأدوات فوق القائمتين
+function updateAssignTools() {
+    const sortBtn = document.getElementById('btn-sort-by-load');
+    if (sortBtn) sortBtn.classList.toggle('active', assig_sort_by_load);
+    const lastBtn = document.getElementById('btn-last-year-bulk');
+    if (lastBtn) lastBtn.style.display = assig_last_year_label ? '' : 'none';
+}
+
+function toggleSortByLoad() {
+    assig_sort_by_load = !assig_sort_by_load;
+    updateAssignTools();
+    renderAssignments();
+}
+
+// 📚 إسناد المواد غير المسندة كما كانت في السداسي نفسه من السنة الماضية
+// يُقترح فقط ما درّسه أستاذ ما زال في القائمة؛ ويؤشَّر مسبقاً ما لا يتجاوز به نصيبه بأكثر من وحدة
+// ولم يطلبه غيره في رغباته. لا تُمسّ المواد المسندة.
+let lastYearCandidates = [];
+
+function openLastYearBulk() {
+    const byName = {};
+    assig_teachers.forEach(t => { byName[t.name] = t; });
+    const wantedBy = {};
+    Object.values(assig_wishes).forEach(r => (r.courses || []).forEach(c => { if (c.id) (wantedBy[c.id] = wantedBy[c.id] || []).push(r.teacher_name); }));
+    const projected = {};
+    lastYearCandidates = assig_courses
+        .filter(c => c.teacher_id === null && c.last_year_teacher && byName[c.last_year_teacher])
+        .map(c => ({course: c, teacher: byName[c.last_year_teacher],
+                    others: (wantedBy[c.id] || []).filter(n => n !== c.last_year_teacher)}))
+        .sort((a, b) => a.teacher.name.localeCompare(b.teacher.name) || a.course.name.localeCompare(b.course.name));
+    lastYearCandidates.forEach(x => {
+        const tid = x.teacher.id;
+        if (projected[tid] === undefined) projected[tid] = teacherLoad(tid);
+        const after = projected[tid] + (x.course.units || 1);
+        x.checked = !x.others.length && after <= teacherShare(tid) + 1;
+        if (x.checked) projected[tid] = after;
+    });
+    let box = document.getElementById('last-year-modal');
+    if (!box) {
+        box = document.createElement('div');
+        box.id = 'last-year-modal';
+        box.style = 'position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:9999; display:flex; align-items:center; justify-content:center;';
+        box.addEventListener('click', e => { if (e.target === box) box.remove(); });
+        document.body.appendChild(box);
+    }
+    const body = lastYearCandidates.length
+        ? `<p style="font-size:13px; color:#555; margin:0 0 8px;">${_escW(_t('مؤشَّر مسبقاً ما لا يتجاوز به الأستاذ نصيبه بأكثر من وحدة ولم يطلبه غيره. غيّر ما شئت.'))}</p>
+           <table style="width:100%; border-collapse:collapse; font-size:13px;">
+           <tr style="background:#ecf0f1;"><th></th><th style="padding:6px; text-align:start;">${_escW(_t('المادة'))}</th><th style="padding:6px; text-align:start;">${_escW(_t('الأستاذ'))}</th><th style="padding:6px;">${_escW(_t('العبء بعد الإسناد / النصيب'))}</th></tr>
+           ${lastYearCandidates.map((x, i) => `<tr style="border-bottom:1px solid #eee;">
+                <td style="padding:6px;"><input type="checkbox" id="ly-${i}" ${x.checked ? 'checked' : ''} onchange="lastYearToggle(${i}, this.checked)"></td>
+                <td style="padding:6px;"><label for="ly-${i}"><b>${_escW(x.course.name)}</b> <small dir="auto" style="color:#7f8c8d;">(${_escW(x.course.levels || '')})</small></label>
+                    ${x.others.length ? `<br><small style="color:#9a7d0a;">⚠️ ${_escW(_t('طلبها: {names}').replace('{names}', x.others.join('، ')))}</small>` : ''}</td>
+                <td style="padding:6px;">${_escW(x.teacher.name)}</td>
+                <td style="padding:6px; text-align:center;" id="ly-load-${i}"></td></tr>`).join('')}
+           </table>
+           <div style="margin-top:12px; display:flex; gap:10px; align-items:center;">
+             <button onclick="applyLastYearBulk()" style="background:#27ae60; color:#fff; border:none; border-radius:5px; padding:7px 16px; cursor:pointer; font-weight:bold;">${_escW(_t('إسناد المؤشَّر عليها'))} (<span id="ly-count"></span>)</button>
+           </div>`
+        : `<p style="color:#7f8c8d;">${_escW(_t('لا توجد مادة غير مسندة درّسها السنة الماضية أستاذ ما زال في القائمة.'))}</p>`;
+    box.innerHTML = `<div style="background:#fff; border-radius:10px; padding:18px; max-width:820px; width:94%; max-height:85vh; overflow:auto; text-align:start; box-shadow:0 8px 30px rgba(0,0,0,.3);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h3 style="margin:0; color:#2c3e50;">📚 ${_escW(_t('إسناد ما بقي كما في {label}').replace('{label}', assig_last_year_label || ''))}</h3>
+            <button onclick="document.getElementById('last-year-modal').remove()" style="border:none; background:none; font-size:20px; cursor:pointer;">✖</button>
+        </div>${body}</div>`;
+    refreshLastYearLoads();
+}
+
+function lastYearToggle(i, checked) {
+    lastYearCandidates[i].checked = checked;
+    refreshLastYearLoads();
+}
+
+// العبء المتوقع لكل أستاذ بعد إسناد المؤشَّر عليها
+function refreshLastYearLoads() {
+    const after = {};
+    lastYearCandidates.forEach(x => {
+        const tid = x.teacher.id;
+        if (after[tid] === undefined) after[tid] = teacherLoad(tid);
+        if (x.checked) after[tid] += (x.course.units || 1);
+    });
+    lastYearCandidates.forEach((x, i) => {
+        const el = document.getElementById('ly-load-' + i);
+        if (!el) return;
+        const a = after[x.teacher.id], share = teacherShare(x.teacher.id);
+        const color = a < share - 1 ? '#c0392b' : (a > share + 1 ? '#d35400' : '#27ae60');
+        el.innerHTML = `<b style="color:${color};">${fmtUnits(a)}</b> / ${fmtUnits(share)}`;
+    });
+    const cnt = document.getElementById('ly-count');
+    if (cnt) cnt.textContent = lastYearCandidates.filter(x => x.checked).length;
+}
+
+function applyLastYearBulk() {
+    const pairs = lastYearCandidates.filter(x => x.checked).map(x => ({course_id: x.course.id, teacher_id: x.teacher.id}));
+    if (!pairs.length) return;
+    fetch('/api/assignments/bulk_assign', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({pairs})
+    }).then(r => r.json()).then(d => {
+        if (!d.success) { alert(d.error || _t('حدث خطأ')); return; }
+        const box = document.getElementById('last-year-modal');
+        if (box) box.remove();
+        let msg = _t('أُسندت {n} مادة.').replace('{n}', d.assigned);
+        if (d.skipped) msg += ' ' + _t('وتُركت {n} لأنها أُسندت في الأثناء.').replace('{n}', d.skipped);
+        alert(msg);
+        loadAssignmentsData();
     });
 }

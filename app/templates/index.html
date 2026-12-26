@@ -269,6 +269,17 @@
             </button>
             <span id="requests-summary" style="font-size: 14px; color: #555;"></span>
         </div>
+        <style>
+            .assign-tools { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+            .assign-tools button, .assign-tools a { background: #ecf0f1; color: #2c3e50; border: 1px solid #bdc3c7; border-radius: 5px; padding: 6px 12px; cursor: pointer; font-family: inherit; font-size: 14px; text-decoration: none; }
+            .assign-tools button:hover, .assign-tools a:hover { background: #dfe6e9; }
+            .assign-tools button.active { background: #2980b9; color: #fff; border-color: #2980b9; }
+        </style>
+        <div class="assign-tools">
+            <button id="btn-sort-by-load" onclick="toggleSortByLoad()" title="{{ _('من الأقل عبئاً بالنسبة إلى نصيبه إلى الأكثر') }}">⇅ {{ _('ترتيب الأساتذة حسب العبء') }}</button>
+            <button id="btn-last-year-bulk" onclick="openLastYearBulk()" style="display: none;">📚 {{ _('إسناد ما بقي كما في السنة الماضية') }}</button>
+            <a href="/api/assignments/load_report.xlsx">📊 {{ _('جدول توزيع العبء (Excel)') }}</a>
+        </div>
 
         <style>
             .assign-container { display: flex; gap: 20px; height: 500px; margin-top: 15px; margin-bottom: 50px; }
