@@ -4,7 +4,7 @@ setlocal
 REM ============================================================
 REM  Build the desktop version (exe) of UniPlan WITHOUT running the tests
 REM  (use build_exe.bat to run the tests first)
-REM  1) Compiles the translation file (.mo)
+REM  1) Compiles the translation files (.mo), only those that changed
 REM  2) Protects the data folder dist\launcher\instance if it exists
 REM  3) Builds the program from UniPlan.spec
 REM  Output: dist\launcher\launcher.exe
@@ -15,7 +15,7 @@ if exist "venv\Scripts\activate.bat" call "venv\Scripts\activate.bat"
 
 echo.
 echo [1/3] Translations...
-pybabel compile -d translations
+python compile_translations.py
 if errorlevel 1 (
     echo *** Translation compile failed. ***
     pause

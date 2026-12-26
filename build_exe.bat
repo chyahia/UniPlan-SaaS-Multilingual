@@ -4,7 +4,7 @@ setlocal
 REM ============================================================
 REM  Build the desktop version (exe) of UniPlan in one step
 REM  1) Runs the tests (if pytest is installed) and stops if any fails
-REM  2) Compiles the translation file (.mo)
+REM  2) Compiles the translation files (.mo), only those that changed
 REM  3) Protects the data folder dist\launcher\instance if it exists
 REM  4) Builds the program from UniPlan.spec
 REM  Output: dist\launcher\launcher.exe
@@ -30,7 +30,7 @@ if errorlevel 1 (
 
 echo.
 echo [2/4] Translations...
-pybabel compile -d translations
+python compile_translations.py
 if errorlevel 1 (
     echo *** Translation compile failed. ***
     pause
